@@ -37,24 +37,40 @@
   .date{font-size:11.5px;color:#93a09b;margin-top:5px}
   .foot{margin:14px 2px 0;font-size:12px;color:#8b9792;line-height:1.7}
   .empty{padding:26px 14px;text-align:center;color:var(--muted);font-size:14px}
-  .deny{max-width:420px;margin:18vh auto 0;text-align:center;padding:0 20px}
+  .deny{max-width:420px;margin:16vh auto 0;text-align:center;padding:0 20px}
   .deny b{display:block;font-size:20px;font-weight:800;margin-bottom:8px}
   .deny span{font-size:14px;color:var(--muted)}
+  .pc{margin:16px auto 0;display:block;width:180px;text-align:center;letter-spacing:8px;font-size:22px;
+    font-weight:800;font-family:inherit;color:var(--ink);background:#fff;border:1px solid #d9ded9;
+    border-radius:12px;padding:10px 12px;outline:none}
+  .pc:focus{border-color:var(--teal)}
+  .pcbtn{margin:12px auto 0;display:block;background:var(--teal);color:#fff;border:0;border-radius:12px;
+    padding:10px 26px;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer}
+  .pcerr{margin-top:10px;font-size:13px;font-weight:800;color:#b4453c;min-height:18px}
 </style>
 </head>
 <body>
 <div class="wrap" id="page" hidden>
   <div class="sub">سرّي · اللينك ده ليك لوحدك</div>
   <h1>المسجّلين</h1>
-  <div class="count"><span id="total">…</span><span id="recent"></span></div>
+  <div class="count"><span id="total">...</span><span id="recent"></span></div>
   <div class="chips">
     <button class="chip on" data-f="all">الكل</button>
     <button class="chip" data-f="موقع">الموقع</button>
     <button class="chip" data-f="تطبيق">التطبيق</button>
   </div>
-  <div class="list" id="list"><div class="empty">جارٍ التحميل…</div></div>
+  <div class="list" id="list"><div class="empty">جارٍ التحميل...</div></div>
   <div class="foot">الترتيب من الأحدث للأقدم · التاريخ بتوقيت القاهرة<br>الاسم والسن والبلد والمصدر بس — مفيش إيميل ولا رقم تليفون</div>
 </div>
+
+<div class="deny" id="codebox" hidden>
+  <b>ادخل الكود</b>
+  <span>الصفحة دي محتاجة كود ٦ أرقام.</span>
+  <input id="pc" class="pc" type="tel" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="......">
+  <button id="pcgo" class="pcbtn">فتح</button>
+  <div id="pcerr" class="pcerr"></div>
+</div>
+
 <div class="deny" id="deny" hidden>
   <b>غير متاح</b>
   <span>اللينك ناقص أو غلط.</span>
@@ -63,6 +79,7 @@
 <script>
 (function () {
   var ENDPOINT = 'https://script.google.com/macros/s/AKfycbywkw4ErvOcH2xutxxII1qzQ_ZEddTVx2EctLIENAtRGl7r9Xvvc3jcfJpVuDXBuM24WA/exec';
+  var STORE = 'rafiq-admin-pc';
   var AR = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
   var ALL = [], FILTER = 'all';
 
@@ -72,12 +89,13 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
+  function show(id) { document.getElementById(id).hidden = false; }
+  function hide(id) { document.getElementById(id).hidden = true; }
 
   /* المفتاح من اللينك بس — مش متخزّن في الملف */
   var key = '';
   try { key = new URLSearchParams(location.search).get('k') || ''; } catch (e) {}
-  if (!key) { document.getElementById('deny').hidden = false; return; }
-  document.getElementById('page').hidden = false;
+  if (!key) { show('deny'); return; }
 
   function paint() {
     var rows = ALL.filter(function (r) { return FILTER === 'all' || r.src === FILTER; });
@@ -106,29 +124,59 @@
     });
   });
 
-  /* JSONP: السكريبت بيرجّع NAME([...]) — مفيش CORS ومفيش تعقيد */
-  var cb = 'rafiqRows' + Date.now();
-  var done = false;
-  window[cb] = function (rows) {
-    done = true;
-    if (!Array.isArray(rows)) {          /* مفتاح غلط → «غير متاح» مش «٠ مسجّل» */
-      document.getElementById('page').hidden = true;
-      document.getElementById('deny').hidden = false;
-      return;
-    }
-    ALL = rows;
-    paint();
-  };
-  var s = document.createElement('script');
-  s.src = ENDPOINT + '?action=rows&callback=' + cb + '&k=' + encodeURIComponent(key);
-  s.onerror = function () {
-    if (done) return;
-    document.getElementById('list').innerHTML = '<div class="empty">تعذّر التحميل — جرّب تحديث الصفحة</div>';
-  };
-  setTimeout(function () {
-    if (!done) document.getElementById('list').innerHTML = '<div class="empty">تعذّر التحميل — جرّب تحديث الصفحة</div>';
-  }, 12000);
-  document.head.appendChild(s);
+  function showCode(msg) {
+    hide('page'); show('codebox');
+    document.getElementById('pcerr').textContent = msg || '';
+    try { document.getElementById('pc').focus(); } catch (e) {}
+  }
+
+  /* JSONP: السكريبت بيرجّع NAME([...]) أو NAME({"error":...}) */
+  var seq = 0;
+  function load(pc) {
+    hide('codebox'); show('page');
+    document.getElementById('list').innerHTML = '<div class="empty">جارٍ التحميل...</div>';
+    document.getElementById('total').textContent = '...';
+    var cb = 'rafiqRows' + (++seq) + Date.now();
+    var done = false;
+    window[cb] = function (rows) {
+      done = true;
+      if (rows && rows.error === 'key') { hide('page'); show('deny'); return; }
+      if (rows && rows.error === 'pass') {
+        try { sessionStorage.removeItem(STORE); } catch (e) {}
+        showCode('الكود غلط.');
+        return;
+      }
+      if (!Array.isArray(rows)) {
+        document.getElementById('list').innerHTML = '<div class="empty">تعذّر التحميل — جرّب تحديث الصفحة</div>';
+        return;
+      }
+      try { sessionStorage.setItem(STORE, pc); } catch (e) {}
+      ALL = rows;
+      paint();
+    };
+    var sc = document.createElement('script');
+    sc.src = ENDPOINT + '?action=rows&callback=' + cb +
+      '&k=' + encodeURIComponent(key) + '&p=' + encodeURIComponent(pc || '');
+    sc.onerror = function () {
+      if (!done) document.getElementById('list').innerHTML = '<div class="empty">تعذّر التحميل — جرّب تحديث الصفحة</div>';
+    };
+    setTimeout(function () {
+      if (!done) document.getElementById('list').innerHTML = '<div class="empty">تعذّر التحميل — جرّب تحديث الصفحة</div>';
+    }, 12000);
+    document.head.appendChild(sc);
+  }
+
+  function submit() {
+    var v = (document.getElementById('pc').value || '').replace(/[^0-9]/g, '');
+    if (v.length !== 6) { document.getElementById('pcerr').textContent = 'الكود ٦ أرقام.'; return; }
+    load(v);
+  }
+  document.getElementById('pcgo').addEventListener('click', submit);
+  document.getElementById('pc').addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
+
+  var saved = '';
+  try { saved = sessionStorage.getItem(STORE) || ''; } catch (e) {}
+  if (saved) load(saved); else showCode('');
 })();
 </script>
 </body>
