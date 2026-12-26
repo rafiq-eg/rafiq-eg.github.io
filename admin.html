@@ -188,8 +188,14 @@
       .catch(function () { toCode('تعذّر التحقق — جرّب تاني.'); });
   }
 
+  function digits(s) {
+    return String(s || '').replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function (c) {
+      var b = c.charCodeAt(0);
+      return String(b >= 0x06F0 ? b - 0x06F0 : b - 0x0660);
+    }).replace(/[^0-9]/g, '');
+  }
   function submit() {
-    var v = (document.getElementById('pc').value || '').replace(/[^0-9]/g, '');
+    var v = digits(document.getElementById('pc').value);
     if (v.length !== 6) { setErr('الكود ٦ أرقام.'); return; }
     load(v);
   }
