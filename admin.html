@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>المسجّلين</title>
+<style>
+  @font-face{font-family:Tajawal;src:url('fonts/Tajawal-Regular.ttf');font-weight:400}
+  @font-face{font-family:Tajawal;src:url('fonts/Tajawal-Medium.ttf');font-weight:500}
+  @font-face{font-family:Tajawal;src:url('fonts/Tajawal-Bold.ttf');font-weight:700}
+  @font-face{font-family:Tajawal;src:url('fonts/Tajawal-ExtraBold.ttf');font-weight:800}
+  :root{--ink:#12261f;--muted:#7b8794;--teal:#157b6c;--line:#e6e9e6;--bg:#f6f7f5}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Tajawal,system-ui,-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 40px}
+  .sub{font-size:12.5px;color:var(--muted);font-weight:700}
+  h1{margin:4px 0 0;font-size:26px}
+  .count{margin:14px 0 0;background:#e8f2ee;border:1px solid #cfe3da;color:#155b46;border-radius:14px;
+    padding:11px 14px;font-size:13.5px;font-weight:800;display:flex;justify-content:space-between;gap:10px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+  .chip{border:1px solid #d9ded9;background:#fff;color:#26332e;border-radius:12px;padding:7px 13px;
+    font-size:13px;font-weight:800;font-family:inherit;cursor:pointer}
+  .chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .list{margin:10px 0 0;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #f0f2f0}
+  .row:last-child{border-bottom:0}
+  .num{width:26px;text-align:center;font-size:12.5px;font-weight:800;color:#9aa5a0;flex:none}
+  .main{flex:1;min-width:0}
+  .nm{font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .meta{font-size:12.5px;color:#6b7873;margin-top:3px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .flag{width:16px;height:11px;border-radius:2px;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.06)}
+  .side{text-align:left;flex:none}
+  .src{font-size:11.5px;font-weight:800;border-radius:9px;padding:3px 8px;display:inline-block}
+  .src.web{background:#e7f3ef;color:#157b6c}
+  .src.app{background:#fdf1dd;color:#9a6b1e}
+  .date{font-size:11.5px;color:#93a09b;margin-top:5px}
+  .foot{margin:14px 2px 0;font-size:12px;color:#8b9792;line-height:1.7}
+  .empty{padding:26px 14px;text-align:center;color:var(--muted);font-size:14px}
+  .deny{max-width:420px;margin:18vh auto 0;text-align:center;padding:0 20px}
+  .deny b{display:block;font-size:20px;font-weight:800;margin-bottom:8px}
+  .deny span{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap" id="page" hidden>
+  <div class="sub">سرّي · اللينك ده ليك لوحدك</div>
+  <h1>المسجّلين</h1>
+  <div class="count"><span id="total">…</span><span id="recent"></span></div>
+  <div class="chips">
+    <button class="chip on" data-f="all">الكل</button>
+    <button class="chip" data-f="موقع">الموقع</button>
+    <button class="chip" data-f="تطبيق">التطبيق</button>
+  </div>
+  <div class="list" id="list"><div class="empty">جارٍ التحميل…</div></div>
+  <div class="foot">الترتيب من الأحدث للأقدم · التاريخ بتوقيت القاهرة<br>الاسم والسن والبلد والمصدر بس — مفيش إيميل ولا رقم تليفون</div>
+</div>
+<div class="deny" id="deny" hidden>
+  <b>غير متاح</b>
+  <span>اللينك ناقص أو غلط.</span>
+</div>
+
+<script>
+(function () {
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbywkw4ErvOcH2xutxxII1qzQ_ZEddTVx2EctLIENAtRGl7r9Xvvc3jcfJpVuDXBuM24WA/exec';
+  var AR = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+  var ALL = [], FILTER = 'all';
+
+  function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* المفتاح من اللينك بس — مش متخزّن في الملف */
+  var key = '';
+  try { key = new URLSearchParams(location.search).get('k') || ''; } catch (e) {}
+  if (!key) { document.getElementById('deny').hidden = false; return; }
+  document.getElementById('page').hidden = false;
+
+  function paint() {
+    var rows = ALL.filter(function (r) { return FILTER === 'all' || r.src === FILTER; });
+    document.getElementById('total').textContent = ar(ALL.length) + ' مسجّل';
+    var dayAgo = Date.now() - 86400000, recent = 0;
+    ALL.forEach(function (r) { if (r.ts && r.ts > dayAgo) recent++; });
+    document.getElementById('recent').textContent = recent ? (ar(recent) + ' منهم آخر ٢٤ ساعة') : '';
+    var list = document.getElementById('list');
+    if (!rows.length) { list.innerHTML = '<div class="empty">مفيش تسجيلات لسه</div>'; return; }
+    list.innerHTML = rows.map(function (r, i) {
+      var flag = r.cc ? '<img class="flag" src="img/flags/' + esc(r.cc) + '.png" alt="">' : '';
+      var srcCls = r.src === 'تطبيق' ? 'app' : 'web';
+      return '<div class="row"><div class="num">' + ar(i + 1) + '</div>' +
+        '<div class="main"><div class="nm">' + esc(r.name) + '</div>' +
+        '<div class="meta">' + flag + '<span>' + esc(r.country || '—') + '</span><span>·</span><span>' + ar(r.age) + ' سنة</span></div></div>' +
+        '<div class="side"><span class="src ' + srcCls + '">' + esc(r.src) + '</span><div class="date">' + esc(r.when) + '</div></div></div>';
+    }).join('');
+  }
+
+  document.querySelectorAll('.chip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      document.querySelectorAll('.chip').forEach(function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      FILTER = b.getAttribute('data-f');
+      paint();
+    });
+  });
+
+  /* JSONP: السكريبت بيرجّع NAME([...]) — مفيش CORS ومفيش تعقيد */
+  var cb = 'rafiqRows' + Date.now();
+  var done = false;
+  window[cb] = function (rows) {
+    done = true;
+    if (!Array.isArray(rows)) {          /* مفتاح غلط → «غير متاح» مش «٠ مسجّل» */
+      document.getElementById('page').hidden = true;
+      document.getElementById('deny').hidden = false;
+      return;
+    }
+    ALL = rows;
+    paint();
+  };
+  var s = document.createElement('script');
+  s.src = ENDPOINT + '?action=rows&callback=' + cb + '&k=' + encodeURIComponent(key);
+  s.onerror = function () {
+    if (done) return;
+    document.getElementById('list').innerHTML = '<div class="empty">تعذّر التحميل — جرّب تحديث الصفحة</div>';
+  };
+  setTimeout(function () {
+    if (!done) document.getElementById('list').innerHTML = '<div class="empty">تعذّر التحميل — جرّب تحديث الصفحة</div>';
+  }, 12000);
+  document.head.appendChild(s);
+})();
+</script>
+</body>
+</html>
