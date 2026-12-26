@@ -4736,7 +4736,11 @@
     savePos();
     try { Android.diagNote('audio', 'start ' + (s + 1) + ':' + (a + 1) + ' rec' + rec + ' tok' + PB.tok); } catch (e) {}
     var ctx = acCtx();
-    if (ctx && typeof fetch === 'function') {
+    /* goldenquran مابيرجّعش Access-Control-Allow-Origin: fetch من الصفحة
+       بيتمنع، فمسار Web Audio بيفشل لكل آية حتى أونلاين. عنصر <audio> مش
+       محتاج CORS، فبنستخدمه للقرّاء اللي مصدرهم golden. */
+    var noCors = !!(RECITERS[rec] && RECITERS[rec].src === 'golden');
+    if (ctx && typeof fetch === 'function' && !noCors) {
       SCH.on = true;
       SCH.plan = [{ s: s, a: a }];
       SCH.next = 0; SCH.endTime = 0; SCH.sched = []; SCH.nodes = [];
@@ -9034,7 +9038,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.12.82';
+  var VERSION = '1.12.83';
 
   /* خيار «عاصمة بلدي»: الافتراضي لما المستخدم ما يختارش مدينة بنفسه */
   function autoCityLabel() {
