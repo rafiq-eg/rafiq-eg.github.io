@@ -9038,7 +9038,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.12.83';
+  var VERSION = '1.12.84';
 
   /* خيار «عاصمة بلدي»: الافتراضي لما المستخدم ما يختارش مدينة بنفسه */
   function autoCityLabel() {
@@ -9762,6 +9762,8 @@
     if (stt && !stt.city) stt.city = '';
     step = 1;
     A.save();
+    /* التسجيل بيتبعت مرة واحدة لكل جهاز (الاسم والسن والبلد بس) */
+    try { if (A.registerSend) A.registerSend(); } catch (e) {}
     A.go('home');
   }
 
@@ -20921,4 +20923,84 @@
   };
   window.App.fsToggle = toggle;
   window.App.fsProbe = function (el) { return { empty: emptySpace(el), interactive: interactive(el), content: content(el) }; };
+})();
+
+;
+/* ==== p61-register.js ==== */
+/* رفيق — تسجيل أول فتح يوصل لصاحب التطبيق.
+   بيتبعت مرة واحدة لكل جهاز بعد ما شاشة أول فتح تحفظ الاسم والسن والبلد.
+   اللي بيتبعت: الاسم + السن + كود البلد واسمه + المصدر + معرّف جهاز + النسخة.
+   مفيش إيميل ولا رقم تليفون ولا أي حاجة تانية من بيانات المستخدم.
+   لو النت قطع، الطلب بيتحفظ في الطابور وبيتبعت أول مرة يفتح فيها التطبيق. */
+(function () {
+  var A = window.App;
+  if (!A) return;
+
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbywkw4ErvOcH2xutxxII1qzQ_ZEddTVx2EctLIENAtRGl7r9Xvvc3jcfJpVuDXBuM24WA/exec';
+  var KEY = '6di3Dgqsob91KsX1r53VM371Ch57j7J6ErJVD2H6';
+  var DEV_KEY = 'rafiq-dev-id';
+  var SENT_KEY = 'rafiq-reg-sent';
+  var QUEUE_KEY = 'rafiq-reg-queue';
+
+  function ls(k, v) {
+    try {
+      if (v === undefined) return localStorage.getItem(k);
+      if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+    } catch (e) {}
+    return null;
+  }
+
+  /* معرّف جهاز ثابت: نفس الجهاز ما يتسجلش مرتين لو فتح الموقع كذا مرة */
+  function deviceId() {
+    var v = ls(DEV_KEY);
+    if (!v) {
+      v = 'd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      ls(DEV_KEY, v);
+    }
+    return v;
+  }
+
+  function payload() {
+    var st = A.state && A.state();
+    var p = (st && st.profile) || {};
+    if (!p.name || !p.age) return null;
+    return JSON.stringify({
+      key: KEY,
+      name: p.name,
+      age: p.age,
+      country: (p.country && p.country.code) || '',
+      countryName: (p.country && p.country.name) || '',
+      source: 'web',
+      device: deviceId(),
+      version: (window.APP_VERSION || (st && st.settings && st.settings.version) || '')
+    });
+  }
+
+  function post(body) {
+    return fetch(ENDPOINT, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: body
+    });
+  }
+
+  function ok() { ls(SENT_KEY, '1'); ls(QUEUE_KEY, null); }
+  function keep(body) { ls(QUEUE_KEY, body); }
+
+  A.registerSend = function () {
+    if (ls(SENT_KEY)) return;
+    var body = payload();
+    if (!body) return;
+    post(body).then(ok).catch(function () { keep(body); });
+  };
+
+  /* لو طلب فشل قبل كده، بنعيده بعد ما التطبيق يقوم */
+  function flush() {
+    if (ls(SENT_KEY)) return;
+    var body = ls(QUEUE_KEY) || payload();
+    if (!body) return;
+    post(body).then(ok).catch(function () { keep(body); });
+  }
+  window.addEventListener('load', function () { setTimeout(flush, 2500); });
 })();
