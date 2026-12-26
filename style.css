@@ -2021,3 +2021,14 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .gk-pace.late{color:#B4544A}
 .gk-why{font-size:12.5px;line-height:1.8;color:var(--muted);margin:-4px 0 12px;
   border-right:3px solid var(--gold,#C9A24A);padding-right:8px}
+
+/* اسم السورة كامل في الشريط: مفيش عصر ولا حرف واحد */
+.mtop .mpill.sur{flex:0 0 auto;min-width:0;max-width:none;overflow:visible}
+.mtop .mpill.sur span{overflow:visible;text-overflow:clip;white-space:nowrap;max-width:none}
+/* الاسم الكامل محتاج مساحة: الفراغ بين أيقونتين كان 8.4% (٣١px) وبقى 4% (١٦px)،
+   والأيقونات نفسها وترتيبها زي ما هو */
+.mtop .micon + .micon{margin-inline-start:4%}
+@media (max-width:380px){
+  .mtop .micon + .micon{margin-inline-start:2%}
+  .mtop .mpill.sur{padding:0 8px}
+}

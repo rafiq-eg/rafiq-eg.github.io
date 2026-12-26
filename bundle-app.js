@@ -4949,7 +4949,10 @@
       '<b>\u0627\u0644\u0631\u0628\u0639</b><i class="q">' + q + '</i>';
   }
   function pageBodyHTML(p, R, P, starts, marked, noId) {
-    var surahLabel = starts.length ? surahName(starts[0] - 1) : '\u0627\u0644\u0645\u0635\u062d\u0641';
+    /* الاسم كامل من غير «سورة» ومن غير تشكيل: البقرة · يوسف · آل عمران */
+    var surahLabel = starts.length
+        ? String(surahName(starts[0] - 1) || '').replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/^\s*سورة\s*/, '').trim()
+        : 'المصحف';
     /* شريط أعلى الصفحة: نفس HTML ١٫١٠٫٧٧ حرف بحرف (٨ أزرار، منها حفظ الصفحة) */
     return '<div class="mtop">' +
         '<button class="mpill sur" data-act="mushafTab" data-arg="[&quot;sor&quot;]"><span>' + A.esc(surahLabel) + '</span></button>' +
@@ -9004,7 +9007,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.12.80';
+  var VERSION = '1.12.81';
 
   /* خيار «عاصمة بلدي»: الافتراضي لما المستخدم ما يختارش مدينة بنفسه */
   function autoCityLabel() {
