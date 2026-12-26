@@ -1,4 +1,4 @@
-const CACHE = 'atr-athar-v196';
+const CACHE = 'atr-athar-v197';
 /* كاش تنزيلات التلاوة على الويب (p36-downloads.js) — بيتحفظ بين التحديثات */
 const OFFLINE_AUDIO = 'atr-offline-audio';
 /* كاش خطوط المصحف الـ٦٠٤ (p57-offline.js) — بيانات المستخدم نزّلها بنفسه (٩٣ ميجا)،
@@ -253,7 +253,7 @@ self.addEventListener('fetch', function (event) {
     event.respondWith((async function () {
       const cache = await caches.open(CACHE);
       try {
-        const res = await fetch(req, { cache: 'no-cache' });
+        const res = await fetch(req, { cache: 'no-store' });
         if (res && res.ok) { cache.put('./admin.html', res.clone()).catch(function () {}); return res; }
       } catch (e) {}
       return (await cache.match('./admin.html', { ignoreSearch: true })) || Response.error();

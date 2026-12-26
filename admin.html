@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>المسجّلين</title>
 <style>
   @font-face{font-family:Tajawal;src:url('fonts/Tajawal-Regular.ttf');font-weight:400}
@@ -156,7 +159,7 @@
     };
     var sc = document.createElement('script');
     sc.src = ENDPOINT + '?action=rows&callback=' + cb +
-      '&k=' + encodeURIComponent(key) + '&p=' + encodeURIComponent(pc || '');
+      '&k=' + encodeURIComponent(key) + '&p=' + encodeURIComponent(pc || '') + '&t=' + Date.now();
     sc.onerror = function () {
       if (!done) document.getElementById('list').innerHTML = '<div class="empty">تعذّر التحميل — جرّب تحديث الصفحة</div>';
     };
