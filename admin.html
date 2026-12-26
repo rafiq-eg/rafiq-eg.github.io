@@ -49,6 +49,7 @@
   .pc:focus{border-color:var(--teal)}
   .pcbtn{margin:12px auto 0;display:block;background:var(--teal);color:#fff;border:0;border-radius:12px;
     padding:10px 26px;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer}
+  .pcbtn[disabled]{opacity:.55}
   .pcerr{margin-top:10px;font-size:13px;font-weight:800;color:#b4453c;min-height:18px}
 </style>
 </head>
@@ -85,6 +86,7 @@
   var STORE = 'rafiq-admin-pc';
   var AR = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
   var ALL = [], FILTER = 'all';
+  var shown = false;                      /* الصفحة ما تظهرش غير بعد صفوف فعلية */
 
   function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
   function esc(s) {
@@ -94,8 +96,9 @@
   }
   function show(id) { document.getElementById(id).hidden = false; }
   function hide(id) { document.getElementById(id).hidden = true; }
+  function setErr(t) { document.getElementById('pcerr').textContent = t || ''; }
+  function btn(on) { document.getElementById('pcgo').disabled = !on; }
 
-  /* المفتاح من اللينك بس — مش متخزّن في الملف */
   var key = '';
   try { key = new URLSearchParams(location.search).get('k') || ''; } catch (e) {}
   if (!key) { show('deny'); return; }
@@ -127,51 +130,67 @@
     });
   });
 
-  function showCode(msg) {
+  function toCode(msg) {
+    shown = false;
     hide('page'); show('codebox');
-    document.getElementById('pcerr').textContent = msg || '';
+    setErr(msg || '');
+    btn(true);
     try { document.getElementById('pc').focus(); } catch (e) {}
   }
 
-  /* JSONP: السكريبت بيرجّع NAME([...]) أو NAME({"error":...}) */
-  var seq = 0;
-  function load(pc) {
+  function opened(rows, pc) {
+    if (!Array.isArray(rows)) { toCode('تعذّر التحقق — جرّب تاني.'); return; }
+    try { sessionStorage.setItem(STORE, pc); } catch (e) {}
+    ALL = rows;
+    shown = true;
+    setErr(''); btn(true);
     hide('codebox'); show('page');
-    document.getElementById('list').innerHTML = '<div class="empty">جارٍ التحميل...</div>';
-    document.getElementById('total').textContent = '...';
-    var cb = 'rafiqRows' + (++seq) + Date.now();
-    var done = false;
-    window[cb] = function (rows) {
-      done = true;
-      if (rows && rows.error === 'key') { hide('page'); show('deny'); return; }
-      if (rows && rows.error === 'pass') {
-        try { sessionStorage.removeItem(STORE); } catch (e) {}
-        showCode('الكود غلط.');
-        return;
-      }
-      if (!Array.isArray(rows)) {
-        document.getElementById('list').innerHTML = '<div class="empty">تعذّر التحميل — جرّب تحديث الصفحة</div>';
-        return;
-      }
-      try { sessionStorage.setItem(STORE, pc); } catch (e) {}
-      ALL = rows;
-      paint();
-    };
-    var sc = document.createElement('script');
-    sc.src = ENDPOINT + '?action=rows&callback=' + cb +
-      '&k=' + encodeURIComponent(key) + '&p=' + encodeURIComponent(pc || '') + '&t=' + Date.now();
-    sc.onerror = function () {
-      if (!done) document.getElementById('list').innerHTML = '<div class="empty">تعذّر التحميل — جرّب تحديث الصفحة</div>';
-    };
-    setTimeout(function () {
-      if (!done) document.getElementById('list').innerHTML = '<div class="empty">تعذّر التحميل — جرّب تحديث الصفحة</div>';
-    }, 12000);
-    document.head.appendChild(sc);
+    paint();
+  }
+
+  function url(pc, cb) {
+    var u = ENDPOINT + '?action=rows&k=' + encodeURIComponent(key) +
+      '&p=' + encodeURIComponent(pc || '') + '&t=' + Date.now();
+    return cb ? (u + '&callback=' + cb) : u;
+  }
+
+  /* الطريقة الأولى: fetch عادي (السيرفر بيرجّع CORS *) */
+  function viaFetch(pc) {
+    return fetch(url(pc), { cache: 'no-store', credentials: 'omit' })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { return JSON.parse(t); });
+  }
+
+  /* الخطة التانية: JSONP — لو الـfetch اتحجب (متصفح داخلي/إضافة) */
+  function viaJsonp(pc) {
+    return new Promise(function (resolve, reject) {
+      var cb = 'rafiqRows' + Date.now() + Math.floor(Math.random() * 1000);
+      var done = false;
+      window[cb] = function (data) { done = true; resolve(data); };
+      var s = document.createElement('script');
+      s.src = url(pc, cb);
+      s.onerror = function () { if (!done) reject(new Error('jsonp')); };
+      setTimeout(function () { if (!done) reject(new Error('timeout')); }, 12000);
+      document.head.appendChild(s);
+    });
+  }
+
+  function load(pc) {
+    setErr('جارٍ التحقق...');
+    btn(false);
+    viaFetch(pc)
+      .catch(function () { return viaJsonp(pc); })
+      .then(function (data) {
+        if (data && data.error === 'key') { hide('page'); hide('codebox'); show('deny'); return; }
+        if (data && data.error === 'pass') { toCode('الكود غلط.'); return; }
+        opened(data, pc);
+      })
+      .catch(function () { toCode('تعذّر التحقق — جرّب تاني.'); });
   }
 
   function submit() {
     var v = (document.getElementById('pc').value || '').replace(/[^0-9]/g, '');
-    if (v.length !== 6) { document.getElementById('pcerr').textContent = 'الكود ٦ أرقام.'; return; }
+    if (v.length !== 6) { setErr('الكود ٦ أرقام.'); return; }
     load(v);
   }
   document.getElementById('pcgo').addEventListener('click', submit);
@@ -179,7 +198,7 @@
 
   var saved = '';
   try { saved = sessionStorage.getItem(STORE) || ''; } catch (e) {}
-  if (saved) load(saved); else showCode('');
+  if (saved) load(saved); else toCode('');
 })();
 </script>
 </body>
