@@ -3823,12 +3823,15 @@
     var dir = RECITERS[rec].dir, urls = [];
     var need = dlNeed(rec, surah);
     if (!need || dlHave(rec,surah) >= need || dlJobs[dir + '|' + surah]) return false;
-    if (isSurahMode(rec)) urls.push(surahUrl(rec, surah - 1));
+    /* الاسم اللي الملف بيتخزن بيه = اللي المشغّل بيدوّر عليه، مش اسم الرابط:
+       goldenquran بيسمّي الملف `146-33.mp3` وglobalquran بيرقمه بالآية العام */
+    if (isSurahMode(rec)) urls.push({ u: surahUrl(rec, surah - 1), n: pad3(surah) + '.mp3' });
     else {
       var entries = dlAyahs(rec, surah), rr = RECITERS[rec];
       for (var i=0;i<need;i++) {
         var ay = entries ? entries[i] : i + 1;
-        urls.push({ u: ayahUrlFor(rr, surah - 1, ay - 1), m: ayahMirrorFor(rr, surah - 1, ay - 1) });
+        urls.push({ u: ayahUrlFor(rr, surah - 1, ay - 1), m: ayahMirrorFor(rr, surah - 1, ay - 1),
+                    n: pad3(surah) + pad3(ay) + '.mp3' });
       }
     }
     try { return !!b.dlEnqueue(dir, surah, JSON.stringify(urls)); } catch(e) { return false; }
@@ -4582,19 +4585,43 @@
   }
   function onError() {
     if (!player || this !== eng.els[eng.cur] || this._tok !== PB.tok) return;
-    if (eng.tries++ < 2) {
-      var s = player.s, a = player.a, r = player.rec, tok = PB.tok;
+    /* ملف محلي تالف أو ناقص: بنمسحه ونجرّب المصدر الأونلاين مرة واحدة —
+       مصدر مختلف، مش نفس الملف اللي فشل. بعد كده بنكمّل للآية اللي بعدها
+       بدل ما نعيد نفس الآية (ده اللي كان بيتسمع «تفصل وتتعاد»). */
+    var el0 = this;
+    var local = el0 && el0.src && el0.src.indexOf(APP_HOST + 'audio/') === 0;
+    var s0 = player.s, a0 = player.a, r0 = player.rec, tok0 = PB.tok;
+    if (local && !el0._remoteRetry) {
+      el0._remoteRetry = true;
+      try { if (window.Android && Android.dlForget) Android.dlForget(RECITERS[r0].dir, s0 + 1, isSurahMode(r0) ? 0 : a0 + 1); } catch (e) {}
       setTimeout(function () {
-        if (tok !== PB.tok || !player) return;
+        if (tok0 !== PB.tok || !player) return;
         var active = eng.els[eng.cur];
-        if (isSurahMode(r) && (active._remoteRetry || active.src.indexOf(APP_HOST + 'audio/') === 0)) {
-          active._remoteRetry = true;
-          active.src = surahUrl(r, s);
-          active.load();
-        } else loadInto(active, s, a, r);
+        if (!active) return;
+        if (isSurahMode(r0)) { active.src = surahUrl(r0, s0); active.load(); }
+        else loadInto(active, s0, a0, r0);
         try { active.play(); } catch (e) {}
-      }, 700);
+      }, 250);
       return;
+    }
+    if (eng.tries++ < 1) {
+      setTimeout(function () {
+        if (tok0 !== PB.tok || !player) return;
+        var active = eng.els[eng.cur];
+        if (!active) return;
+        if (isSurahMode(r0)) { active._remoteRetry = true; active.src = surahUrl(r0, s0); active.load(); }
+        else loadInto(active, s0, a0, r0);
+        try { active.play(); } catch (e) {}
+      }, 600);
+      return;
+    }
+    /* فشل مرتين: نكمّل للتالي بدل ما نعيد نفس الآية */
+    var nx = nextStop(player.s, player.a, player.mode);
+    if (nx) {
+      A.toast('تعذّر تشغيل آية — تم تخطّيها');
+      eng.tries = 0;
+      var idle = eng.els[1 - eng.cur];
+      if (idle) { loadInto(idle, nx.s, nx.a, player.rec); eng.cur = 1 - eng.cur; player.s = nx.s; player.a = nx.a; playing = true; try { eng.els[eng.cur].play(); } catch (e) {} engWatchStart(); preloadNext(player.s, player.a, player.rec, player.mode); renderPlayer(); return; }
     }
     playing = false; renderPlayer(); A.render();
     A.toast('تعذّر تحميل التلاوة — تحقّق من اتصالك بالإنترنت');
@@ -9007,7 +9034,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.12.81';
+  var VERSION = '1.12.82';
 
   /* خيار «عاصمة بلدي»: الافتراضي لما المستخدم ما يختارش مدينة بنفسه */
   function autoCityLabel() {
