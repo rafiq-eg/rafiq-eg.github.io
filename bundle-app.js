@@ -9038,7 +9038,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.12.90';
+  var VERSION = '1.12.91';
 
   /* خيار «عاصمة بلدي»: الافتراضي لما المستخدم ما يختارش مدينة بنفسه */
   function autoCityLabel() {
@@ -20931,7 +20931,10 @@
    بيتبعت مرة واحدة لكل جهاز بعد ما شاشة أول فتح تحفظ الاسم والسن والبلد.
    اللي بيتبعت: الاسم + السن + كود البلد واسمه + المصدر + معرّف جهاز + النسخة.
    مفيش إيميل ولا رقم تليفون ولا أي حاجة تانية من بيانات المستخدم.
-   لو النت قطع، الطلب بيتحفظ في الطابور وبيتبعت أول مرة يفتح فيها التطبيق. */
+   لو النت قطع، الطلب بيتحفظ في الطابور وبيتبعت أول مرة يفتح فيها التطبيق.
+   REG_VER: لما بيتغيّر، كل جهاز بيبعت تاني مرة واحدة (السيرفر بيرفض التكرار
+   بنفس معرّف الجهاز، فمفيش صفوف مكررة). اتغيّر لـ٢ بعد ما اتضح إن الرد
+   كان بيتقري على إنه نجاح حتى لو السيرفر رفض الصف. */
 (function () {
   var A = window.App;
   if (!A) return;
@@ -20941,6 +20944,9 @@
   var DEV_KEY = 'rafiq-dev-id';
   var SENT_KEY = 'rafiq-reg-sent';
   var QUEUE_KEY = 'rafiq-reg-queue';
+  var ERR_KEY = 'rafiq-reg-err';
+  var VER_KEY = 'rafiq-reg-v';
+  var REG_VER = '2';
 
   function ls(k, v) {
     try {
@@ -20948,6 +20954,14 @@
       if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
     } catch (e) {}
     return null;
+  }
+
+  /* الأرقام العربية الهندية لازم تتحوّل، وإلا السيرفر بيرفض السن */
+  function digits(v) {
+    return String(v == null ? '' : v)
+      .replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+      .replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })
+      .replace(/[^0-9]/g, '');
   }
 
   /* معرّف جهاز ثابت: نفس الجهاز ما يتسجلش مرتين لو فتح الموقع كذا مرة */
@@ -20963,11 +20977,13 @@
   function payload() {
     var st = A.state && A.state();
     var p = (st && st.profile) || {};
-    if (!p.name || !p.age) return null;
+    var nm = String(p.name || '').replace(/\s+/g, ' ').trim();
+    var age = A.profileAge ? A.profileAge() : parseInt(digits(p.age), 10);
+    if (!nm || !(age >= 5 && age <= 120)) return null;
     return JSON.stringify({
       key: KEY,
-      name: p.name,
-      age: p.age,
+      name: nm,
+      age: age,
       country: (p.country && p.country.code) || '',
       countryName: (p.country && p.country.name) || '',
       source: 'web',
@@ -20976,23 +20992,49 @@
     });
   }
 
+  function ok() { ls(SENT_KEY, '1'); ls(VER_KEY, REG_VER); ls(QUEUE_KEY, null); ls(ERR_KEY, null); }
+  function keep(body, why) {
+    ls(QUEUE_KEY, body);
+    try { ls(ERR_KEY, String(why || '').slice(0, 120)); } catch (e) {}
+  }
+
+  /* بيرجّع وعد بينجح بس لما السيرفر يقول ok:true (أو dup:true).
+     لو الرد مش مقروء (opaque) بنعتبره نجاح — ده أحسن من إعادة إرسال لا نهائية. */
   function post(body) {
     return fetch(ENDPOINT, {
       method: 'POST',
-      mode: 'no-cors',
+      mode: 'cors',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: body
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        var j = null;
+        try { j = JSON.parse(t); } catch (e) {}
+        if (!j) return { ok: true, opaque: true };
+        if (j.ok) return j;
+        throw new Error('server:' + (j.err || 'no'));
+      }, function () { return { ok: true, opaque: true }; });
+    }).catch(function (e) {
+      /* لو الـCORS نفسه هو المشكلة، بنجرّب مرة بصيغة no-cors (مش بنقدر نقرا الرد) */
+      if (String(e && e.message || e).indexOf('server:') === 0) throw e;
+      return fetch(ENDPOINT, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: body
+      }).then(function () { return { ok: true, opaque: true }; });
     });
   }
 
-  function ok() { ls(SENT_KEY, '1'); ls(QUEUE_KEY, null); }
-  function keep(body) { ls(QUEUE_KEY, body); }
+  function send(body) {
+    return post(body).then(ok, function (e) { keep(body, e && e.message); });
+  }
 
   A.registerSend = function () {
     if (ls(SENT_KEY)) return;
     var body = payload();
     if (!body) return;
-    post(body).then(ok).catch(function () { keep(body); });
+    send(body);
   };
 
   /* لو طلب فشل قبل كده، بنعيده بعد ما التطبيق يقوم */
@@ -21000,7 +21042,11 @@
     if (ls(SENT_KEY)) return;
     var body = ls(QUEUE_KEY) || payload();
     if (!body) return;
-    post(body).then(ok).catch(function () { keep(body); });
+    send(body);
   }
+
+  /* ترقية: كل جهاز يبعت مرة واحدة بالإصدار الجديد من التسجيل */
+  try { if (ls(VER_KEY) !== REG_VER) ls(SENT_KEY, null); } catch (e) {}
+
   window.addEventListener('load', function () { setTimeout(flush, 2500); });
 })();
