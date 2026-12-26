@@ -1,4 +1,4 @@
-const CACHE = 'atr-athar-v194';
+const CACHE = 'atr-athar-v195';
 /* كاش تنزيلات التلاوة على الويب (p36-downloads.js) — بيتحفظ بين التحديثات */
 const OFFLINE_AUDIO = 'atr-offline-audio';
 /* كاش خطوط المصحف الـ٦٠٤ (p57-offline.js) — بيانات المستخدم نزّلها بنفسه (٩٣ ميجا)،
@@ -244,6 +244,19 @@ self.addEventListener('fetch', function (event) {
       } catch (e) {
         return (await cache.match(key)) || Response.error();
       }
+    })());
+    return;
+  }
+
+  /* صفحة المسجّلين: ملف مستقل، لازم تيجي من الشبكة ومش تتفوّه على index */
+  if (/\/admin\.html$/.test(url.pathname)) {
+    event.respondWith((async function () {
+      const cache = await caches.open(CACHE);
+      try {
+        const res = await fetch(req, { cache: 'no-cache' });
+        if (res && res.ok) { cache.put('./admin.html', res.clone()).catch(function () {}); return res; }
+      } catch (e) {}
+      return (await cache.match('./admin.html', { ignoreSearch: true })) || Response.error();
     })());
     return;
   }
