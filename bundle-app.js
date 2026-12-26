@@ -9038,7 +9038,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.12.84';
+  var VERSION = '1.12.85';
 
   /* خيار «عاصمة بلدي»: الافتراضي لما المستخدم ما يختارش مدينة بنفسه */
   function autoCityLabel() {
@@ -20937,7 +20937,7 @@
   if (!A) return;
 
   var ENDPOINT = 'https://script.google.com/macros/s/AKfycbywkw4ErvOcH2xutxxII1qzQ_ZEddTVx2EctLIENAtRGl7r9Xvvc3jcfJpVuDXBuM24WA/exec';
-  var KEY = '6di3Dgqsob91KsX1r53VM371Ch57j7J6ErJVD2H6';
+  var KEY = '6di3Dgqsob9lKsXlr53VM371Ch57j7jE6rJVD2H6';
   var DEV_KEY = 'rafiq-dev-id';
   var SENT_KEY = 'rafiq-reg-sent';
   var QUEUE_KEY = 'rafiq-reg-queue';
