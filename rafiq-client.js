@@ -112,6 +112,61 @@
     });
   }
 
+  /* ===== FCM (فايربيز) — توكن حقيقي من السيرفر =====
+     بيربط على Service Worker بنطاق منفصل عشان مايتعارضش مع sw.js بتاع
+     الموقع. الـWeb Push القديم (enablePush تحت) بيفضل شغال كاحتياطي. */
+  var FCM_CFG = {
+    apiKey: 'AIzaSyB1Kw4DRQJvaltQLjLNJyW2WUmrehmSEt8',
+    authDomain: 'rafiq-eg-bc0d8.firebaseapp.com',
+    projectId: 'rafiq-eg-bc0d8',
+    storageBucket: 'rafiq-eg-bc0d8.firebasestorage.app',
+    messagingSenderId: '990988662906',
+    appId: '1:990988662906:web:f4bfbe3f999ae9e44f23c3'
+  };
+  var FCM_VAPID = 'BGlBMsbkul8ozrh41VNcPONU0tR2OOP9BGhQXve_eGW9P1Z85w6pH8YuhAzuL7nKMGWiRF1Ucoc8NsldTSD_ieo';
+  var FCM_SCOPE = '/firebase-cloud-messaging-push-scope';
+  var FCM_SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+  var fcmReady = null;
+
+  function loadSdk(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error('sdk')); };
+      document.head.appendChild(s);
+    });
+  }
+
+  function fcmInit() {
+    if (fcmReady) return fcmReady;
+    if (!('serviceWorker' in navigator) || !('Notification' in window) || !window.isSecureContext) {
+      fcmReady = Promise.resolve(false);
+      return fcmReady;
+    }
+    fcmReady = navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: FCM_SCOPE })
+      .then(function (reg) {
+        return loadSdk(FCM_SDK + 'firebase-app-compat.js')
+          .then(function () { return loadSdk(FCM_SDK + 'firebase-messaging-compat.js'); })
+          .then(function () { return reg; });
+      })
+      .then(function (reg) {
+        var app = (window.firebase.apps && window.firebase.apps.length) ? window.firebase.app() : window.firebase.initializeApp(FCM_CFG);
+        var msg = window.firebase.messaging(app);
+        return msg.getToken({ vapidKey: FCM_VAPID, serviceWorkerRegistration: reg });
+      })
+      .then(function (token) {
+        if (!token) return false;
+        ls('rafiq-fcm-token', token);
+        return postJson({ key: KEY, t: 'token', device: DEV, plat: PLAT, ver: VER, token: token })
+          .then(function () { return true; }, function () { return false; });
+      })
+      .catch(function () { return false; });
+    return fcmReady;
+  }
+  window.RafiqFcm = { init: fcmInit };
+
   function enablePush() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return Promise.resolve(false);
     return navigator.serviceWorker.register('sw.js').then(function (reg) {
@@ -147,6 +202,10 @@
       navigator.serviceWorker.register('sw.js').then(function (reg) { swReg = reg; }).catch(function () {});
     }
     if (permissionGranted()) enablePush();
+    /* FCM: بعد إذن الإشعارات، وبعد ما الصفحة تهدى شوية */
+    setTimeout(function () {
+      if (permissionGranted()) { try { fcmInit(); } catch (e) {} }
+    }, 1500);
   }
 
   window.RafiqClient = {
