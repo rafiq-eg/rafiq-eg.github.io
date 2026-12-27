@@ -94,20 +94,48 @@
     try { if (window.Notification && Notification.permission === 'granted') new Notification(title, opts); } catch (e) {}
   }
 
+  /* آخر رسالة عرضها FCM (الـSW وقت ما التطبيق في الخلفية، أو onMessage
+     والصفحة مفتوحة). الـinbox poll بيقرا العلامة دي عشان مايعرضش نفس
+     الرسالة تاني — كان بيطلع إشعارين لنفس النص. */
+  var FCM_SHOWN_KEY = '/__rafiq_fcm_shown';
+
+  function fcmShown() {
+    try {
+      return caches.open('rafiq-fcm-meta')
+        .then(function (c) { return c.match(FCM_SHOWN_KEY); })
+        .then(function (r) { return r ? r.json() : null; })
+        .catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+
+  function noteFcmShown(id, text) {
+    try {
+      var v = JSON.stringify({ id: String(id == null ? '' : id), text: String(text == null ? '' : text) });
+      caches.open('rafiq-fcm-meta').then(function (c) {
+        return c.put(FCM_SHOWN_KEY, new Response(v, { headers: { 'Content-Type': 'application/json' } }));
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   function checkMessages() {
     if (navigator.onLine === false) return Promise.resolve();   /* أوفلاين: الفحص هيرجع مع حدث online */
     var since = Number(ls(MSG_KEY) || 0) || 0;
-    return getJson('action=inbox&k=' + KEY + '&since=' + since).then(function (d) {
+    return getJson('action=inbox&k=' + KEY + '&since=' + since + '&dev=' + encodeURIComponent(DEV)).then(function (d) {
       if (!d || !d.ok) return;
       var list = d.msgs || [];
       var latest = d.latest || since;
       if (!list.length) { ls(MSG_KEY, String(latest)); return; }
       /* أحدث رسالة بس هي اللي تظهر كإشعار (الباقي بيتعلّم مقروء) */
       var last = list[list.length - 1];
-      showNotification('رفيق', last.text, 'rafiq-msg-' + last.id);
-      ls(MSG_KEY, String(latest));
-      list.forEach(function (m) {
-        post(JSON.stringify({ key: KEY, t: 'seen', id: m.id, device: DEV, plat: PLAT }));
+      return fcmShown().then(function (shown) {
+        var dup = !!(shown && ((shown.id && String(shown.id) === String(last.id)) ||
+                               (shown.text && shown.text === String(last.text || ''))));
+        /* لو FCM عرضها، ما نعرضهاش تاني */
+        if (!dup) showNotification('رفيق', last.text, 'rafiq-msg-' + last.id);
+        ls(MSG_KEY, String(latest));
+        list.forEach(function (m) {
+          post(JSON.stringify({ key: KEY, t: 'seen', id: m.id, device: DEV, plat: PLAT }));
+        });
       });
     });
   }
@@ -166,6 +194,18 @@
       .then(function (reg) {
         var app = (window.firebase.apps && window.firebase.apps.length) ? window.firebase.app() : window.firebase.initializeApp(FCM_CFG);
         var msg = window.firebase.messaging(app);
+        /* الصفحة مفتوحة: FCM مابيبعتش للـSW وقتها، فبنعرض الإشعار هنا مرة واحدة */
+        try {
+          msg.onMessage(function (p) {
+            var n = (p && p.notification) || {};
+            var dd = (p && p.data) || {};
+            var tt = n.title || dd.title || 'رفيق';
+            var bb = n.body || dd.body || '';
+            if (!bb) return;
+            noteFcmShown(dd.id, bb);
+            showNotification(tt, bb, 'rafiq-fcm-' + (dd.id || Date.now()));
+          });
+        } catch (e) {}
         return msg.getToken({ vapidKey: FCM_VAPID, serviceWorkerRegistration: reg });
       })
       .then(function (token) {

@@ -22,6 +22,7 @@ messaging.onBackgroundMessage(function (payload) {
   var title = n.title || d.title || 'رفيق';
   var body = n.body || d.body || '';
   if (!body) return;
+  noteFcmShown(d.id, body);
   return self.registration.showNotification(title, {
     body: body,
     dir: 'rtl',
@@ -39,6 +40,18 @@ messaging.onBackgroundMessage(function (payload) {
    في كاش اسمه rafiq-fcm-meta بمفتاح /__rafiq_device، والـSW بيقراه من هنا. */
 var ENDPOINT = 'https://script.google.com/macros/s/AKfycbywkw4ErvOcH2xutxxII1qzQ_ZEddTVx2EctLIENAtRGl7r9Xvvc3jcfJpVuDXBuM24WA/exec';
 var APP_KEY = '6di3Dgqsob9lKsXlr53VM371Ch57j7jE6rJVD2H6';
+
+/* بنعلّم إن FCM عرض الرسالة دي، عشان الـinbox poll في الصفحة مايعرضهاش
+   تاني (كان خالد بيشوف نفس النص مرتين). العلامة في نفس الكاش اللي فيه
+   معرّف الجهاز، فالصفحة والـSW بيشوفوا نفس الحاجة. */
+function noteFcmShown(id, text) {
+  try {
+    var v = JSON.stringify({ id: String(id == null ? '' : id), text: String(text == null ? '' : text) });
+    caches.open('rafiq-fcm-meta').then(function (c) {
+      return c.put('/__rafiq_fcm_shown', new Response(v, { headers: { 'Content-Type': 'application/json' } }));
+    }).catch(function () {});
+  } catch (e) {}
+}
 
 function deviceFromCache() {
   return caches.open('rafiq-fcm-meta')
