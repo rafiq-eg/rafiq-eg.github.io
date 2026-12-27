@@ -60,6 +60,8 @@
   .tbl tr:last-child td{border-bottom:0}
   .tbl td b{font-size:13.5px}
   .empty{padding:20px 14px;text-align:center;color:var(--muted);font-size:13px}
+  .delbtn{border:1px solid #f0d6d2;background:#fdf4f2;color:#b4453c;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:800;font-family:inherit;cursor:pointer;flex:none;line-height:1}
+  .delbtn:active{background:#f9e6e2}
   .foot{margin:16px 2px 0;font-size:11.5px;color:#8b9792;line-height:1.8}
   .err{background:#fdf0ee;border:1px solid #f3d5d0;color:#b4453c;border-radius:12px;padding:10px 12px;font-size:12.5px;font-weight:800;margin-top:12px}
   .deny{max-width:420px;margin:16vh auto 0;text-align:center;padding:0 20px}
@@ -251,8 +253,17 @@
     $('msglist').innerHTML = list && list.length ? list.map(function (m) {
       return '<div class="row"><div class="av">' + ar(m.reads || 0) + '</div>' +
         '<div class="main"><div class="nm" style="white-space:normal">' + esc(m.text) + '</div>' +
-        '<div class="meta"><span>' + esc(m.when) + '</span><span>·</span><span>' + ar(m.reads || 0) + ' جهاز قراها</span></div></div></div>';
+        '<div class="meta"><span>' + esc(m.when) + '</span><span>·</span><span>' + ar(m.reads || 0) + ' جهاز قراها</span></div></div>' +
+        '<button class="delbtn" data-del-msg="' + m.id + '" aria-label="مسح الرسالة">🗑</button></div>';
     }).join('') : '<div class="empty">مفيش رسائل اتبعتت لسه</div>';
+    Array.prototype.forEach.call($('msglist').querySelectorAll('[data-del-msg]'), function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-del-msg');
+        if (!confirm('تمسح الرسالة دي؟ هتختفي من السجل ومن الإشعارات.')) return;
+        fetch(ENDPOINT + '?action=delmsg&k=' + encodeURIComponent(key) + '&p=' + encodeURIComponent(pc) + '&id=' + id + '&t=' + Date.now(), { cache: 'no-store' })
+          .then(function () { loadMsgs(); }).catch(function () {});
+      });
+    });
   }
 
   function loadMsgs() {
@@ -279,8 +290,17 @@
             '<div class="meta">' + platTag(m.plat) + '<span>' + esc(m.when) + '</span><span>·</span>' +
             '<span style="color:' + col + ';font-weight:800">' + lbl + '</span>' +
             (m.ver ? '<span>·</span><span>' + esc(m.ver) + '</span>' : '') + '</div></div>' +
-            (st === 2 ? '' : '<button class="btn" data-fb="' + m.id + '" style="flex:none">تم</button>') + '</div>';
+            '<button class="btn" data-fb="' + m.id + '" style="flex:none;' + (st === 2 ? 'display:none' : '') + '">تم</button>' +
+            '<button class="delbtn" data-del-fb="' + m.id + '" aria-label="مسح الشكوى" style="margin-inline-start:6px">🗑</button></div>';
         }).join('') : '<div class="empty">مفيش شكاوى لسه</div>';
+        Array.prototype.forEach.call($('fblist').querySelectorAll('[data-del-fb]'), function (b) {
+          b.addEventListener('click', function () {
+            var id = b.getAttribute('data-del-fb');
+            if (!confirm('تمسح الشكوى دي نهائي؟')) return;
+            fetch(ENDPOINT + '?action=delfb&k=' + encodeURIComponent(key) + '&p=' + encodeURIComponent(pc) + '&id=' + id + '&t=' + Date.now(), { cache: 'no-store' })
+              .then(function () { loadFbs(); }).catch(function () {});
+          });
+        });
         Array.prototype.forEach.call($('fblist').querySelectorAll('[data-fb]'), function (b) {
           b.addEventListener('click', function () {
             var id = b.getAttribute('data-fb');
