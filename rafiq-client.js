@@ -183,7 +183,11 @@
       });
     }).then(function (sub) {
       if (!sub) return false;
-      return postJson({ key: KEY, t: 'sub', endpoint: sub.endpoint, keys: { p256dh: sub.toJSON().keys.p256dh, auth: sub.toJSON().keys.auth }, device: DEV, plat: PLAT, ver: VER }).then(function () { return true; });
+      return postJson({ key: KEY, t: 'sub', endpoint: sub.endpoint, keys: { p256dh: sub.toJSON().keys.p256dh, auth: sub.toJSON().keys.auth }, device: DEV, plat: PLAT, ver: VER }).then(function () {
+        /* الإذن بقى granted — نجيب توكن FCM على طول من غير إعادة تحميل */
+        try { fcmInit(); } catch (e) {}
+        return true;
+      });
     }).catch(function () { return false; });
   }
 
@@ -202,6 +206,18 @@
       navigator.serviceWorker.register('sw.js').then(function (reg) { swReg = reg; }).catch(function () {});
     }
     if (permissionGranted()) enablePush();
+    else if ('Notification' in window && Notification.permission === 'default') {
+      /* لسه ما اتقررش: بنطلبه عند أول لمسة من المستخدم (المتصفحات بترفض
+         طلب الإذن من غير لمسة). لو الصفحة فيها p63 هو اللي بيتولى، الطلب
+         التاني بيبقى بلا أثر لأن الإذن بيكون اتقرر. */
+      var askOnce = function () {
+        window.removeEventListener('pointerdown', askOnce, true);
+        window.removeEventListener('keydown', askOnce, true);
+        if (Notification.permission === 'default') { try { enablePush(); } catch (e) {} }
+      };
+      window.addEventListener('pointerdown', askOnce, true);
+      window.addEventListener('keydown', askOnce, true);
+    }
     /* FCM: بعد إذن الإشعارات، وبعد ما الصفحة تهدى شوية */
     setTimeout(function () {
       if (permissionGranted()) { try { fcmInit(); } catch (e) {} }
