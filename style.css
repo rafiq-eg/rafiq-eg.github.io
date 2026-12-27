@@ -524,6 +524,7 @@ nav button.on:after{content:"";position:absolute;bottom:-4px;width:4px;height:4p
 .mline.head{text-align:center;flex:none;font-family:Tajawal,sans-serif;line-height:inherit;height:auto;
   display:flex;align-items:center;justify-content:center}
 .mline .w{cursor:pointer;border-radius:4px}
+.mline .w.cur{background:rgba(214,168,60,.28);border-radius:4px;box-shadow:0 0 0 1px rgba(214,168,60,.25)}
 /* the ayah under the finger carries the same band as the playing ayah: one
    unbroken tint per line, over the gaps between the words as well */
 /* شكل التحديد زي تطبيق المصحف الذهبي بالظبط (مقروء من موقعهم):
