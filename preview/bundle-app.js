@@ -4819,7 +4819,7 @@
     /* goldenquran مابيرجّعش Access-Control-Allow-Origin: fetch من الصفحة
        بيتمنع، فمسار Web Audio بيفشل لكل آية حتى أونلاين. عنصر <audio> مش
        محتاج CORS، فبنستخدمه للقرّاء اللي مصدرهم golden. */
-    var noCors = !!(RECITERS[rec] && RECITERS[rec].src === 'golden');
+    var noCors = !!(RECITERS[rec] && (RECITERS[rec].src === 'golden' || RECITERS[rec].qbase));
     if (ctx && typeof fetch === 'function' && !noCors) {
       SCH.on = true;
       SCH.plan = [{ s: s, a: a }];
