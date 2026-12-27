@@ -71,6 +71,17 @@
   .pcbtn{margin:12px auto 0;display:block;background:var(--teal);color:#fff;border:0;border-radius:12px;padding:11px 30px;font-weight:800;font-size:14px;font-family:inherit}
   .pcerr{color:#b4453c;font-weight:800;font-size:13px;text-align:center;min-height:18px;margin-top:8px}
   @media (min-width:640px){ .cards{grid-template-columns:repeat(4,1fr)} }
+  .fbow{margin-top:8px;padding:8px 10px;background:#f7f9f8;border:1px solid #e9eeea;border-radius:10px;font-size:12px;color:#4b5a54;line-height:1.95}
+  .fbow .fbline{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .fbow code{font-size:11px;color:#6b7873;direction:ltr}
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;margin-top:4px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;border:1px solid #e2e7e3;background:#fff;color:#4b5a54;font-family:inherit;font-size:12.5px;font-weight:800;border-radius:999px;padding:7px 13px;cursor:pointer;display:flex;align-items:center;gap:5px}
+  .tab.on{background:#157b6c;border-color:#157b6c;color:#fff}
+  .tab .cnt{background:#b4453c;color:#fff;border-radius:999px;font-size:10px;padding:0 5px;line-height:15px}
+  .tab.on .cnt{background:#fff;color:#157b6c}
+  .pane{display:none}
+  .pane.on{display:block}
 </style>
 </head>
 <body>
@@ -83,61 +94,121 @@
     <div class="live"><span class="dot"></span><span id="livetxt">بيتحدث لوحده</span></div>
   </div>
 
-  <div class="bar">
-    <div class="r1"><span id="upd">آخر تحديث: ...</span><button class="btn" id="ref">تحديث</button></div>
-    <div class="r2" id="src">...</div>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-tab="ov">نظرة عامة</button>
+    <button class="tab" data-tab="us">المستخدمون</button>
+    <button class="tab" data-tab="ms">الرسائل</button>
+    <button class="tab" data-tab="fb">الشكاوى<span class="cnt" id="tab-fbcnt" hidden></span></button>
+    <button class="tab" data-tab="ps">الإشعارات</button>
+    <button class="tab" data-tab="st">الإعدادات</button>
   </div>
 
   <div id="errbox"></div>
 
-  <div class="cards">
-    <div class="card on"><div class="k">نشط دلوقتي</div><div class="v" id="c-active">—<small>دلوقتي</small></div></div>
-    <div class="card"><div class="k">فتحوا الموقع النهاردة</div><div class="v" id="c-web">—<small>واحد</small></div></div>
-    <div class="card"><div class="k">فتحوا التطبيق النهاردة</div><div class="v" id="c-app">—<small>واحد</small></div></div>
-    <div class="card"><div class="k">وقت الاستخدام النهاردة</div><div class="v" id="c-time">—</div></div>
-    <div class="card"><div class="k">مشتركين الإشعارات</div><div class="v" id="c-subs">—<small>جهاز</small></div></div>
-  </div>
-
-  <div class="sec">
-    <div class="t"><h2>مين نشط دلوقتي</h2><span>آخر ٣ دقايق</span></div>
-    <div class="list" id="active"><div class="empty">...</div></div>
-  </div>
-
-  <div class="sec">
-    <div class="t"><h2>استخدام النهاردة — كل مستخدم</h2><span id="todaycount">—</span></div>
-    <div class="list" id="users"><div class="empty">...</div></div>
-  </div>
-
-  <div class="sec">
-    <div class="t"><h2>الإجمالي</h2><span>اليوم · آخر ٧ أيام · الشهر</span></div>
-    <div class="list" style="overflow-x:auto">
-      <table class="tbl">
-        <thead><tr><th>الفترة</th><th>مستخدمين</th><th>فتحات</th><th>الوقت</th><th>موقع / تطبيق</th></tr></thead>
-        <tbody id="totals"></tbody>
-      </table>
+  <!-- ========== نظرة عامة ========== -->
+  <div class="pane on" id="p-ov">
+    <div class="bar">
+      <div class="r1"><span id="upd">آخر تحديث: ...</span><button class="btn" id="ref">تحديث</button></div>
+      <div class="r2" id="src">...</div>
     </div>
-  </div>
 
-  <div class="sec">
-    <div class="t"><h2>المسجّلين</h2><span id="regcount">—</span></div>
-    <div class="list" id="regs"><div class="empty">...</div></div>
-  </div>
+    <div class="cards">
+      <div class="card on"><div class="k">نشط دلوقتي</div><div class="v" id="c-active">—<small>دلوقتي</small></div></div>
+      <div class="card"><div class="k">فتحوا الموقع النهاردة</div><div class="v" id="c-web">—<small>واحد</small></div></div>
+      <div class="card"><div class="k">فتحوا التطبيق النهاردة</div><div class="v" id="c-app">—<small>واحد</small></div></div>
+      <div class="card"><div class="k">وقت الاستخدام النهاردة</div><div class="v" id="c-time">—</div></div>
+      <div class="card"><div class="k">مشتركين الإشعارات</div><div class="v" id="c-subs">—<small>جهاز</small></div></div>
+    </div>
 
-  <div class="sec">
-    <div class="t"><h2>الشكاوى والملاحظات</h2><span id="fbcount">—</span></div>
-    <div class="list" id="fblist"><div class="empty">...</div></div>
-  </div>
+    <div class="sec">
+      <div class="t"><h2>مين نشط دلوقتي</h2><span>آخر ٣ دقايق</span></div>
+      <div class="list" id="active"><div class="empty">...</div></div>
+    </div>
 
-  <div class="sec" style="margin-top:14px">
-    <div class="t"><h2>ابعت رسالة تظهر كإشعار</h2><span>عند كل اللي فاتح الموقع أو التطبيق</span></div>
-    <div class="list" style="padding:12px 13px">
-      <textarea id="msgtext" rows="3" maxlength="500" placeholder="اكتب الرسالة هنا…" style="width:100%;border:1px solid #d9ded9;border-radius:12px;padding:10px 12px;font-family:inherit;font-size:14px;color:#12261f;background:#fff;resize:vertical"></textarea>
-      <div style="display:flex;align-items:center;gap:10px;margin-top:9px;flex-wrap:wrap">
-        <button class="btn" id="msgsend" style="background:#157b6c;color:#fff;border-color:#157b6c;padding:9px 20px">ابعت</button>
-        <span id="msgstat" style="font-size:12px;font-weight:800;color:#6b7873"></span>
+    <div class="sec">
+      <div class="t"><h2>الإجمالي</h2><span>اليوم · آخر ٧ أيام · الشهر</span></div>
+      <div class="list" style="overflow-x:auto">
+        <table class="tbl">
+          <thead><tr><th>الفترة</th><th>مستخدمين</th><th>فتحات</th><th>الوقت</th><th>موقع / تطبيق</th></tr></thead>
+          <tbody id="totals"></tbody>
+        </table>
       </div>
     </div>
-    <div class="list" id="msglist" style="margin-top:10px"><div class="empty">...</div></div>
+  </div>
+
+  <!-- ========== المستخدمون ========== -->
+  <div class="pane" id="p-us">
+    <div class="sec" style="margin-top:12px">
+      <div class="t"><h2>استخدام النهاردة — كل مستخدم</h2><span id="todaycount">—</span></div>
+      <div class="list" id="users"><div class="empty">...</div></div>
+    </div>
+
+    <div class="sec">
+      <div class="t"><h2>المسجّلين</h2><span id="regcount">—</span></div>
+      <div class="list" id="regs"><div class="empty">...</div></div>
+    </div>
+  </div>
+
+  <!-- ========== الرسائل ========== -->
+  <div class="pane" id="p-ms">
+    <div class="sec" style="margin-top:12px">
+      <div class="t"><h2>ابعت رسالة تظهر كإشعار</h2><span>عند كل اللي فاتح الموقع أو التطبيق</span></div>
+      <div class="list" style="padding:12px 13px">
+        <textarea id="msgtext" rows="3" maxlength="500" placeholder="اكتب الرسالة هنا…" style="width:100%;border:1px solid #d9ded9;border-radius:12px;padding:10px 12px;font-family:inherit;font-size:14px;color:#12261f;background:#fff;resize:vertical"></textarea>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:9px;flex-wrap:wrap">
+          <button class="btn" id="msgsend" style="background:#157b6c;color:#fff;border-color:#157b6c;padding:9px 20px">ابعت</button>
+          <span id="msgstat" style="font-size:12px;font-weight:800;color:#6b7873"></span>
+        </div>
+      </div>
+      <div class="list" id="msglist" style="margin-top:10px"><div class="empty">...</div></div>
+    </div>
+  </div>
+
+  <!-- ========== الشكاوى ========== -->
+  <div class="pane" id="p-fb">
+    <div class="sec" style="margin-top:12px">
+      <div class="t"><h2>الشكاوى والملاحظات</h2><span id="fbcount">—</span></div>
+      <div class="list" id="fblist"><div class="empty">...</div></div>
+    </div>
+  </div>
+
+  <!-- ========== الإشعارات ========== -->
+  <div class="pane" id="p-ps">
+    <div class="sec" style="margin-top:12px">
+      <div class="t"><h2>حالة الإشعارات</h2><span>FCM + Web Push</span></div>
+      <div class="list" style="padding:12px 13px">
+        <div id="fcmbox" style="font-size:13px;color:#4b5a54;line-height:2">بيتحمّل…</div>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap">
+          <input id="fcmin" type="text" maxlength="120" placeholder="نص تجربة الإشعار" style="flex:1;min-width:180px;border:1px solid #d9ded9;border-radius:10px;padding:8px 10px;font-family:inherit;font-size:13px">
+          <button class="btn" id="fcmtest" style="padding:8px 16px">ابعت تجربة</button>
+        </div>
+        <div id="fcmstat" style="font-size:12px;font-weight:800;color:#6b7873;margin-top:8px"></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="t"><h2>مشتركين Web Push</h2><span id="subscount">—</span></div>
+      <div class="list" style="padding:12px 13px"><div id="subsbox" style="font-size:13px;color:#4b5a54">—</div></div>
+    </div>
+  </div>
+
+  <!-- ========== الإعدادات ========== -->
+  <div class="pane" id="p-st">
+    <div class="sec" style="margin-top:12px">
+      <div class="t"><h2>بيانات الاتصال</h2><span>مش بتظهر لحد</span></div>
+      <div class="list" style="padding:12px 13px;font-size:13px;color:#4b5a54;line-height:2.1">
+        <div><b>المصدر:</b> شيت «رفيق — المسجّلين»</div>
+        <div><b>مشروع FCM:</b> <span id="st-proj">—</span></div>
+        <div><b>التحديث التلقائي:</b> كل ١٠ ثواني</div>
+        <div><b>أحداث محفوظة:</b> <span id="st-events">—</span></div>
+        <div><b>التوقيت:</b> القاهرة</div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="t"><h2>الخروج</h2><span>بيمسح الكود من الجهاز</span></div>
+      <div class="list" style="padding:12px 13px">
+        <button class="btn" id="logout" style="padding:9px 18px">تسجيل الخروج</button>
+      </div>
+    </div>
   </div>
 
   <div class="foot">الأرقام دي محفوظة في شيت جوجل بتاعك ومش بتتصفّر مع إعادة التحميل · الترتيب من الأحدث للأقدم · التوقيت بتوقيت القاهرة<br>الاسم والسن والبلد والمصدر بس — مفيش إيميل ولا رقم تليفون</div>
@@ -296,10 +367,22 @@
           var st = Number(m.state || 0);
           var lbl = st === 2 ? 'محلولة' : (st === 1 ? 'مقروءة' : 'جديدة');
           var col = st === 2 ? '#157b6c' : (st === 1 ? '#9a6b1e' : '#b4453c');
-          return '<div class="row"><div class="main"><div class="nm" style="white-space:normal">' + esc(m.text) + '</div>' +
+          var o = m.owner || null;
+          var nm = o && o.name ? esc(o.name) : 'غير معروف (جهاز مش مسجّل)';
+          var av = o && o.name ? esc(o.name.slice(0, 1)) : '؟';
+          var ownerBox = '<div class="fbow">' +
+            '<div class="fbline"><b>صاحب الشكوى:</b> ' + nm + '</div>' +
+            '<div class="fbline">' + (o ? (flag(o.cc) + '<span>' + (o.country ? esc(o.country) : 'غير معروف') + '</span>' +
+              '<span>·</span><span>' + ar(o.age) + ' سنة</span>') : '<span>مفيش بيانات تسجيل</span>') + '</div>' +
+            '<div class="fbline"><span>الجهاز:</span> <code>' + (m.device ? esc(m.device) : '—') + '</code></div>' +
+            '<div class="fbline"><span>المنصة:</span> ' + (m.lastPlat ? platTag(m.lastPlat) : platTag(m.plat)) +
+            '<span>·</span><span>النسخة: ' + esc(m.ver || m.lastVer || '—') + '</span></div>' +
+            '<div class="fbline"><span>آخر نشاط:</span> ' + (m.lastTs ? (ago(m.lastTs) + ' · ' + esc(m.lastStr)) : '—') + '</div>' +
+            '</div>';
+          return '<div class="row"><div class="av">' + av + '</div><div class="main"><div class="nm" style="white-space:normal">' + esc(m.text) + '</div>' +
             '<div class="meta">' + platTag(m.plat) + '<span>' + esc(m.when) + '</span><span>·</span>' +
             '<span style="color:' + col + ';font-weight:800">' + lbl + '</span>' +
-            (m.ver ? '<span>·</span><span>' + esc(m.ver) + '</span>' : '') + '</div></div>' +
+            (m.ver ? '<span>·</span><span>' + esc(m.ver) + '</span>' : '') + '</div>' + ownerBox + '</div>' +
             '<button class="btn" data-fb="' + m.id + '" style="flex:none;' + (st === 2 ? 'display:none' : '') + '">تم</button>' +
             '<button class="delbtn" data-del-fb="' + m.id + '" aria-label="مسح الشكوى" style="margin-inline-start:6px">🗑</button></div>';
         }).join('') : '<div class="empty">مفيش شكاوى لسه</div>';
@@ -510,6 +593,7 @@
     $('c-app').innerHTML = ar(t.app || 0) + '<small>واحد</small>';
     $('c-time').innerHTML = dur(t.secs || 0);
     $('c-subs').innerHTML = ar(d.subs || 0) + '<small>جهاز</small>';
+    subsNow = Number(d.subs || 0);
 
     /* النشطين */
     $('active').innerHTML = act.length ? act.map(function (u) {
@@ -557,6 +641,11 @@
 
     $('errbox').innerHTML = '';
     hide('codebox'); show('page');
+    if (!shown) {
+      var t0 = (location.hash || '').replace('#', '');
+      if (TABS.indexOf(t0) < 0) { try { t0 = localStorage.getItem(TAB_KEY) || 'ov'; } catch (e) { t0 = 'ov'; } }
+      setTab(t0, true);
+    }
     shown = true;
   }
 
@@ -620,6 +709,80 @@
     load(v, false);
     tickLoop();
   }
+  /* ---------- التبويبات ---------- */
+  var TAB_KEY = 'rafiq-admin-tab';
+  var TABS = ['ov', 'us', 'ms', 'fb', 'ps', 'st'];
+  var curTab = 'ov';
+  var subsNow = 0;
+  function setTab(name, quiet) {
+    if (TABS.indexOf(name) < 0) name = 'ov';
+    curTab = name;
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+      b.className = 'tab' + (b.getAttribute('data-tab') === name ? ' on' : '');
+    });
+    TABS.forEach(function (t) {
+      var el = $('p-' + t);
+      if (el) el.className = 'pane' + (t === name ? ' on' : '');
+    });
+    try { localStorage.setItem(TAB_KEY, name); } catch (e) {}
+    if (!quiet) { try { history.replaceState(null, '', '#' + name); } catch (e2) {} }
+    if (name === 'ps') loadFcm();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (b) {
+    b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); });
+  });
+
+  /* ---------- الإشعارات: حالة FCM ---------- */
+  var fcmTokens = 0;
+  function loadFcm() {
+    if (!key || !pc) return;
+    fetch(ENDPOINT + '?action=fcmstate&k=' + encodeURIComponent(key) + '&p=' + encodeURIComponent(pc) + '&t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        var d = null;
+        try { d = JSON.parse(t); } catch (e) { return; }
+        if (!d || !d.ok) { $('fcmbox').innerHTML = 'مش قادر أجيب الحالة.'; return; }
+        fcmTokens = Number(d.tokens || 0);
+        var ok = d.configured ? 'متظبط ✓' : 'مش متظبط';
+        $('fcmbox').innerHTML =
+          '<div><b>FCM:</b> ' + ok + (d.configured ? (' · مشروع <code>' + esc(d.project) + '</code>') : '') + '</div>' +
+          '<div><b>أجهزة مسجّلة للـFCM:</b> ' + ar(fcmTokens) + ' جهاز</div>' +
+          '<div style="color:#6b7873;font-size:12px">' + (d.configured
+            ? 'الإرسال بيروح للأجهزة المسجّلة فورًا، ولو مفيش ولا جهاز بيرجع للـWeb Push القديم.'
+            : 'محتاج حساب خدمة Firebase (بيتركّب مرة واحدة).') + '</div>';
+        $('st-proj').textContent = d.project || '—';
+        $('fcmtest').disabled = !d.configured;
+        var sc = Number(subsNow || 0);
+        $('subsbox').innerHTML = 'أجهزة الموقع المشتركة في Web Push: <b>' + ar(sc) + '</b>' +
+          '<div style="color:#6b7873;font-size:12px;margin-top:4px">دي الاشتراكات القديمة، بتشتغل كاحتياطي لو FCM مالوش أجهزة.</div>';
+        $('subscount').textContent = ar(sc) + ' جهاز';
+      })
+      .catch(function () { $('fcmbox').innerHTML = 'مش قادر أجيب الحالة.'; });
+  }
+  $('fcmtest').addEventListener('click', function () {
+    var txt = String($('fcmin').value || '').replace(/\s+/g, ' ').trim();
+    if (txt.length < 2) { $('fcmstat').textContent = 'اكتب نص التجربة الأول.'; return; }
+    if (!confirm('هتبعت إشعار تجربة حقيقي على أجهزة المسؤول. تمام؟')) return;
+    $('fcmstat').textContent = 'بيبعت…';
+    fetch(ENDPOINT + '?action=fcmbroadcast&k=' + encodeURIComponent(key) + '&p=' + encodeURIComponent(pc) +
+      '&title=' + encodeURIComponent('رفيق') + '&body=' + encodeURIComponent(txt) +
+      '&id=test&url=' + encodeURIComponent('/') + '&t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        var d = null; try { d = JSON.parse(t); } catch (e) {}
+        if (!d) { $('fcmstat').textContent = 'مش عارف النتيجة.'; return; }
+        if (d.ok) $('fcmstat').textContent = 'اتبعت ✓ لـ' + ar(d.sent) + ' جهاز' + (d.dead ? (' · ' + ar(d.dead) + ' توكن ميت اتشال') : '');
+        else $('fcmstat').textContent = 'مش اتبعت — ' + (d.err || d.note || 'سبب غير معروف');
+        loadFcm();
+      })
+      .catch(function () { $('fcmstat').textContent = 'مش اتبعت — اتأكد من النت.'; });
+  });
+
+  $('logout').addEventListener('click', function () {
+    try { localStorage.removeItem('rafiq-admin-pass'); localStorage.removeItem('rafiq-admin-tab'); } catch (e) {}
+    location.href = location.pathname + location.search;
+  });
+
   $('pcgo').addEventListener('click', submit);
   $('pc').addEventListener('keydown', function (e) { if (e.key === 'Enter') submit(); });
 
