@@ -21143,6 +21143,27 @@
     send(body);
   }
 
+  /* إعادة إرسال بيانات المستخدم عند أي تعديل: نفس الـdevice ونفس الـplat،
+     فالسيرفر بيحدّث نفس الصف بدل ما يعمل صف جديد. بنراقب بصمة البروفايل
+     بدل ما نعلّق على كل شاشة تعديل، فأي مكان بيحفظ الاسم/السن/البلد بيتبعت. */
+  function sig() {
+    var st = (A.state && A.state()) || {};
+    var p = st.profile || {};
+    return [String(p.name || '').trim(), String(p.age || ''), String((p.country && p.country.code) || '')].join('|');
+  }
+  var lastSig = null;
+  function resend() {
+    var s = sig();
+    if (s === lastSig) return;
+    lastSig = s;
+    var body = payload();
+    if (!body) return;                 /* بيانات ناقصة: ما نرسلش صف فاضي */
+    send(body);
+  }
+  A.registerResend = resend;
+  setInterval(resend, 2500);
+  try { lastSig = sig(); } catch (e) {}
+
   /* ترقية: كل جهاز يبعت مرة واحدة بالإصدار الجديد من التسجيل */
   try { if (ls(VER_KEY) !== REG_VER) ls(SENT_KEY, null); } catch (e) {}
 
