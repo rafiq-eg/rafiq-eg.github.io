@@ -439,6 +439,18 @@
       .catch(function () { return { sent: 0, subs: 0, err: 1 }; });
   }
 
+  /* FCM الأول (لو مضبوط)، ولو مش مضبوط أو فشل → Web Push القديم */
+  function fcmOut(id, text) {
+    var u = ENDPOINT + '?action=fcmbroadcast&k=' + encodeURIComponent(key) +
+      '&p=' + encodeURIComponent(pc) + '&id=' + encodeURIComponent(id == null ? '' : id) +
+      '&title=' + encodeURIComponent('رفيق') + '&body=' + encodeURIComponent(text) +
+      '&url=' + encodeURIComponent('/') + '&t=' + Date.now();
+    return fetch(u, { cache: 'no-store', credentials: 'omit' })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { try { return JSON.parse(t); } catch (e) { return null; } })
+      .catch(function () { return null; });
+  }
+
   function sendMsg() {
     var el = $('msgtext');
     var txt = String(el.value || '').replace(/\s+/g, ' ').trim();
@@ -459,11 +471,18 @@
           el.value = '';
           $('msgstat').textContent = 'اتبعتت ✓ ' + (d.when || '') + ' · بيبعت الإشعارات...';
           loadMsgs();
-          pushOut(d.id, txt).then(function (r) {
-            var tail = r.subs
-              ? (' · الإشعارات: ' + ar(r.sent) + ' من ' + ar(r.subs) + ' جهاز')
-              : ' · مفيش أجهزة مفعّلة للإشعارات لسه';
-            $('msgstat').textContent = 'اتبعتت ✓ ' + (d.when || '') + tail;
+          fcmOut(d.id, txt).then(function (f) {
+            if (f && f.sent > 0) {
+              $('msgstat').textContent = 'اتبعتت ✓ ' + (d.when || '') +
+                ' · الإشعارات: ' + ar(f.sent) + ' جهاز (FCM)';
+              return;
+            }
+            pushOut(d.id, txt).then(function (r) {
+              var tail = r.subs
+                ? (' · الإشعارات: ' + ar(r.sent) + ' من ' + ar(r.subs) + ' جهاز')
+                : ' · مفيش أجهزة مفعّلة للإشعارات لسه';
+              $('msgstat').textContent = 'اتبعتت ✓ ' + (d.when || '') + tail;
+            });
           });
         } else {
           $('msgstat').textContent = 'مش اتبعتت — جرّب تاني.';
