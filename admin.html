@@ -646,6 +646,7 @@
       var t0 = (location.hash || '').replace('#', '');
       if (TABS.indexOf(t0) < 0) { try { t0 = localStorage.getItem(TAB_KEY) || 'ov'; } catch (e) { t0 = 'ov'; } }
       setTab(t0, true);
+      loadFcm();
     }
     shown = true;
   }
