@@ -21072,6 +21072,10 @@
     return v;
   }
 
+  /* نفس تصنيف المنصة اللي rafiq-client بيستخدمه، عشان صف التسجيل
+     يقول جاي من الموقع ولا من التطبيق */
+  var PLAT = (window.__RAFIQ_PLATFORM === 'app' || /rafiqapp/i.test(navigator.userAgent || '')) ? 'app' : 'web';
+
   function payload() {
     var st = A.state && A.state();
     var p = (st && st.profile) || {};
@@ -21084,7 +21088,8 @@
       age: age,
       country: (p.country && p.country.code) || '',
       countryName: (p.country && p.country.name) || '',
-      source: 'web',
+      source: PLAT,                 /* web أو app — نفس المنصة اللي التتبع بيسجلها */
+      plat: PLAT,
       device: deviceId(),
       version: (window.APP_VERSION || (st && st.settings && st.settings.version) || '')
     });
