@@ -33,13 +33,41 @@ messaging.onBackgroundMessage(function (payload) {
   });
 });
 
+/* ===== الضغط على الإشعار =====
+   بنعلّم الرسالة «مقروءة» على السيرفر عشان اللوحة تعدّها فتحت على الموقع.
+   الـService Worker ماعندهوش وصول لـlocalStorage، فالصفحة بتكتب معرّف الجهاز
+   في كاش اسمه rafiq-fcm-meta بمفتاح /__rafiq_device، والـSW بيقراه من هنا. */
+var ENDPOINT = 'https://script.google.com/macros/s/AKfycbywkw4ErvOcH2xutxxII1qzQ_ZEddTVx2EctLIENAtRGl7r9Xvvc3jcfJpVuDXBuM24WA/exec';
+var APP_KEY = '6di3Dgqsob9lKsXlr53VM371Ch57j7jE6rJVD2H6';
+
+function deviceFromCache() {
+  return caches.open('rafiq-fcm-meta')
+    .then(function (c) { return c.match('/__rafiq_device'); })
+    .then(function (r) { return r ? r.text() : ''; })
+    .catch(function () { return ''; });
+}
+
+function markSeen(id) {
+  if (!id) return Promise.resolve(false);
+  return deviceFromCache().then(function (dev) {
+    var q = ENDPOINT + '?action=seen&k=' + APP_KEY + '&id=' + encodeURIComponent(id) +
+      '&d=' + encodeURIComponent(dev || '') + '&pl=web&t=' + Date.now();
+    return fetch(q, { mode: 'no-cors', cache: 'no-store' })
+      .then(function () { return true; }, function () { return false; });
+  }).catch(function () { return false; });
+}
+
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
-  var url = (event.notification.data && event.notification.data.url) || '/';
-  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
-    for (var i = 0; i < cs.length; i++) {
-      if (cs[i].url.indexOf(self.location.origin) === 0) { cs[i].focus(); return; }
-    }
-    return self.clients.openWindow(url);
-  }));
+  var d = event.notification.data || {};
+  var url = d.url || '/';
+  event.waitUntil(Promise.all([
+    markSeen(d.id || ''),
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+      for (var i = 0; i < cs.length; i++) {
+        if (cs[i].url.indexOf(self.location.origin) === 0) { cs[i].focus(); return; }
+      }
+      return self.clients.openWindow(url);
+    })
+  ]));
 });
