@@ -9402,6 +9402,11 @@
         '<div class="hint">' + A.t('تشمل النسخة جميع المهام والأهداف والأذكار والمكتبة والمصروفات والإعدادات.') + '</div>' 
       ) +
 
+      '<div class="grp">رأيك يهمنا</div>' +
+      App.ui.card(
+        '<div class="rowlink" data-act="fbOpen" data-arg="[]"><span>شكوى أو ملاحظة</span>' + A.IC.chev + '</div>' +
+        '<div class="hint">اكتب لنا أي مشكلة أو اقتراح — بنقرا كل رسالة.</div>'
+      ) +
       '<div class="grp">عن التطبيق</div>' +
       App.ui.card(
         '<div class="srow"><span>الاسم</span><b>خالد يسري</b></div>' +
@@ -21524,19 +21529,26 @@
   }
 
   function formHTML() {
-    return '<h3>شكوى أو ملاحظة</h3>' +
-      '<div class="hint" style="margin:-2px 0 10px">اكتب اللي حصل بالتفصيل — بنقرا كل رسالة.</div>' +
-      '<textarea id="fb-text" class="ob-in" rows="6" maxlength="' + MAXLEN + '" ' +
-        'placeholder="اكتب شكوتك هنا…" style="min-height:120px;resize:vertical;line-height:1.7"></textarea>' +
-      '<div class="hint" id="fb-count" style="margin-top:4px">٠ / ١٠٠٠</div>' +
-      '<label class="ob-lbl" for="fb-phone" style="margin-top:14px;display:block">أضف رقمك للتواصل إذا أردت</label>' +
-      '<input id="fb-phone" class="ob-in" type="tel" inputmode="tel" dir="ltr" maxlength="20" ' +
-        'autocomplete="tel" placeholder="01xxxxxxxxx">' +
-      '<div class="hint" style="margin-top:4px">اختياري — لو كتبته بنتواصل معاك بخصوص الشكوى، ولو سيبته فاضي الشكوى بتوصل عادي.</div>' +
-      '<div id="fb-err" style="display:none;margin-top:10px;font-size:12.5px;font-weight:800;color:#b4453c"></div>' +
-      '<button class="btn-teal" id="fb-send" style="width:100%;margin-top:14px" data-act="fbSend" data-arg="[]">إرسال الشكوى</button>';
+    return '<div class="fbs-hero">' +
+        '<div class="fbs-icirc">' + String.fromCodePoint(0x1F4AC) + '</div>' +
+        '<div class="fbs-h1">شكوى أو ملاحظة</div>' +
+        '<div class="fbs-sub">خطوتين بس ورسالتك توصلنا</div>' +
+      '</div>' +
+      '<div class="fbs-card">' +
+        '<div class="fbs-step"><span class="fbs-num">١</span><span class="fbs-stepttl">اكتب شكوتك</span>' +
+          '<span class="fbs-pill" id="fb-count">٠ / ١٠٠٠</span></div>' +
+        '<textarea id="fb-text" class="fbs-ta" maxlength="' + MAXLEN + '" placeholder="اكتب شكوتك هنا…"></textarea>' +
+      '</div>' +
+      '<div class="fbs-card" style="margin-top:12px">' +
+        '<div class="fbs-step"><span class="fbs-num">٢</span><span class="fbs-stepttl">ادخل رقمك للتواصل إن أردت</span>' +
+          '<span class="fbs-pill">اختياري</span></div>' +
+        '<input id="fb-phone" class="fbs-inp" type="tel" inputmode="tel" dir="ltr" maxlength="20" autocomplete="tel" placeholder="01xxxxxxxxx">' +
+        '<div class="fbs-fine">لو سيبته فاضي، الشكوى بتوصل عادي ومفيش تواصل.</div>' +
+      '</div>' +
+      '<div id="fb-err" class="fbs-err"></div>' +
+      '<button class="fbs-cta" id="fb-send" data-act="fbSend" data-arg="[]">إرسال الشكوى <span style="font-size:15px">➤</span></button>' +
+      '<div class="fbs-note">بياناتك محفوظة ومش بتتشارك مع حد</div>';
   }
-
   function setErr(msg) {
     var box = document.getElementById('fb-err');
     if (box) { box.textContent = msg; box.style.display = msg ? 'block' : 'none'; }
@@ -21548,14 +21560,13 @@
     A.openSheet(
       '<div style="text-align:center;padding:14px 4px 4px">' +
         '<div style="font-size:44px;line-height:1;color:#157b6c">✓</div>' +
-        '<h3 style="margin-top:10px">وصلت شكوتك</h3>' +
-        '<div class="hint" style="margin-top:6px">شكرًا — بنراجعها وبنرد عليك لو كتبت رقمك.</div>' +
-        (id ? '<div class="hint" style="margin-top:8px;opacity:.7">رقم الشكوى: ' + A.arNum(id) + '</div>' : '') +
-        '<button class="btn-teal" style="width:100%;margin-top:16px" data-act="closeSheet" data-arg="[]">تمام</button>' +
+        '<div class="fbs-h1" style="margin-top:10px">وصلت شكوتك</div>' +
+        '<div class="fbs-sub" style="margin-top:6px">شكرًا — بنراجعها وبنرد عليك لو كتبت رقمك.</div>' +
+        (id ? '<div class="fbs-sub" style="margin-top:8px;opacity:.75">رقم الشكوى: ' + A.arNum(id) + '</div>' : '') +
+        '<button class="fbs-cta" style="margin-top:16px" data-act="closeSheet" data-arg="[]">تمام</button>' +
       '</div>'
     );
   }
-
   function post(body) {
     function once() {
       return fetch(ENDPOINT, {
