@@ -4730,6 +4730,7 @@
   function timedStop() { if (timedTick) { clearInterval(timedTick); timedTick = null; } }
 
   var lastStart = { k: '', t: 0 };
+  var playSeq = 0;
   function playAyah(s, a, rec, mode, off) {
     /* ضغطة مزدوجة على نفس الآية بنفس القارئ ما تفتحش تشغيلين */
     var k = s + ':' + a + ':' + rec + ':' + normMode(mode);
@@ -4748,7 +4749,14 @@
       var rq = RECITERS[rec] || {};
       if (!tmap && rq.gid && !timesFail[String(rq.gid)]) {
         try { A.toast('بنجهّز توقيتات القارئ…'); } catch (e) {}
-        ensureTimes(rec, function () { playAyah(s, a, rec, mode, off); });
+        /* لو المستخدم غيّر القارئ أو الآية قبل ما الجدول يوصل، البلاغ القديم
+           ما يشغّلش حاجة — بنقارن الرقم التسلسلي للطلب */
+        var mySeq = ++playSeq;
+        ensureTimes(rec, function (ok) {
+          if (mySeq !== playSeq) return;
+          if (!ok) { try { A.toast('تعذّر تحميل توقيتات القارئ — التلاوة كاملة من غير تحديد آية'); } catch (e) {} }
+          playAyah(s, a, rec, mode, off);
+        });
         return;
       }
       /* مفيش جدول أوقات للسورة دي (أو القارئ ملوش جدول خالص): التلاوة تتشغّل
@@ -9079,7 +9087,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.12.92';
+  var VERSION = '1.12.93';
 
   /* خيار «عاصمة بلدي»: الافتراضي لما المستخدم ما يختارش مدينة بنفسه */
   function autoCityLabel() {
