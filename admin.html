@@ -29,16 +29,17 @@
   .bar .r2{margin-top:6px;font-size:11.5px;color:#6b7873;line-height:1.7}
   .btn{border:1px solid #d9ded9;background:#fff;color:#26332e;border-radius:10px;padding:6px 12px;font-size:12.5px;font-weight:800;font-family:inherit;cursor:pointer}
   .btn:active{background:#eef1ee}
-  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 13px}
-  .card .k{font-size:11.5px;color:#6b7873;font-weight:800}
-  .card .v{font-size:24px;font-weight:800;margin-top:5px;line-height:1.1}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 15px}
+  .card .k{font-size:12px;color:#6b7873;font-weight:800}
+  .card .v{font-size:30px;font-weight:800;margin-top:6px;line-height:1.05;letter-spacing:-.5px}
   .card .v small{font-size:12px;font-weight:800;color:#6b7873;margin-inline-start:3px}
   .card.on{background:#157b6c;border-color:#157b6c;color:#fff}
   .card.on .k{color:#cfe8e0}
   .card.on .v small{color:#cfe8e0}
-  .sec{margin-top:18px}
-  .sec .t{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 8px}
+  .sec{margin-top:24px}
+  .sec .t{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 9px;padding-bottom:8px;border-bottom:1px solid #e9ece9}
+  .sec .t h2{font-size:17px}
   .sec .t span{font-size:11.5px;color:#8b9792;font-weight:700}
   .list{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
   .row{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid #f0f2f0}
@@ -92,6 +93,7 @@
     <div class="card"><div class="k">فتحوا الموقع النهاردة</div><div class="v" id="c-web">—<small>واحد</small></div></div>
     <div class="card"><div class="k">فتحوا التطبيق النهاردة</div><div class="v" id="c-app">—<small>واحد</small></div></div>
     <div class="card"><div class="k">وقت الاستخدام النهاردة</div><div class="v" id="c-time">—</div></div>
+    <div class="card"><div class="k">مشتركين الإشعارات</div><div class="v" id="c-subs">—<small>جهاز</small></div></div>
   </div>
 
   <div class="sec">
@@ -157,7 +159,7 @@
   var ENDPOINT = 'https://script.google.com/macros/s/AKfycbywkw4ErvOcH2xutxxII1qzQ_ZEddTVx2EctLIENAtRGl7r9Xvvc3jcfJpVuDXBuM24WA/exec';
   var STORE = 'rafiq-admin-pc';
   var AR = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
-  var REFRESH = 60;                 /* ثانية */
+  var REFRESH = 10;                 /* ثانية */
   var pc = '', timer = null, shown = false, busy = false;
 
   function ar(n) { return String(n).replace(/[0-9]/g, function (d) { return AR[+d]; }); }
@@ -211,6 +213,11 @@
     return cc ? '<img class="flag" src="img/flags/' + esc(cc) + '.png" alt="">' : '';
   }
   function countryOf(u) { return u.country ? esc(u.country) : 'غير معروف'; }
+  /* جهاز مسجّل: بلده وعلمه. جهاز مش مسجّل: شيب واضح بدل خانة فاضية */
+  function who(u) {
+    if (!u.name) return '<span class="src" style="background:#f1f2f1;color:#6b7873">مش مسجّل</span>';
+    return flag(u.cc) + '<span>' + countryOf(u) + '</span>';
+  }
 
   function url(p, cb) {
     var u = ENDPOINT + '?action=stats&k=' + encodeURIComponent(key) +
@@ -396,12 +403,13 @@
     $('c-web').innerHTML = ar(t.web || 0) + '<small>واحد</small>';
     $('c-app').innerHTML = ar(t.app || 0) + '<small>واحد</small>';
     $('c-time').innerHTML = dur(t.secs || 0);
+    $('c-subs').innerHTML = ar(d.subs || 0) + '<small>جهاز</small>';
 
     /* النشطين */
     $('active').innerHTML = act.length ? act.map(function (u) {
       return '<div class="row"><div class="av">' + (u.name ? esc(u.name.slice(0, 1)) : '؟') + '</div>' +
         '<div class="main"><div class="nm">' + nmOf(u) + '</div>' +
-        '<div class="meta">' + platTag(u.plat) + flag(u.cc) + '<span>' + countryOf(u) + '</span></div></div>' +
+        '<div class="meta">' + platTag(u.plat) + who(u) + '</div></div>' +
         '<div class="side"><b>' + ago(u.last) + '</b><span>' + dur(u.secsToday) + ' النهاردة</span></div></div>';
     }).join('') : '<div class="empty">مفيش حد فاتح دلوقتي</div>';
 
@@ -411,7 +419,7 @@
     $('users').innerHTML = todayUsers.length ? todayUsers.map(function (u) {
       return '<div class="row"><div class="av">' + (u.name ? esc(u.name.slice(0, 1)) : '؟') + '</div>' +
         '<div class="main"><div class="nm">' + nmOf(u) + '</div>' +
-        '<div class="meta">' + platTag(u.plat) + flag(u.cc) + '<span>' + countryOf(u) + '</span>' +
+        '<div class="meta">' + platTag(u.plat) + who(u) +
         '<span>·</span><span>آخر ظهور ' + ago(u.last) + '</span></div></div>' +
         '<div class="side"><b>' + dur(u.secsToday) + '</b><span>' + ar(u.opensToday || 0) + ' فتحة</span></div></div>';
     }).join('') : '<div class="empty">مفيش استخدام النهاردة لسه</div>';
