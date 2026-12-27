@@ -21393,8 +21393,14 @@
     return t ? String(t).trim() : null;
   }
 
+  /* ⚠️ الملفات المحلية لسه مش موثوقة: فحص عيّنة قال إن فهرس الآية→النص
+     بيزح في أماكن كتير (٢:١ جاب نص ١:٧، و١٨:٥ جاب نص ١٨:١). تفسير غلط
+     منسوب لابن كثير أخطر من مفيش تفسير، فالمسار المحلي مقفول لحد ما
+     تتولّد الفهارس صح. الكود تحت جاهز، بس USE_LOCAL = false. */
+  var USE_LOCAL = false;
   var netFetch = A.tafsirFetch;
   A.tafsirFetch = function (id, s, a) {
+    if (!USE_LOCAL) return netFetch ? netFetch(id, s, a) : Promise.reject(new Error('off'));
     var book = BOOK[id];
     if (!book) return netFetch ? netFetch(id, s, a) : Promise.reject(new Error('nobook'));
     var hit = localText(book, s, a);
@@ -21415,6 +21421,7 @@
   var warm = A.tafsirInlineHTML;
   if (warm) {
     A.tafsirInlineHTML = function (s, a, id) {
+      if (!USE_LOCAL) return warm(s, a, id);
       try {
         var book = BOOK[id || 14];
         var part = book ? partFor(s + 1) : 0;
