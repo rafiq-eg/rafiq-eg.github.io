@@ -21091,7 +21091,7 @@
       source: PLAT,                 /* web أو app — نفس المنصة اللي التتبع بيسجلها */
       plat: PLAT,
       device: deviceId(),
-      version: (window.APP_VERSION || (st && st.settings && st.settings.version) || '')
+      version: (window.APP_VERSION || (window.App && window.App.VERSION) || (st && st.settings && st.settings.version) || '')
     });
   }
 
