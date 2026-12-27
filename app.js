@@ -1038,6 +1038,9 @@
     dl: svg('<path d="M12 4v11"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M5 20h14"/>'),
     trash: svg('<path d="M4 7h16"/><path d="M9 7V4.8h6V7"/><path d="M6.5 7l1 13h9l1-13"/>'),
     play: svg('<path d="M8 5.5v13l11-6.5z"/>'),
+    plus: svg('<path d="M12 5v14"/><path d="M5 12h14"/>'),
+    minus: svg('<path d="M5 12h14"/>'),
+    headphones: svg('<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v6H5a1 1 0 0 1-1-1z"/><path d="M20 14h-3v6h2a1 1 0 0 0 1-1z"/>'),
     prev: svg('<path d="M19 5.5v13"/><path d="M5 6.5v11L14.5 12z"/>'),
     next: svg('<path d="M5 5.5v13"/><path d="M19 6.5v11L9.5 12z"/>'),
     pause: svg('<rect x="7" y="5" width="3.6" height="14" rx="1.2"/><rect x="13.4" y="5" width="3.6" height="14" rx="1.2"/>'),
@@ -2123,7 +2126,11 @@
     arg1: function (a) {
       try { var v = JSON.parse(a); return Array.isArray(v) ? v[0] : v; } catch (e) { return a; }
     },
-    prayerHero: prayerHero, cdText: cdText, startCountdown: startCountdown, nearestPlace: nearestPlace
+    prayerHero: prayerHero, cdText: cdText, startCountdown: startCountdown, nearestPlace: nearestPlace,
+    /* كان مستخدم في ١٧ مكان (النسخ الاحتياطي، التسجيل الصوتي، المفكرة) وموجود
+       على App بس — فكل رسالة خطأ هناك كانت بترمي استثناء بدل ما تظهر،
+       والعملية نفسها بتقف في نصّها. */
+    errText: errText, errToast: function (kind) { toast(errText(kind)); }
   };
 
   /* ---------- theme ---------- */
@@ -2138,7 +2145,9 @@
     if (t === 'light') return false;
     return systemDark();
   }
-  var paletteIds = ['classic', 'navy', 'plum', 'copper', 'rose', 'lavender', 'midnight', 'olive', 'slate', 'teal', 'kanaf'];
+  /* العشرة اللي في style.css بالظبط: أي id مش هنا بيرجع classic، وكان ده
+     سبب إن المظاهر الجديدة ما كانتش بتتطبق من الإعدادات أصلًا. */
+  var paletteIds = ['classic', 'sand', 'sage', 'sky', 'rose', 'night', 'charcoal', 'forest', 'plum', 'stone'];
   App.paletteId = function () {
     var id = state.settings.palette;
     return paletteIds.indexOf(id) < 0 ? 'classic' : id;
@@ -2146,18 +2155,22 @@
   function applyTheme() {
     var dark = effectiveDark(), palette = App.paletteId();
     var root = document.documentElement;
-    if (palette === 'classic') root.removeAttribute('data-palette');
-    else root.setAttribute('data-palette', palette);
+    /* كل مظهر ليه بلوك فاتح وبلوك داكن، فحتى classic بيتكتب كأتربيوت */
+    root.setAttribute('data-palette', palette);
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    /* لون شريط النظام في الأندرويد (والتطبيق المثبت) بيتحدد من theme-color:
+       لازم يبقى نفس لون الشريط السفلي/الصفحة، وإلا بيطلع شريط كحلي من
+       المانيفست تحت الشريط (شكوى خالد ٢٥ ديسمبر). */
     var meta = document.querySelector('meta[name=theme-color]');
-    var bg = dark ? '#0E1613' : '#FDF9F1';
-    var nav = dark ? '#111B17' : '#FFFFFF';
-    if (palette !== 'classic') {
-      var props = getComputedStyle(root);
-      bg = props.getPropertyValue('--bg1').trim() || bg;
-      nav = props.getPropertyValue('--sheet').trim() || nav;
-    }
-    if (meta) meta.setAttribute('content', bg);
+    var props2 = getComputedStyle(root);
+    var bg = props2.getPropertyValue('--card').trim() || (dark ? '#16211D' : '#FFFFFF');
+    /* طول ما شاشة البداية ظاهرة، الحافة تفضل كحلي بلون الصفحة (#0F1E33)،
+       وبعد ما المستخدم يدخل تتحوّل للون المظهر — زي ما خالد طلب بالحرف. */
+    var onSplash = root.classList && root.classList.contains('splashing');
+    if (meta) meta.setAttribute('content', onSplash ? '#0F1E33' : bg);
+    /* التطبيق المثبت بياخد لون شريط النظام من المانيفست الثابت (أبيض #FFFFFF
+       حسب اختيار خالد)، فمفيش مانيفست ديناميكي هنا: الميتا بتخدم تاب
+       المتصفح بس، والحافة تحت في التطبيق المثبت لونها ثابت. */
     try {
       if (window.Android && palette !== 'classic' && window.Android.setPaletteTheme) window.Android.setPaletteTheme(dark, bg, nav);
       else if (window.Android && window.Android.setTheme) window.Android.setTheme(dark);
@@ -2375,7 +2388,8 @@
   }
 
   /* the square next to the greeting carries the app mark (the crescent),
-     drawn from the same logo the app icon is made of */
+     drawn from the same logo the app icon is made of. أيقونة البحث اللي كانت
+     جنبه اتشالت بطلب خالد (٢٦ ديسمبر) — البحث لسه موجود، بس مفيش زرار في الرئيسية. */
   App.screens.home = function () {
     var el = document.getElementById('s-home');
     /* «آية اليوم» بتحتاج بيانات القرآن، وهي بتتحمّل عند الطلب. لو لسه مش
@@ -2388,8 +2402,7 @@
     }
     el.innerHTML =
       '<div class="hdr"><div><div class="sub">' + A.dateLabel() + '</div><h1>' + greeting() + '</h1></div>' +
-      '<div class="hdr-r"><button class="round-btn" data-act="searchOpen" data-arg="[]" aria-label="' + A.esc(A.t('بحث في كل حاجة')) + '">' + A.IC.search + '</button>' +
-      '<div class="brand" aria-hidden="true"><div class="avatar"><img src="img/avatar-logo.png" alt=""></div><div class="brand-nm">رفيق</div></div></div></div>' +
+      '<div class="hdr-r"><div class="brand" aria-hidden="true"><div class="avatar"><img src="img/avatar-logo.png" alt=""></div><div class="brand-nm">رفيق</div></div></div></div>' +
       /* الرئيسية: كارت الصلاة والأوقات الستة، وبعده شبكة الاختصارات، وبعدهم
          آية اليوم وحديث اليوم — وبس. أي كارت تاني اتشال بطلب خالد (٢٥ ديسمبر). */
       heroHTML() + tilesHTML() + ayahCard() + (App.hadithCard ? App.hadithCard() : '');
@@ -2430,15 +2443,41 @@
   };
 
   /* المهام المتكررة ترجع تاني كل يوم / كل أسبوع */
+  /* التكرار بقى كائن {kind,days,n,until} مش نص، وكان التصفير لسه بيقارن
+     نص فالمهمة المتكررة كانت تفضل «خلصت» للأبد. بنقرا الشكلين. */
+  function repOf(x) {
+    var r = x && x.rep;
+    if (!r) return { kind: 'none', days: [], n: 1, until: '' };
+    if (typeof r === 'string') return { kind: r, days: [], n: 1, until: '' };
+    return { kind: r.kind || 'none', days: Array.isArray(r.days) ? r.days : [], n: Math.max(1, parseInt(r.n, 10) || 1), until: r.until || '' };
+  }
   App.rollover = function () {
     var s = S(), t = A.today(), changed = false;
+    var todayDow = new Date(t + 'T12:00:00').getDay();
     for (var i = 0; i < s.tasks.length; i++) {
       var x = s.tasks[i];
-      if (!x.rep || x.rep === 'none' || !x.done) continue;
-      if (x.rep === 'daily' && x.doneDate !== t) { x.done = false; changed = true; }
-      if (x.rep === 'weekly' && x.doneDate) {
-        var diff = Math.round((new Date(t + 'T12:00:00') - new Date(x.doneDate + 'T12:00:00')) / 86400000);
-        if (diff >= 7) { x.done = false; changed = true; }
+      var r = repOf(x);
+      if (r.kind === 'none') continue;
+      if (r.until && t > r.until) continue;
+      if (!x.done) {
+        /* المهمة المتكررة بترجع لليوم الجديد حتى لو مخلّصتش: التاريخ بيتقدّم */
+        if (x.date && x.date < t) { x.date = t; x.d = 'today'; changed = true; }
+        continue;
+      }
+      var since = x.doneDate ? Math.round((new Date(t + 'T12:00:00') - new Date(x.doneDate + 'T12:00:00')) / 86400000) : 999;
+      var again = false;
+      if (r.kind === 'daily') again = x.doneDate !== t;
+      else if (r.kind === 'weekly') {
+        if (r.days.length) again = x.doneDate !== t && r.days.indexOf(todayDow) >= 0;
+        else again = since >= 7;
+      } else if (r.kind === 'monthly') again = since >= 28;
+      else if (r.kind === 'every_n') again = since >= r.n;
+      if (again) {
+        x.done = false;
+        x.doneDate = '';
+        if (x.date && x.date < t) x.date = t;
+        x.d = 'today';
+        changed = true;
       }
     }
     if (changed) save();
@@ -2596,13 +2635,22 @@
     for (var i = 0; i < all.length; i++) all[i].classList.remove('on');
     b.classList.add('on');
   };
+  /* «اليوم/غدًا/الأسبوع» بتتحوّل لتاريخ حقيقي، عشان الشاشات اللي بتقرا
+     date (زي شاشة المهام الجديدة) تلاقي المهمة في يومها الصح */
+  function dateFromD(d) {
+    if (d === 'tomorrow') return A.ymd(A.addDays(new Date(), 1));
+    if (d === 'week') return '';
+    return A.today();
+  }
   App.saveTask = function () {
     var txt = (document.getElementById('nt').value || '').trim();
     if (!txt) { A.toast('أدخل نص المهمة أولًا'); return; }
     var time = (document.getElementById('ntime').value || '').trim() || '—';
     var tg = (document.getElementById('ntag').value || '').trim();
     var s = S();
-    s.tasks.push({ id: A.id(), t: txt, d: draft.d, done: false, p: draft.p, time: time, tag: tg, rep: draft.rep || 'none' });
+    var repKind = draft.rep || 'none';
+    s.tasks.push({ id: A.id(), t: txt, d: draft.d, date: dateFromD(draft.d), done: false, p: draft.p, time: time, tag: tg,
+      rep: { kind: repKind, days: [], n: 1, until: '' }, starred: false, notes: '', attachments: [], categoryId: '', due: '' });
     A.save(); A.closeSheet();
     if (filter !== 'all' && filter !== draft.d) filter = draft.d;
     A.render(); A.toast('أُضيفت');
@@ -2641,9 +2689,21 @@
     if (!txt) { A.toast('أدخل نص المهمة أولًا'); return; }
     t.t = txt;
     t.time = (document.getElementById('ntime').value || '').trim() || '—';
-    t.p = draft.p; t.d = draft.d;
+    t.p = draft.p;
+    if (draft.d && draft.d !== t.d) { t.d = draft.d; t.date = dateFromD(draft.d); }
     A.save(); A.closeSheet(); A.render(); A.toast('تم التعديل');
   };
+  /* تأكيد قبل الحذف: الحذف من الصف نفسه لازم يسأل، عشان ضغطة غلط ما تضيّعش مهمة */
+  App.taskDelAsk = function (tid) {
+    var list = (S().tasks || []), t = null;
+    for (var i = 0; i < list.length; i++) if (list[i].id === tid) { t = list[i]; break; }
+    if (!t) return;
+    A.openSheet('<h3>حذف مهمة</h3><div class="muted" style="font-size:14px;line-height:1.9;margin-bottom:14px">سيتم حذف «' +
+      A.esc(t.t) + '» نهائيًا.</div>' +
+      '<button class="go" style="background:#C4574A" data-act="deleteTask" data-arg="' + App._.esc(JSON.stringify([tid])) + '">احذف</button>' +
+      '<button class="go ghost" style="margin-top:8px" data-act="closeSheet" data-arg="[]">إلغاء</button>');
+  };
+
   App.deleteTask = function (tid) {
     var s = S();
     s.tasks = s.tasks.filter(function (x) { return x.id !== tid; });

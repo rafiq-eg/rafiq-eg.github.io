@@ -366,7 +366,14 @@
     if (!N || !N.testAdhan) { A.toast('الأذان متاح على الهاتف فقط'); return; }
     try { N.testAdhan(id); } catch (e) {}
   };
-  App.stopAdhan = function () { if (N && N.stopAdhan) { try { N.stopAdhan(); } catch (e) {} } };
+  /* p23-adhan عرّفت stopAdhan قبل الملف ده (بيوقف الصوت على الويب).
+     النسخة اللي هنا كانت بتستبدلها وبتكلّم أندرويد بس — فالزرار «إيقاف
+     الأذان» على الموقع ما كانش بيعمل حاجة خالص. بنحتفظ بالاتنين. */
+  var webStopAdhan = App.stopAdhan;
+  App.stopAdhan = function () {
+    if (typeof webStopAdhan === 'function') { try { webStopAdhan(); } catch (e) {} }
+    if (N && N.stopAdhan) { try { N.stopAdhan(); } catch (e) {} }
+  };
   App.askNotif = function () { if (N && N.askNotifications) { try { N.askNotifications(); } catch (e) {} } };
 
   /* ---------- live compass ---------- */

@@ -2127,7 +2127,11 @@
     arg1: function (a) {
       try { var v = JSON.parse(a); return Array.isArray(v) ? v[0] : v; } catch (e) { return a; }
     },
-    prayerHero: prayerHero, cdText: cdText, startCountdown: startCountdown, nearestPlace: nearestPlace
+    prayerHero: prayerHero, cdText: cdText, startCountdown: startCountdown, nearestPlace: nearestPlace,
+    /* كان مستخدم في ١٧ مكان (النسخ الاحتياطي، التسجيل الصوتي، المفكرة) وموجود
+       على App بس — فكل رسالة خطأ هناك كانت بترمي استثناء بدل ما تظهر،
+       والعملية نفسها بتقف في نصّها. */
+    errText: errText, errToast: function (kind) { toast(errText(kind)); }
   };
 
   /* ---------- theme ---------- */
@@ -6590,6 +6594,11 @@
     var R = rowsHTML(p);
     el.setAttribute('data-rows', R.n);
     el.innerHTML = pageBodyHTML(p, R, tp, surahOfPage(p), isMarked(p) ? p : 0, 1);
+    /* الصفحة المجاورة بتتبني كاملة قبل القلب، وفيها نسخة من فقاعة الكلمة
+       (id="wbub") — كانت بتخلي id مكرر في الصفحة طول ما الجارة موجودة.
+       بنشيل المعرّف من النسخة المخفية ونرجّعه لما الصفحة تبقى هي الظاهرة. */
+    var wbGhost = el.querySelector('#wbub');
+    if (wbGhost) wbGhost.removeAttribute('id');
     wrap.appendChild(el);
     if (own) { el._own = 1; try { applyLayout(el.querySelector('.mbody'), lay, el); } catch (e) {} }
     nbEls[p] = el;
@@ -6669,6 +6678,8 @@
       el.style.visibility = '';
       el.className = 'mpage sk1';
       el.id = 'mpage';
+      var wbLive = el.querySelector('.wbub');
+      if (wbLive) wbLive.id = 'wbub';
       if (mp.parentNode) mp.parentNode.replaceChild(el, mp);
       host = el;
       if (nbEls[target] === el) delete nbEls[target];
@@ -8553,7 +8564,14 @@
     if (!N || !N.testAdhan) { A.toast('الأذان متاح على الهاتف فقط'); return; }
     try { N.testAdhan(id); } catch (e) {}
   };
-  App.stopAdhan = function () { if (N && N.stopAdhan) { try { N.stopAdhan(); } catch (e) {} } };
+  /* p23-adhan عرّفت stopAdhan قبل الملف ده (بيوقف الصوت على الويب).
+     النسخة اللي هنا كانت بتستبدلها وبتكلّم أندرويد بس — فالزرار «إيقاف
+     الأذان» على الموقع ما كانش بيعمل حاجة خالص. بنحتفظ بالاتنين. */
+  var webStopAdhan = App.stopAdhan;
+  App.stopAdhan = function () {
+    if (typeof webStopAdhan === 'function') { try { webStopAdhan(); } catch (e) {} }
+    if (N && N.stopAdhan) { try { N.stopAdhan(); } catch (e) {} }
+  };
   App.askNotif = function () { if (N && N.askNotifications) { try { N.askNotifications(); } catch (e) {} } };
 
   /* ---------- live compass ---------- */
@@ -13991,6 +14009,7 @@
 (function () {
   'use strict';
   var A = App._;
+  var camSeq = 0;
   var CAMEL = '<symbol id="sc-camel" viewBox="0 0 110 90">' +
     '<ellipse cx="55" cy="54" rx="27" ry="10"/><path d="M36 50 q10-14 19-1"/>' +
     '<path d="M78 52 q7-10 6-19 q0-5 4-5 q4 0 4 5 q0 11-7 19"/>' +
@@ -14023,11 +14042,16 @@
       }
       stars = '<div class="sc-st">' + out + '</div>';
     }
-    var cv = '<svg class="sc-cv" viewBox="0 0 330 92" aria-hidden="true"><defs>' + CAMEL + '</defs>' +
-      '<use href="#sc-camel" x="2" y="2" width="78" height="62"/>' +
-      '<use href="#sc-camel" x="84" y="10" width="66" height="52"/>' +
-      '<use href="#sc-camel" x="146" y="6" width="60" height="48"/>' +
-      '<use href="#sc-camel" x="204" y="14" width="54" height="43"/></svg>';
+    /* كل مشهد ليه معرّف رمز خاص بيه: المشهد بيتكرر في أكتر من شاشة (الرئيسية
+       والصلاة)، وid واحد متكرر في الصفحة كان بيخلي الـ<use> يتحلّ من أول نسخة
+       بس — ولو الشاشة دي اتشالت، الرسم بيتكسر. */
+    var uid = 'sc-camel-' + (++camSeq);
+    var cv = '<svg class="sc-cv" viewBox="0 0 330 92" aria-hidden="true"><defs>' +
+      CAMEL.replace('id="sc-camel"', 'id="' + uid + '"') + '</defs>' +
+      '<use href="#' + uid + '" x="2" y="2" width="78" height="62"/>' +
+      '<use href="#' + uid + '" x="84" y="10" width="66" height="52"/>' +
+      '<use href="#' + uid + '" x="146" y="6" width="60" height="48"/>' +
+      '<use href="#' + uid + '" x="204" y="14" width="54" height="43"/></svg>';
     return '<div class="sc" data-phase="' + ph + '" aria-hidden="true">' +
       '<div class="sc-sky"></div>' + stars + '<div class="sc-gl"></div><div class="sc-sun"></div>' +
       '<div class="sc-d1"></div><div class="sc-d2"></div>' + cv + '</div>';

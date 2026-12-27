@@ -4,6 +4,7 @@
 (function () {
   'use strict';
   var A = App._;
+  var camSeq = 0;
   var CAMEL = '<symbol id="sc-camel" viewBox="0 0 110 90">' +
     '<ellipse cx="55" cy="54" rx="27" ry="10"/><path d="M36 50 q10-14 19-1"/>' +
     '<path d="M78 52 q7-10 6-19 q0-5 4-5 q4 0 4 5 q0 11-7 19"/>' +
@@ -36,11 +37,16 @@
       }
       stars = '<div class="sc-st">' + out + '</div>';
     }
-    var cv = '<svg class="sc-cv" viewBox="0 0 330 92" aria-hidden="true"><defs>' + CAMEL + '</defs>' +
-      '<use href="#sc-camel" x="2" y="2" width="78" height="62"/>' +
-      '<use href="#sc-camel" x="84" y="10" width="66" height="52"/>' +
-      '<use href="#sc-camel" x="146" y="6" width="60" height="48"/>' +
-      '<use href="#sc-camel" x="204" y="14" width="54" height="43"/></svg>';
+    /* كل مشهد ليه معرّف رمز خاص بيه: المشهد بيتكرر في أكتر من شاشة (الرئيسية
+       والصلاة)، وid واحد متكرر في الصفحة كان بيخلي الـ<use> يتحلّ من أول نسخة
+       بس — ولو الشاشة دي اتشالت، الرسم بيتكسر. */
+    var uid = 'sc-camel-' + (++camSeq);
+    var cv = '<svg class="sc-cv" viewBox="0 0 330 92" aria-hidden="true"><defs>' +
+      CAMEL.replace('id="sc-camel"', 'id="' + uid + '"') + '</defs>' +
+      '<use href="#' + uid + '" x="2" y="2" width="78" height="62"/>' +
+      '<use href="#' + uid + '" x="84" y="10" width="66" height="52"/>' +
+      '<use href="#' + uid + '" x="146" y="6" width="60" height="48"/>' +
+      '<use href="#' + uid + '" x="204" y="14" width="54" height="43"/></svg>';
     return '<div class="sc" data-phase="' + ph + '" aria-hidden="true">' +
       '<div class="sc-sky"></div>' + stars + '<div class="sc-gl"></div><div class="sc-sun"></div>' +
       '<div class="sc-d1"></div><div class="sc-d2"></div>' + cv + '</div>';
