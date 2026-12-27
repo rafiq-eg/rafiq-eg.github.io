@@ -3432,7 +3432,15 @@
   }
   App.normMarks = normMarks;
   function surahName(i) { return normMarks(window.QURAN.s[i][0]); }
-  function ayahCount(i) { return window.QURAN.s[i][2]; }
+  /* عدد آيات السورة. بيانات المصحف بتتحمّل بالصفحة، فلو حد شغّل تلاوة قبل ما
+     الصفحة تتحمّل (استكمال تشغيل مثلًا) لازم عدد الآيات يبقى معروف — الجدول
+     الثابت ده احتياطي، مش بديل عن البيانات. */
+  var AYAH_COUNTS = [7,286,200,176,120,165,206,75,129,109,123,111,43,52,99,128,111,110,98,135,112,78,118,64,77,227,93,88,69,60,34,30,73,54,45,83,182,88,75,85,54,53,89,59,37,35,38,29,18,45,60,49,62,55,78,96,29,22,24,13,14,11,11,18,12,12,30,52,52,44,28,28,20,56,40,31,50,40,46,42,29,19,36,25,22,17,19,26,30,20,15,21,11,8,8,19,5,8,8,11,11,8,3,9,5,4,7,3,6,3,5,4,5,6];
+  function ayahCount(i) {
+    var q = window.QURAN && window.QURAN.s && window.QURAN.s[i];
+    if (q && q[2]) return q[2];
+    return AYAH_COUNTS[i] || 0;
+  }
 
   function sName(i) {
     var n = surahName(i) || '';
@@ -7528,7 +7536,7 @@
     var src = +st.settings.tafsirSrc || 14;
     var h = '<div class="tsr">' +
       '<button class="tsr-bar" data-act="tafsirToggle" data-arg="' + App._.esc(JSON.stringify([s, a])) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
-        '<span class="tsr-t">التفسير — ابن كثير · الوسيط · السعدي</span>' + chevSVG(open) +
+        '<span class="tsr-t">التفسير — ابن كثير · السعدي</span>' + chevSVG(open) +
       '</button>';
     if (open && App.tafsirInlineHTML) h += '<div class="tsr-in">' + App.tafsirInlineHTML(s, a, src) + '</div>';
     return h + '</div>';
@@ -14667,9 +14675,10 @@
   var App = window.App;
   var A = App._;
   var API = 'https://api.quran.com/api/v4/tafsirs/';
+  /* الوسيط (٩٣) اتشال: النص عنده ناقص (١٢ سورة بس)، واللي معانا محليًا
+     ابن كثير والسعدي كاملين. الترتيب: ابن كثير الأول (الافتراضي). */
   var SOURCES = [
     { id: 14, name: 'ابن كثير' },
-    { id: 93, name: 'الوسيط' },
     { id: 91, name: 'السعدي' }
   ];
   var MEM = {};                 /* id:s:a -> نص */
@@ -21225,4 +21234,193 @@
     if (i !== lastRec) { lastRec = i; clear(); ensure(i); }
   }, 700);
   try { lastRec = recIdx(); ensure(lastRec); } catch (e) {}
+})();
+
+;
+/* ==== p63-notif.js ==== */
+/* رفيق — إذن الإشعارات أول ما الصفحة تفتح.
+   خالد: «خليه أول ما يفتح يطلب منه الأذونات حتى لو كان مسجل قبل كده».
+   المتصفحات بتمنع ظهور الطلب من غير لمسة من المستخدم في حالات كتير،
+   فبنطلب على طول، ولو الإذن فضل «default» بنعيد الطلب عند أول لمسة.
+   لو رفض، بنعرض سطر واضح إنه يقدر يفعّلها من إعدادات المتصفح. */
+(function () {
+  if (window.__RAFIQ_NATIVE) return;              /* جوه التطبيق: الطبقة الأصلية مسؤولة */
+  if (!('Notification' in window)) return;
+
+  var HINT_KEY = 'rafiq-notif-hint';
+
+  function ls(k, v) {
+    try {
+      if (v === undefined) return localStorage.getItem(k);
+      localStorage.setItem(k, v);
+    } catch (e) {}
+    return null;
+  }
+
+  /* سطر هادي تحت الصفحة: الإشعارات متوقفة وإزاي يفعّلها */
+  function hint() {
+    try {
+      if (ls(HINT_KEY)) return;
+      ls(HINT_KEY, '1');
+      var d = document.createElement('div');
+      d.id = 'rf-notif-hint';
+      d.setAttribute('dir', 'rtl');
+      d.style.cssText = 'position:fixed;inset-inline:12px;bottom:calc(78px + env(safe-area-inset-bottom,0px));' +
+        'z-index:9998;background:#1b2333;color:#e8e2d4;border:1px solid rgba(201,169,97,.45);' +
+        'border-radius:14px;padding:10px 12px;font:14px/1.6 system-ui,-apple-system,sans-serif;' +
+        'box-shadow:0 6px 22px rgba(0,0,0,.35);display:flex;gap:10px;align-items:flex-start;';
+      var t = document.createElement('div');
+      t.style.cssText = 'flex:1';
+      t.textContent = 'الإشعارات متوقفة في المتصفح. لو عايز توصلها: اضغط على علامة القفل جنب العنوان ← الإشعارات ← سماح.';
+      var x = document.createElement('button');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'اقفل');
+      x.textContent = '×';
+      x.style.cssText = 'background:none;border:0;color:#c9a961;font-size:20px;line-height:1;padding:0 2px;cursor:pointer;';
+      x.onclick = function () { try { d.remove(); } catch (e) {} };
+      d.appendChild(t);
+      d.appendChild(x);
+      (document.body || document.documentElement).appendChild(d);
+      setTimeout(function () { try { d.remove(); } catch (e) {} }, 20000);
+    } catch (e) {}
+  }
+
+  function afterPerm() {
+    if (Notification.permission === 'denied') hint();
+  }
+
+  function ask() {
+    if (Notification.permission !== 'default') { afterPerm(); return; }
+    var C = window.RafiqClient;
+    if (!C || !C.enablePush) return;
+    try {
+      var p = C.enablePush();
+      if (p && p.then) p.then(afterPerm, afterPerm);
+      else afterPerm();
+    } catch (e) { afterPerm(); }
+  }
+
+  /* الطلب أول ما الصفحة تحمّل */
+  setTimeout(ask, 700);
+
+  /* لو المتصفح ما عرضش الطلب (محتاج لمسة من المستخدم)، بنعيده عند أول لمسة */
+  function once() {
+    window.removeEventListener('pointerdown', once, true);
+    window.removeEventListener('keydown', once, true);
+    setTimeout(ask, 250);
+  }
+  window.addEventListener('pointerdown', once, true);
+  window.addEventListener('keydown', once, true);
+})();
+
+;
+/* ==== p64-tafsir-local.js ==== */
+/* رفيق — التفاسير المحلية: ابن كثير والسعدي من ملفات data/tafsir.
+   الملفات مقسّمة ٣ أجزاء لكل كتاب (١–١٧، ١٨–٤٠، ٤١–١١٤)، وكل ملف بيعرّف
+   window.RAFIQ_TAFSIR[book] من جديد (مش بيدمج)، فبنحمّل الجزء وندمجه إحنا:
+   نص أبيات النص في .u والفهارس في .s[سورة][آية] = رقم في .u.
+   لو الآية مش موجودة محليًا أو الملف فشل، بنرجع لمسار الشبكة القديم (p37). */
+(function () {
+  var A = window.App;
+  if (!A) return;
+  var _ = A._;
+
+  var BOOK = { 14: 'ibnkathir', 91: 'saadi' };   /* 14 = ابن كثير، 91 = السعدي */
+  var RANGES = [[1, 17], [18, 40], [41, 114]];
+  var partOf = {};                                /* book -> {part:true} */
+  var loading = {};                               /* book:part -> [cb] */
+  var failed = {};                                /* book:part -> true */
+
+  function partFor(s) {
+    for (var i = 0; i < RANGES.length; i++) {
+      if (s >= RANGES[i][0] && s <= RANGES[i][1]) return i + 1;
+    }
+    return 0;
+  }
+
+  function merge(prev, next) {
+    var base = (prev && prev.u) ? prev.u.length : 0;
+    var out = { u: (prev && prev.u ? prev.u.slice() : []).concat(next.u || []), s: {} };
+    if (prev && prev.s) for (var k in prev.s) out.s[k] = prev.s[k];
+    var ns = next.s || {};
+    for (var su in ns) {
+      var src = ns[su], dst = {};
+      for (var ay in src) dst[ay] = (src[ay] | 0) + base;
+      out.s[su] = dst;
+    }
+    return out;
+  }
+
+  function load(book, part, cb) {
+    var id = book + ':' + part;
+    if (failed[id]) { cb(false); return; }
+    var cur = window.RAFIQ_TAFSIR && window.RAFIQ_TAFSIR[book];
+    if (cur && cur.s) {
+      /* الجزء اتحمّل قبل كده؟ بنعرف من وجود أول سورة فيه */
+      var from = RANGES[part - 1][0];
+      if (cur.s[from]) { cb(true); return; }
+    }
+    if (loading[id]) { loading[id].push(cb); return; }
+    loading[id] = [cb];
+    var prev = (window.RAFIQ_TAFSIR && window.RAFIQ_TAFSIR[book]) ? window.RAFIQ_TAFSIR[book] : null;
+    var el = document.createElement('script');
+    el.src = 'data/tafsir/' + book + '-' + part + '.js';
+    el.async = true;
+    el.onload = function () {
+      try {
+        window.RAFIQ_TAFSIR = window.RAFIQ_TAFSIR || {};
+        window.RAFIQ_TAFSIR[book] = merge(prev, window.RAFIQ_TAFSIR[book] || { u: [], s: {} });
+      } catch (e) {}
+      var q = loading[id] || []; loading[id] = null;
+      for (var i = 0; i < q.length; i++) { try { q[i](true); } catch (e) {} }
+    };
+    el.onerror = function () {
+      failed[id] = true;
+      var q = loading[id] || []; loading[id] = null;
+      for (var i = 0; i < q.length; i++) { try { q[i](false); } catch (e) {} }
+    };
+    document.head.appendChild(el);
+  }
+
+  function localText(book, s, a) {
+    var T = window.RAFIQ_TAFSIR && window.RAFIQ_TAFSIR[book];
+    if (!T || !T.s) return null;
+    var su = T.s[String(s + 1)];
+    if (!su) return null;
+    var idx = su[String(a)];
+    if (idx == null) return null;
+    var t = T.u[idx];
+    return t ? String(t).trim() : null;
+  }
+
+  var netFetch = A.tafsirFetch;
+  A.tafsirFetch = function (id, s, a) {
+    var book = BOOK[id];
+    if (!book) return netFetch ? netFetch(id, s, a) : Promise.reject(new Error('nobook'));
+    var hit = localText(book, s, a);
+    if (hit) return Promise.resolve(hit);
+    var part = partFor(s + 1);
+    if (!part) return netFetch ? netFetch(id, s, a) : Promise.reject(new Error('norange'));
+    return new Promise(function (resolve, reject) {
+      load(book, part, function (ok) {
+        var t = ok ? localText(book, s, a) : null;
+        if (t) { resolve(t); return; }
+        if (netFetch) { netFetch(id, s, a).then(resolve, reject); return; }
+        reject(new Error('missing'));
+      });
+    });
+  };
+
+  /* تحميل الجزء في الخلفية أول ما شيت الآية يفتح، قبل ما المستخدم يطلب التفسير */
+  var warm = A.tafsirInlineHTML;
+  if (warm) {
+    A.tafsirInlineHTML = function (s, a, id) {
+      try {
+        var book = BOOK[id || 14];
+        var part = book ? partFor(s + 1) : 0;
+        if (book && part) load(book, part, function () {});
+      } catch (e) {}
+      return warm(s, a, id);
+    };
+  }
 })();
