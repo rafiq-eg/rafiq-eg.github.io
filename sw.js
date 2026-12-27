@@ -1,4 +1,4 @@
-const CACHE = 'atr-athar-v199';
+const CACHE = 'atr-athar-v200';
 /* كاش تنزيلات التلاوة على الويب (p36-downloads.js) — بيتحفظ بين التحديثات */
 const OFFLINE_AUDIO = 'atr-offline-audio';
 /* كاش خطوط المصحف الـ٦٠٤ (p57-offline.js) — بيانات المستخدم نزّلها بنفسه (٩٣ ميجا)،
@@ -217,6 +217,23 @@ self.addEventListener('fetch', function (event) {
      الشبكة الأول (no-store) وبتقع على الكاش لو مفيش نت. كده تبديل الجداول
      = رفع ملف data/ayah-times.js بس، من غير إعادة بناء bundle ولا كاش جديد. */
   if (/\/data\/ayah-times(-gq)?\.js$/.test(url.pathname)) {
+    event.respondWith((async function () {
+      const cache = await caches.open(CACHE);
+      try {
+        const res = await fetch(req, { cache: 'no-store' });
+        if (res && res.ok) { cache.put(req, res.clone()).catch(function () {}); return res; }
+      } catch (e) {}
+      const hit = await cache.match(req, { ignoreSearch: true });
+      return hit || Response.error();
+    })());
+    return;
+  }
+
+  /* جداول أوقات الآيات لكل قارئ (/data/times/<id>.js): بتتحمّل عند الطلب لما
+     المصحف يحتاج قارئ معيّن — مش precache عشان ٩٠٠ كيلو ما يتنزّلوش مع أول
+     فتح. من الشبكة الأول بـno-store عشان تبديل جدول ما يحتاجش كاش جديد،
+     ولو مفيش نت بترجع من الكاش. */
+  if (/\/data\/times\/[0-9]+\.js$/.test(url.pathname)) {
     event.respondWith((async function () {
       const cache = await caches.open(CACHE);
       try {
