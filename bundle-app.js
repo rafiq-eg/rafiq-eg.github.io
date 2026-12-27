@@ -6116,31 +6116,6 @@
              الخط — من غير أي تمديد ولا ضغط. الضغط كان بيخلّي رقم الآية
              يركب على أول كلمة (شكوى خالد ٢٥ ديسمبر). */
           lt.style.wordSpacing = '0px';
-          /* SUR-END-JUSTIFY: السطر الموسّط بياخد نفس ضبط المسافات اللي كل
-             سطر بياخده — بالمعادلة المقيسة (w0 معروف بعد تصفير الـword-spacing
-             فوق) مش بتقدير ٠.٢٥em. التوسيط زي ما هو، والحرف ما بيتصغّرش.
-             قبل كده كان بيرجع هنا من غير أي ضبط، فسطر نهاية السورة الطويل
-             كان بيطلع بعرضه الطبيعي وبيتقص من جنب الصفحة (شكوى خالد ٢٧
-             ديسمبر: ٨٣ صفحة، أسوأها ٦٦.٧px). */
-          if (n > 1) {
-            var wsEnd = (target - w0) / (n - 1);
-            var capEnd = size * 0.30;
-            var tooTight = wsEnd < -capEnd;
-            if (tooTight) wsEnd = -capEnd;
-            lt.style.wordSpacing = wsEnd.toFixed(2) + 'px';
-            /* سقف أمان بس: لو الضغط مش كفاية (مش بيحصل على ٣٦٠/٣٩٠) بنكمّل
-               الفرق بالحرف عشان ما يفضلش أي سطر بره الإطار */
-            if (tooTight) {
-              var wNow = lt.getBoundingClientRect().width;
-              if (wNow > target + 0.5) {
-                var kf = Math.max(0.7, target / wNow);
-                rfs = +(size * kf).toFixed(2);
-                lt.style.fontSize = rfs + 'px';
-              }
-            }
-            res.ws.push(+wsEnd.toFixed(2)); res.rfs.push(rfs);
-            continue;
-          }
           res.ws.push(0); res.rfs.push(rfs);
           continue;
         }
@@ -6192,9 +6167,7 @@
       for (var i = 0; i < rows.length; i++) {
         if (rows[i].className.indexOf('head') >= 0) continue;
         if (centredPage) continue;
-        /* SUR-END-JUSTIFY: الأسطر الموسّطة بقت بتتضبط زي غيرها (كانت
-           بتتخطّى هنا كمان، فأي فرق كان بيفضل). التمريرة دي بتقيس على الصفحة
-           الحيّة، فبتقفل أي فرق سايبه الحساب الأول. */
+        if (rows[i].getAttribute('data-end') === '1') continue;
         var lt = rows[i].querySelector('.lt');
         if (!lt) continue;
         var n = +(rows[i].getAttribute('data-n') || 1);
