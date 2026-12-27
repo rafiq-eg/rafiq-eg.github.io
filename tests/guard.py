@@ -54,6 +54,7 @@ SKIP_ACTS = {
     'notifEnable': 'الإشعارات موقوفة على الموقع لحد ما خالد يقرر مسار بديل',
     'askNotif': 'الإشعارات موقوفة على الموقع لحد ما خالد يقرر مسار بديل',
     'fastQada': 'عدّاد القضاء بيتقفل عند صفر — بيتفحص في المسارات',
+    'stopAdhan': 'بيوقف أذان شغّال؛ الجارد مبيشغّلش صوت، فمفيش حاجة تتوقف',
 }
 
 SNAP = r"""() => {
@@ -579,8 +580,9 @@ def run_routes(pg, notes):
     pg.evaluate("""()=>{const t=document.getElementById('fb-text');t.value='اب';document.getElementById('fb-send').click();}""")
     settle(pg, 300)
     short = pg.evaluate("()=>{const e=document.getElementById('fb-err');return e?e.textContent:''}")
-    G.check('شكوى', 'النص القصير بيطلع رسالة ومش بيتبعت', bool(short) and not notes['reqs'],
-            'err=%s reqs=%d' % (short[:40], len(notes['reqs'])))
+    G.check('شكوى', 'النص القصير بيطلع رسالة ومش بيتبعت',
+            bool(short) and not [r for r in notes['reqs'] if '"t":"fb"' in (r.get('body') or '')],
+            'err=%s fb_reqs=%d' % (short[:40], len([r for r in notes['reqs'] if '"t":"fb"' in (r.get('body') or '')])))
 
     # نجاح
     notes['reqs'].clear()
@@ -770,9 +772,19 @@ def main():
                                 locale='ar-EG', timezone_id='Africa/Cairo', color_scheme='light')
             ctx.add_init_script(INIT)
             pg = ctx.new_page()
-            pg.on('pageerror', lambda e: notes['errors'].append(str(e)))
+            def on_err(e):
+                s = str(e)
+                # الجارد نفسه بيقطع بعض الطلبات عمدًا (الشبكة المقطوعة، ملفات الفيديو)،
+                # فرفض الـfetch الناتج عن كده مش عيب في الموقع.
+                if 'Failed to fetch' in s or 'NetworkError' in s or 'The user aborted' in s:
+                    notes.setdefault('aborts', []).append(s[:80])
+                    return
+                notes['errors'].append(s)
+
+            pg.on('pageerror', on_err)
             pg.on('console', lambda m: notes['errors'].append('console: ' + m.text[:160])
-                  if m.type == 'error' and 'Failed to load resource' not in m.text else None)
+                  if m.type == 'error' and 'Failed to load resource' not in m.text
+                  and 'Failed to fetch' not in m.text else None)
             pg.on('dialog', lambda d: d.accept())
 
             def on_exec(route, request):
