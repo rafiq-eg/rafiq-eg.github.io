@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<base href="/">
+<title>رفيق — تصميمات الشكوى (معاينة)</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  html,body{margin:0;padding:0;font-family:Tajawal,system-ui,sans-serif;background:linear-gradient(180deg,#FDF9F1,#F4EEE0);color:var(--ink,#17241F);min-height:100%}
+  .wrap{max-width:430px;margin:0 auto;padding:18px 16px 34px}
+  .only{display:none}
+  body.d1 .only.d1,body.d2 .only.d2,body.d3 .only.d3{display:block}
+  .topbar{display:flex;align-items:center;gap:10px;margin:6px 0 14px}
+  .rbtn{width:38px;height:38px;border-radius:12px;background:#fff;border:1px solid var(--line,#EFE7D8);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(23,36,31,.05);font-size:16px;color:var(--ink,#17241F)}
+  .h1{font-size:20px;font-weight:800;margin:0}
+  .sub{font-size:12.5px;color:var(--muted,#8C9A93);margin-top:2px;line-height:1.6}
+  .card{background:#fff;border:1px solid var(--line,#EFE7D8);border-radius:16px;box-shadow:0 6px 18px rgba(23,36,31,.05);padding:14px}
+  .ta{width:100%;border:0;outline:0;resize:none;background:transparent;font-family:inherit;font-size:14px;line-height:1.9;color:var(--ink,#17241F);min-height:132px}
+  .ta::placeholder{color:#B4BDB8}
+  .row{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line,#EFE7D8);padding-top:8px;margin-top:4px}
+  .cnt{font-size:11.5px;font-weight:800;color:var(--muted,#8C9A93);letter-spacing:.2px}
+  .lbl{font-size:13.5px;font-weight:800;margin:16px 0 2px;display:flex;align-items:center;gap:8px}
+  .opt{font-size:10.5px;font-weight:800;color:var(--teal,#2E7D5B);background:rgba(46,125,91,.10);border-radius:999px;padding:2px 8px}
+  .fine{font-size:11.5px;color:var(--muted,#8C9A93);margin:2px 0 8px;line-height:1.7}
+  .inp{width:100%;box-sizing:border-box;border:1px solid var(--line2,#DCD4C4);background:var(--field,#FDFBF6);border-radius:12px;padding:13px 14px;font-family:inherit;font-size:14px;color:var(--ink,#17241F);outline:0}
+  .cta{width:100%;margin-top:18px;border:0;border-radius:14px;padding:15px;background:var(--teal,#2E7D5B);color:#fff;font-family:inherit;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 20px rgba(46,125,91,.25)}
+  .note{text-align:center;font-size:11px;color:var(--muted,#8C9A93);margin-top:10px}
+  .hero{text-align:center;padding:8px 6px 16px}
+  .icirc{width:62px;height:62px;border-radius:50%;background:rgba(46,125,91,.10);display:flex;align-items:center;justify-content:center;margin:0 auto 10px;font-size:26px;color:var(--teal,#2E7D5B)}
+  .step{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .num{width:26px;height:26px;border-radius:9px;background:rgba(46,125,91,.12);color:var(--teal,#2E7D5B);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+  .stepttl{font-size:14px;font-weight:800}
+  .pill{font-size:11px;font-weight:800;color:var(--muted,#8C9A93);background:var(--soft,#FBF6EA);border:1px solid var(--line,#EFE7D8);border-radius:999px;padding:3px 9px;margin-inline-start:auto}
+  .gap{height:12px}
+  .accent{width:46px;height:4px;border-radius:4px;background:var(--gold,#F2C96D);margin:8px 0 12px}
+  .big{font-size:24px;font-weight:800;margin:0;letter-spacing:-.2px}
+  .soft{background:var(--soft,#FBF6EA);border:1px solid var(--line,#EFE7D8);border-radius:18px;padding:14px}
+  .togrow{display:flex;align-items:center;justify-content:space-between;margin:18px 0 6px}
+  .tog{width:44px;height:26px;border-radius:999px;background:var(--teal,#2E7D5B);position:relative;flex:none}
+  .tog i{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;display:block}
+  .round{border-radius:999px}
+</style>
+</head>
+<body class="d1">
+<div class="wrap">
+
+  <section class="only d1">
+    <div class="topbar"><div class="rbtn">‹</div><div><h1 class="h1">شكوى أو ملاحظة</h1><div class="sub">اكتب اللي حصل بالتفصيل — بنقرا كل رسالة</div></div></div>
+    <div class="card">
+      <textarea class="ta" maxlength="1000" placeholder="اكتب شكوتك هنا…">في صفحة المصحف، لما بكبّر الخط، الآية بتخرج برّه الإطار في الصفحات الطويلة.</textarea>
+      <div class="row"><span class="cnt">٨٧ / ١٠٠٠</span><span class="cnt" style="color:var(--teal,#2E7D5B)">نص الشكوى</span></div>
+    </div>
+    <div class="lbl">ادخل رقمك للتواصل إن أردت <span class="opt">اختياري</span></div>
+    <div class="fine">لو كتبته بنتواصل معاك بخصوص الشكوى، ولو سيبته فاضي الشكوى بتوصل عادي.</div>
+    <input class="inp" type="tel" inputmode="tel" dir="ltr" value="01000000000">
+    <button class="cta">إرسال الشكوى <span style="font-size:15px">➤</span></button>
+    <div class="note">الشكوى بتوصل لفريق رفيق مباشرة</div>
+  </section>
+
+  <section class="only d2">
+    <div class="hero">
+      <div class="icirc">💬</div>
+      <h1 class="h1">شكوى أو ملاحظة</h1>
+      <div class="sub">خطوتين بس ورسالتك توصلنا</div>
+    </div>
+    <div class="card">
+      <div class="step"><span class="num">١</span><span class="stepttl">اكتب شكوتك</span><span class="pill">٨٧ / ١٠٠٠</span></div>
+      <textarea class="ta" maxlength="1000" style="min-height:112px" placeholder="اكتب شكوتك هنا…">في صفحة المصحف، لما بكبّر الخط، الآية بتخرج برّه الإطار في الصفحات الطويلة.</textarea>
+    </div>
+    <div class="gap"></div>
+    <div class="card">
+      <div class="step"><span class="num">٢</span><span class="stepttl">ادخل رقمك للتواصل إن أردت</span><span class="pill">اختياري</span></div>
+      <input class="inp" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" value="01000000000">
+      <div class="fine" style="margin:8px 0 0">لو سيبته فاضي، الشكوى بتوصل عادي ومفيش تواصل.</div>
+    </div>
+    <button class="cta">إرسال الشكوى <span style="font-size:15px">➤</span></button>
+    <div class="note">بياناتك محفوظة ومش بتتشارك مع حد</div>
+  </section>
+
+  <section class="only d3">
+    <h1 class="big">شكوى أو ملاحظة</h1>
+    <div class="accent"></div>
+    <div class="sub" style="margin-bottom:12px">اكتب اللي حصل، ولو حابب نتواصل معاك سيبلنا رقمك.</div>
+    <div class="soft">
+      <textarea class="ta" maxlength="1000" style="min-height:126px" placeholder="اكتب شكوتك هنا…">في صفحة المصحف، لما بكبّر الخط، الآية بتخرج برّه الإطار في الصفحات الطويلة.</textarea>
+      <div style="display:flex;justify-content:flex-end"><span class="cnt">٨٧ / ١٠٠٠</span></div>
+    </div>
+    <div class="togrow"><span class="lbl" style="margin:0">ادخل رقمك للتواصل إن أردت <span class="opt">اختياري</span></span><span class="tog"><i></i></span></div>
+    <input class="inp round" type="tel" inputmode="tel" dir="ltr" value="01000000000">
+    <div class="fine">مش إجباري — لو سيبته فاضي الشكوى بتوصل عادي.</div>
+    <button class="cta round" style="margin-top:14px">إرسال الشكوى <span style="font-size:15px">➤</span></button>
+  </section>
+
+</div>
+<script>
+  var d = new URLSearchParams(location.search).get('d') || '1';
+  document.body.className = 'd' + d;
+</script>
+</body>
+</html>
