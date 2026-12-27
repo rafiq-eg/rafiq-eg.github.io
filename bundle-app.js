@@ -3309,7 +3309,13 @@
     'Abu_Bakr_Ash-Shaatree_128kbps': 'img/rec/shaatree.jpg',
     'khalid-jalil': 'img/rec/khalid-jalil.jpg',
     'islam-sobhi': 'img/rec/islam-sobhi.jpg',
-    'mustafa-ismail-mj': 'img/rec/mustafa-ismail.jpg'
+    'mustafa-ismail-mj': 'img/rec/mustafa-ismail.jpg',
+    /* الدفعة التالتة (٢٧ ديسمبر ٢٠٢٦): صور موثّقة من التطبيق */
+    'golden-181': 'img/rec/hudhaify.jpg',
+    'golden-135': 'img/rec/ghamdi.jpg',
+    'golden-86': 'img/rec/qasim.jpg',
+    'golden-145': 'img/rec/baleela.jpg',
+    'golden-213': 'img/rec/budair.jpg'
   };
   for (var _ri = 0; _ri < RECITERS.length; _ri++) {
     if (REC_IMG[RECITERS[_ri].dir]) RECITERS[_ri].img = REC_IMG[RECITERS[_ri].dir];
@@ -9204,7 +9210,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.20';
+  var VERSION = '1.13.21';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
