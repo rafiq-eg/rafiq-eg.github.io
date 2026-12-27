@@ -9139,6 +9139,26 @@
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
+  /* حالة إذن الإشعارات — بيستخدمها زرار «فعّل الإشعارات» في الإعدادات */
+  function notifLabel() {
+    if (!('Notification' in window)) return 'المتصفح مايدعمهاش';
+    var p = window.Notification.permission;
+    if (p === 'granted') return 'مفعّلة';
+    if (p === 'denied') return 'متوقفة من المتصفح';
+    return 'مش مفعّلة';
+  }
+  function notifAskable() {
+    return ('Notification' in window) && window.Notification.permission !== 'granted' && !window.__RAFIQ_NATIVE;
+  }
+  if (App.action) App.action('notifEnable', function () {
+    var C = window.RafiqClient;
+    if (!C || !C.enablePush) return;
+    try {
+      var pr = C.enablePush();
+      if (pr && pr.then) pr.then(function () { try { A.render(); } catch (e) {} }, function () { try { A.render(); } catch (e) {} });
+    } catch (e) {}
+  });
+
   /* خيار «عاصمة بلدي»: الافتراضي لما المستخدم ما يختارش مدينة بنفسه */
   function autoCityLabel() {
     var cap = window.App && window.App._ && window.App._.capitalCity
@@ -9288,7 +9308,13 @@
         window.App.countryField('pf-country', (A.state().profile || {}).country) +
         '<button class="btn-teal" style="width:100%;margin-top:12px" data-act="saveProfile" data-arg="[]">حفظ</button>') +
 
-'<div class="grp">المظهر</div>' +
+'<div class="grp">الإشعارات</div>' +
+      App.ui.card(
+        '<div class="srow" style="border:0;padding-bottom:4px"><span>إشعارات الرسائل</span><b style="font-size:12.5px;color:var(--teal)">' + notifLabel() + '</b></div>' +
+        (notifAskable() ? '<button class="btn-teal" style="width:100%;margin-top:8px" data-act="notifEnable" data-arg="[]">فعّل الإشعارات</button>' : '') +
+        '<div class="hint" style="margin-top:6px">لو الإشعارات متوقفة من المتصفح: علامة القفل جنب العنوان ← الإشعارات ← سماح.</div>'
+      ) +
+      '<div class="grp">المظهر</div>' +
       App.ui.card(App.ui.btn(A.t('تخصيص الرئيسية'), 'homeCustomize', { ghost: true, style: 'width:100%' })) +
       App.ui.card(
         '<div class="srow" style="border:0;padding-bottom:6px"><span>' + A.t('اللغة') + '</span></div>' +
