@@ -3198,28 +3198,28 @@
   /* القراء: خالد اختار الستة عشر دول بالترتيب ده، والباقي من الـ٤٣ اتشال
      (خطة القراء، ديس ٢٠٢٦). الترتيب هنا هو ترتيب ظهورهم في القايمة. */
   var RECITERS = [
-    { name: 'محمود خليل الحصري', dir: 'Husary_128kbps', short: 'الحصري', key: 'husary', br: 131, cdn: 'ar.husary/mp3/128kbs/' },
-    { name: 'محمود خليل الحصري (مجوّد)', dir: 'Husary_128kbps_Mujawwad', short: 'الحصري مجوّد', key: 'husary-mj', br: 128, cdn: 'ar.husarymujawwad/mp3/128kbs/' },
-    { name: 'محمود خليل الحصري (المعلّم)', dir: 'Husary_Muallim_128kbps', short: 'الحصري المعلّم', key: 'husary-ml', br: 128, cdn: 'ar.husarymuallim/mp3/128kbs/' },
-    { name: 'عبد الباسط عبد الصمد', dir: 'Abdul_Basit_Murattal_192kbps', short: 'عبد الباسط', key: 'basit', br: 192, cdn: 'ar.abdulbasitmurattal/mp3/192kbs/' },
-    { name: 'عبد الباسط عبد الصمد (مجوّد)', dir: 'Abdul_Basit_Mujawwad_128kbps', short: 'عبد الباسط مجوّد', key: 'basit-mj', br: 128, cdn: 'ar.abdulbasitmujawwad/mp3/128kbs/' },
-    { name: 'محمد صديق المنشاوي', dir: 'Minshawy_Murattal_128kbps', short: 'المنشاوي', key: 'minshawi', br: 128, cdn: 'ar.minshawi/mp3/128kbs/' },
-    { name: 'محمد صديق المنشاوي (مجوّد)', dir: 'Minshawy_Mujawwad_192kbps', short: 'المنشاوي مجوّد', key: 'minshawi-mj', br: 128, cdn: 'ar.minshawimujawwad/mp3/192kbs/' },
-    { name: 'فارس عباد', dir: 'Fares_Abbad_64kbps', short: 'فارس عباد', key: 'fares', br: 69, cdn: 'ar.faresabbad/mp3/64kbs/' },
-    { name: 'عبد الرحمن السديس', dir: 'Abdurrahmaan_As-Sudais_192kbps', short: 'السديس', key: 'sudais', br: 192, cdn: 'ar.abdurrahmaansudais/mp3/192kbs/' },
-    { name: 'ياسر الدوسري', dir: 'Yasser_Ad-Dussary_128kbps', short: 'الدوسري', key: 'dussary', br: 128, cdn: 'ar.yasserdussary/mp3/128kbs/' },
-    { name: 'سعود الشريم', dir: 'Saood_ash-Shuraym_128kbps', short: 'الشريم', key: 'shuraim', br: 128 },
-    { name: 'محمد الطبلاوي', dir: 'Mohammad_al_Tablaway_128kbps', short: 'الطبلاوي', key: 'tablawi', br: 129, cdn: 'ar.mohammadtablaway/mp3/128kbs/' },
-    { name: 'محمد أيوب', dir: 'Muhammad_Ayyoub_128kbps', short: 'أيوب', key: 'ayyoub', br: 127, cdn: 'ar.muhammadayyoub/mp3/128kbs/' },
-    { name: 'ماهر المعيقلي', dir: 'MaherAlMuaiqly128kbps', short: 'المعيقلي', key: 'maher', br: 128, cdn: 'ar.mahermuaiqly/mp3/128kbs/' },
+    { name: 'محمود خليل الحصري', dir: 'Husary_128kbps', short: 'الحصري', key: 'husary', br: 131, cdn: 'ar.husary/mp3/128kbs/', src: 'golden', gid: 118 },
+    { name: 'محمود خليل الحصري (مجوّد)', dir: 'Husary_128kbps_Mujawwad', short: 'الحصري مجوّد', key: 'husary-mj', br: 128, cdn: 'ar.husarymujawwad/mp3/128kbs/', src: 'golden', gid: 131 },
+    { name: 'محمود خليل الحصري (المعلّم)', dir: 'Husary_Muallim_128kbps', short: 'الحصري المعلّم', key: 'husary-ml', br: 128, cdn: 'ar.husarymuallim/mp3/128kbs/', src: 'golden', gid: 229 },
+    { name: 'عبد الباسط عبد الصمد', dir: 'Abdul_Basit_Murattal_192kbps', short: 'عبد الباسط', key: 'basit', br: 192, cdn: 'ar.abdulbasitmurattal/mp3/192kbs/', src: 'golden', gid: 85 },
+    { name: 'عبد الباسط عبد الصمد (مجوّد)', dir: 'Abdul_Basit_Mujawwad_128kbps', short: 'عبد الباسط مجوّد', key: 'basit-mj', br: 128, cdn: 'ar.abdulbasitmujawwad/mp3/128kbs/', src: 'golden', gid: 125 },
+    { name: 'محمد صديق المنشاوي', dir: 'Minshawy_Murattal_128kbps', short: 'المنشاوي', key: 'minshawi', br: 128, cdn: 'ar.minshawi/mp3/128kbs/', src: 'golden', gid: 133 },
+    { name: 'محمد صديق المنشاوي (مجوّد)', dir: 'Minshawy_Mujawwad_192kbps', short: 'المنشاوي مجوّد', key: 'minshawi-mj', br: 128, cdn: 'ar.minshawimujawwad/mp3/192kbs/', src: 'golden', gid: 101 },
+    { name: 'فارس عباد', dir: 'Fares_Abbad_64kbps', short: 'فارس عباد', key: 'fares', br: 69, cdn: 'ar.faresabbad/mp3/64kbs/', src: 'golden', gid: 113 },
+    { name: 'عبد الرحمن السديس', dir: 'Abdurrahmaan_As-Sudais_192kbps', short: 'السديس', key: 'sudais', br: 192, cdn: 'ar.abdurrahmaansudais/mp3/192kbs/', src: 'golden', gid: 127 },
+    { name: 'ياسر الدوسري', dir: 'Yasser_Ad-Dussary_128kbps', short: 'الدوسري', key: 'dussary', br: 128, cdn: 'ar.yasserdussary/mp3/128kbs/', src: 'golden', gid: 138 },
+    { name: 'سعود الشريم', dir: 'Saood_ash-Shuraym_128kbps', short: 'الشريم', key: 'shuraim', br: 128, src: 'golden', gid: 136 },
+    { name: 'محمد الطبلاوي', dir: 'Mohammad_al_Tablaway_128kbps', short: 'الطبلاوي', key: 'tablawi', br: 129, cdn: 'ar.mohammadtablaway/mp3/128kbs/', src: 'golden', gid: 112 },
+    { name: 'محمد أيوب', dir: 'Muhammad_Ayyoub_128kbps', short: 'أيوب', key: 'ayyoub', br: 127, cdn: 'ar.muhammadayyoub/mp3/128kbs/', src: 'golden', gid: 132 },
+    { name: 'ماهر المعيقلي', dir: 'MaherAlMuaiqly128kbps', short: 'المعيقلي', key: 'maher', br: 128, cdn: 'ar.mahermuaiqly/mp3/128kbs/', src: 'golden', gid: 96 },
     /* مصطفى إسماعيل: بقى آية-بآية (٤٨ك) من everyayah ومرايته globalquran.
        قبل كده كان ملف سورة كاملة بتوقيتات ٦١ سورة بس، يعني تحديد الآية
        كان واقف في نص القرآن. */
-    { name: 'مصطفى إسماعيل', dir: 'mustafa-ismail-ayah', eaDir: 'Mustafa_Ismail_48kbps', prim: 'cdn', short: 'مصطفى إسماعيل', key: 'mustafa-ismail', br: 48, cdn: 'ar.mustafaismail/mp3/48kbs/' },
-    { name: 'أحمد بن علي العجمي', dir: 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', short: 'العجمي', key: 'ajamy', br: 128, cdn: 'ar.ahmedajamy/mp3/128kbs/' },
+    { name: 'مصطفى إسماعيل', dir: 'mustafa-ismail-ayah', eaDir: 'Mustafa_Ismail_48kbps', prim: 'cdn', short: 'مصطفى إسماعيل', key: 'mustafa-ismail', br: 48, cdn: 'ar.mustafaismail/mp3/48kbs/', src: 'golden', gid: 175 },
+    { name: 'أحمد بن علي العجمي', dir: 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', short: 'العجمي', key: 'ajamy', br: 128, cdn: 'ar.ahmedajamy/mp3/128kbs/', src: 'golden', gid: 1 },
     /* سورة كاملة بتوقيت الآيات: نفس تسجيلات التطبيق، والسور اللي في ملف
        التوقيت بس هي المتاحة — الباقي مش بنعرضه عشان ما نظللش آية غلط */
-    { name: 'أبو بكر الشاطري', dir: 'Abu_Bakr_Ash-Shaatree_128kbps', short: 'الشاطري', key: 'shaatree', br: 128, cdn: 'ar.shaatree/mp3/128kbs/' },
+    { name: 'أبو بكر الشاطري', dir: 'Abu_Bakr_Ash-Shaatree_128kbps', short: 'الشاطري', key: 'shaatree', br: 128, cdn: 'ar.shaatree/mp3/128kbs/', src: 'golden', gid: 107 },
     /* التلاتة دول ملف سورة كاملة + توقيتات آية-بآية من المصحف الذهبي */
     { name: 'خالد الجليل', dir: 'khalid-jalil', src: 'golden', gid: 146, short: 'خالد الجليل', key: 'khalid-jalil', br: 128, timing: 'jalil' },
     { name: 'إسلام صبحي', dir: 'islam-sobhi', src: 'golden', gid: 299, short: 'إسلام صبحي', key: 'islam-sobhi', br: 128, timing: 'sobhi' },
@@ -3232,7 +3232,9 @@
   function syncHave() {
     for (var i = 0; i < RECITERS.length; i++) {
       var r = RECITERS[i];
-      if (r.timing && window.AYAH_TIMES && window.AYAH_TIMES[r.timing]) {
+      if (r.gid && window.RAFIQ_TIMES && window.RAFIQ_TIMES[String(r.gid)]) {
+        r.have = Object.keys(window.RAFIQ_TIMES[String(r.gid)]).map(function (k) { return +k; });
+      } else if (r.timing && window.AYAH_TIMES && window.AYAH_TIMES[r.timing]) {
         r.have = Object.keys(window.AYAH_TIMES[r.timing]).map(function (k) { return +k; });
       }
     }
@@ -4652,11 +4654,40 @@
   }
 
   /* ---------- مؤقّت الآيات لملف السورة الكاملة ---------- */
+  /* جدول أوقات الآيات: الأولوية لجداول goldenquran لكل قارئ (/data/times/<gid>.js،
+     بدايات بالمللي ثانية) وبتتحمّل عند الطلب. لو لسه ما نزلتش أو فشلت، بنرجع
+     للجداول القديمة اللي في الملف (jalil/sobhi/mustafamj) كاحتياطي. */
   function timingMap(rec) {
     var r = RECITERS[rec] || {};
+    if (r.gid && window.RAFIQ_TIMES && window.RAFIQ_TIMES[String(r.gid)]) return window.RAFIQ_TIMES[String(r.gid)];
     if (!r.timing || !window.AYAH_TIMES) return null;
     return window.AYAH_TIMES[r.timing] || null;
   }
+  /* تحميل جدول القارئ عند الحاجة بس — مش مع أول فتح للموقع */
+  var timesReq = {}, timesFail = {};
+  function ensureTimes(rec, cb) {
+    var r = RECITERS[rec] || {};
+    if (!r.gid) { if (cb) cb(false); return; }
+    var id = String(r.gid);
+    if (window.RAFIQ_TIMES && window.RAFIQ_TIMES[id]) { if (cb) cb(true); return; }
+    if (timesFail[id]) { if (cb) cb(false); return; }
+    if (timesReq[id]) { if (cb) timesReq[id].push(cb); return; }
+    timesReq[id] = cb ? [cb] : [];
+    var sc = document.createElement('script');
+    sc.src = 'data/times/' + id + '.js';
+    sc.async = true;
+    sc.onload = function () {
+      var q = timesReq[id] || []; timesReq[id] = null;
+      try { syncHave(); } catch (e) {}
+      for (var i = 0; i < q.length; i++) { try { q[i](true); } catch (e) {} }
+    };
+    sc.onerror = function () {
+      var q = timesReq[id] || []; timesReq[id] = null; timesFail[id] = true;
+      for (var i = 0; i < q.length; i++) { try { q[i](false); } catch (e) {} }
+    };
+    document.head.appendChild(sc);
+  }
+  App.ensureTimes = ensureTimes;
   /* الآية اللي عند اللحظة دي: آخر بداية ≤ الوقت. قبل أول بداية مفيش آية
      (التسجيلات فيها مقدمة)، والسورة اللي مش في الملف بترجع -1 — مفيش تخمين. */
   function ayahAt(map, s, tsec) {
@@ -4712,6 +4743,14 @@
          برقم السورة زي المصحف (s + 1)، مش بترتيبها من صفر. */
       var tmap = timingMap(rec);
       var arr = tmap ? tmap[String(s + 1)] : null;
+      /* أول مرة مع القارئ ده: بنجيب جدول توقيتاته الأول وبعدين نعيد التشغيل،
+         عشان التظليل والقفز يبقوا على الآية الصح من أول ضغطة */
+      var rq = RECITERS[rec] || {};
+      if (!tmap && rq.gid && !timesFail[String(rq.gid)]) {
+        try { A.toast('بنجهّز توقيتات القارئ…'); } catch (e) {}
+        ensureTimes(rec, function () { playAyah(s, a, rec, mode, off); });
+        return;
+      }
       /* مفيش جدول أوقات للسورة دي (أو القارئ ملوش جدول خالص): التلاوة تتشغّل
          كاملة من أول السورة من غير أي تحديد آية. قبل كده كان بيوقف خالص
          ويقول «التوقيت مش متاح» — يعني مصطفى إسماعيل و٣٢ سورة عند فارس
@@ -6448,6 +6487,8 @@
 
   App.screens.mushaf = function () {
     var el = document.getElementById('s-mushaf');
+    /* نجيب جدول القارئ المختار بهدوء أول ما المصحف يفتح (مرة واحدة) */
+    try { ensureTimes((S().settings && S().settings.reciter) | 0); } catch (e) {}
     if (view === 'index') { App.fontRefresh(); fontRepaint(); if (fontUi.st && fontUi.st.running) fontPoll(true); }
     if (view === 'index' && tab === 'dl') { dlRefresh(); dlPoll(); }
     var t0 = performance.now();
@@ -9038,7 +9079,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.12.91';
+  var VERSION = '1.12.92';
 
   /* خيار «عاصمة بلدي»: الافتراضي لما المستخدم ما يختارش مدينة بنفسه */
   function autoCityLabel() {
