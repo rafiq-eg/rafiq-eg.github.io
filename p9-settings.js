@@ -4,7 +4,29 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.12.41';
+  var VERSION = '1.13.20';
+  /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
+  try { window.App.VERSION = VERSION; } catch (e) {}
+
+  /* حالة إذن الإشعارات — بيستخدمها زرار «فعّل الإشعارات» في الإعدادات */
+  function notifLabel() {
+    if (!('Notification' in window)) return 'المتصفح مايدعمهاش';
+    var p = window.Notification.permission;
+    if (p === 'granted') return 'مفعّلة';
+    if (p === 'denied') return 'متوقفة من المتصفح';
+    return 'مش مفعّلة';
+  }
+  function notifAskable() {
+    return ('Notification' in window) && window.Notification.permission !== 'granted' && !window.__RAFIQ_NATIVE;
+  }
+  if (App.action) App.action('notifEnable', function () {
+    var C = window.RafiqClient;
+    if (!C || !C.enablePush) return;
+    try {
+      var pr = C.enablePush();
+      if (pr && pr.then) pr.then(function () { try { A.render(); } catch (e) {} }, function () { try { A.render(); } catch (e) {} });
+    } catch (e) {}
+  });
 
   /* خيار «عاصمة بلدي»: الافتراضي لما المستخدم ما يختارش مدينة بنفسه */
   function autoCityLabel() {
@@ -155,11 +177,14 @@
         window.App.countryField('pf-country', (A.state().profile || {}).country) +
         '<button class="btn-teal" style="width:100%;margin-top:12px" data-act="saveProfile" data-arg="[]">حفظ</button>') +
 
-'<div class="grp">المظهر</div>' +
+'<div class="grp">الإشعارات</div>' +
+      App.ui.card(
+        '<div class="srow" style="border:0;padding-bottom:4px"><span>إشعارات الرسائل</span><b style="font-size:12.5px;color:var(--teal)">' + notifLabel() + '</b></div>' +
+        (notifAskable() ? '<button class="btn-teal" style="width:100%;margin-top:8px" data-act="notifEnable" data-arg="[]">فعّل الإشعارات</button>' : '') +
+        '<div class="hint" style="margin-top:6px">لو الإشعارات متوقفة من المتصفح: علامة القفل جنب العنوان ← الإشعارات ← سماح.</div>'
+      ) +
+      '<div class="grp">المظهر</div>' +
       App.ui.card(App.ui.btn(A.t('تخصيص الرئيسية'), 'homeCustomize', { ghost: true, style: 'width:100%' })) +
-      '<div class="card" id="pwa-card"><div class="srow" style="border:0;padding-bottom:6px"><span>' + A.t('التطبيق على جهازك') + '</span></div>' +
-        '<div id="pwa-row"><div class="muted" style="font-size:12.5px">' + A.t('جارٍ التحقق…') + '</div></div>' +
-        '<div class="hint" style="margin:8px 0 0">' + A.t('التطبيق بيشتغل من غير إنترنت بعد أول فتح.') + '</div></div>' +
       App.ui.card(
         '<div class="srow" style="border:0;padding-bottom:6px"><span>' + A.t('اللغة') + '</span></div>' +
         '<div class="chips" style="margin:0;padding:0 0 4px;flex-wrap:wrap;overflow:visible">' +
@@ -246,6 +271,11 @@
         '<div class="hint">' + A.t('تشمل النسخة جميع المهام والأهداف والأذكار والمكتبة والمصروفات والإعدادات.') + '</div>' 
       ) +
 
+      '<div class="grp">رأيك يهمنا</div>' +
+      App.ui.card(
+        '<div class="rowlink" data-act="fbOpen" data-arg="[]"><span>شكوى أو ملاحظة</span>' + A.IC.chev + '</div>' +
+        '<div class="hint">اكتب لنا أي مشكلة أو اقتراح — بنقرا كل رسالة.</div>'
+      ) +
       '<div class="grp">عن التطبيق</div>' +
       App.ui.card(
         '<div class="srow"><span>الاسم</span><b>خالد يسري</b></div>' +

@@ -6098,6 +6098,19 @@
          a line look loose. Take it back out, then set the gap the print itself
          uses: the measure minus the line's own ink, shared between the words. */
       var spaceW = size * 0.25, rfs = 0;
+          /* SUR-FIT-T: الطبعة ما بتمدّش سطر قصير. السطر اللي عرضه الطبيعي أقل
+             من ٩٥٪ من البلوك بيتوسّط بمسافاته الطبيعية — مفيش مدّ مصطنع.
+             العتبة من قياس ٨٩٣٢ سطر في ٦٠٤ صفحة: ٨٦٧٨ سطر ≥٠.٩٥ (منهم ٨٣١٢
+             ≥٠.٩٩)، واللي تحت ٠.٩٠ عددهم ١٥٧ بس — فالفجوة بين ٠.٩٠ و٠.٩٥
+             تكاد تكون فاضية (١٩ سطر). */
+      /* SUR-GAP-CAP: المدّ مسموح بس لو الزيادة في كل فراغ ≤ ٠.١٥em. العتبة
+         النسبية لوحدها مش كفاية: سطر ٤ كلمات ناقصه ٥٪ بياخد فراغ ٠.٢٥em. */
+      var needEm = (n > 1) ? ((target - w0) / (n - 1)) / size : 0;
+      if (n > 1 && !flow && w0 <= target + 0.8 && (w0 < target * 0.95 || needEm > 0.15)) {
+        lt.style.wordSpacing = '0px';
+        res.ws.push(0); res.rfs.push(rfs);
+        continue;
+      }
       if (n > 1 && !flow) {
         var glyphW = w0 - (n - 1) * spaceW;
         var gap = (target - glyphW) / (n - 1);
@@ -6116,6 +6129,29 @@
              الخط — من غير أي تمديد ولا ضغط. الضغط كان بيخلّي رقم الآية
              يركب على أول كلمة (شكوى خالد ٢٥ ديسمبر). */
           lt.style.wordSpacing = '0px';
+          /* SUR-END-JUSTIFY2: السطر الموسّط (نهاية السورة + الفاتحة + أول
+             البقرة) بيتضغط لو حبره أوسع من الإطار — و**ما بيتمدّدش أبدًا**.
+             v1 كان بياخد معادلة الضبط في الاتجاهين، فالسطر القصير كان
+             بيتمدّد على عرض الصفحة بمسافات ضخمة (شكوى خالد بعد النشر). */
+          if (n > 1 && w0 > target + 0.8) {
+            var wsEnd = (target - w0) / (n - 1);
+            var capEnd = size * 0.30;
+            var tooTight = wsEnd < -capEnd;
+            if (tooTight) wsEnd = -capEnd;
+            lt.style.wordSpacing = wsEnd.toFixed(2) + 'px';
+            /* سقف أمان بس: لو الضغط مش كفاية (مش بيحصل على ٣٦٠/٣٩٠) بنكمّل
+               الفرق بالحرف عشان ما يفضلش أي سطر بره الإطار */
+            if (tooTight) {
+              var wNow = lt.getBoundingClientRect().width;
+              if (wNow > target + 0.5) {
+                var kf = Math.max(0.7, target / wNow);
+                rfs = +(size * kf).toFixed(2);
+                lt.style.fontSize = rfs + 'px';
+              }
+            }
+            res.ws.push(+wsEnd.toFixed(2)); res.rfs.push(rfs);
+            continue;
+          }
           res.ws.push(0); res.rfs.push(rfs);
           continue;
         }
@@ -6167,16 +6203,31 @@
       for (var i = 0; i < rows.length; i++) {
         if (rows[i].className.indexOf('head') >= 0) continue;
         if (centredPage) continue;
-        if (rows[i].getAttribute('data-end') === '1') continue;
+        /* SUR-END-JUSTIFY2: الأسطر الموسّطة بتتصحّح هنا كمان، بس في اتجاه
+           واحد: الضغط. لو أقصر من البلوك بتفضل بمسافاتها الطبيعية ومتوسّطة
+           (زي المطبوع)، ممنوع المدّ. */
+        var isEndRow = rows[i].getAttribute('data-end') === '1';
         var lt = rows[i].querySelector('.lt');
         if (!lt) continue;
         var n = +(rows[i].getAttribute('data-n') || 1);
         if (n < 2) continue;
         if (rows[i].style.whiteSpace === 'normal') continue;   /* نص متصل */
         var w = lt.getBoundingClientRect().width;
+        /* SUR-FIT-T: نفس العتبة على الصفحة الحيّة — نقيس العرض الطبيعي
+           (word-spacing = 0) ولو أقل من ٩٥٪ من البلوك بنسيب السطر بمسافاته
+           الطبيعية ومتوسّط، ممنوع أي مدّ بعد الرسم. */
+        var oldWs2 = lt.style.wordSpacing;
+        lt.style.wordSpacing = '0px';
+        var natW = lt.getBoundingClientRect().width;
+        lt.style.wordSpacing = oldWs2;
+        var needEm2 = (n > 1) ? ((target - natW) / (n - 1)) / (parseFloat(getComputedStyle(lt).fontSize) || 1) : 0;
+        if (natW <= target + 0.8 && (natW < target * 0.95 || needEm2 > 0.15)) { lt.style.wordSpacing = '0px'; continue; }
         if (Math.abs(w - target) <= 0.8) continue;
+        if (isEndRow && w <= target) continue;   /* الموسّط: ضغط بس */
         var ws = parseFloat(getComputedStyle(lt).wordSpacing) || 0;
-        lt.style.wordSpacing = (ws + (target - w) / (n - 1)).toFixed(2) + 'px';
+        var nextWs = ws + (target - w) / (n - 1);
+        if (isEndRow && nextWs > 0) continue;
+        lt.style.wordSpacing = nextWs.toFixed(2) + 'px';
       }
     } catch (e) {}
   }
@@ -9153,7 +9204,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.17';
+  var VERSION = '1.13.20';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
