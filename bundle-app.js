@@ -7536,7 +7536,7 @@
     var src = +st.settings.tafsirSrc || 14;
     var h = '<div class="tsr">' +
       '<button class="tsr-bar" data-act="tafsirToggle" data-arg="' + App._.esc(JSON.stringify([s, a])) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
-        '<span class="tsr-t">التفسير — ابن كثير · السعدي</span>' + chevSVG(open) +
+        '<span class="tsr-t">التفسير — ابن كثير · الميسر</span>' + chevSVG(open) +
       '</button>';
     if (open && App.tafsirInlineHTML) h += '<div class="tsr-in">' + App.tafsirInlineHTML(s, a, src) + '</div>';
     return h + '</div>';
@@ -9135,7 +9135,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.9';
+  var VERSION = '1.13.11';
 
   /* خيار «عاصمة بلدي»: الافتراضي لما المستخدم ما يختارش مدينة بنفسه */
   function autoCityLabel() {
@@ -14679,7 +14679,7 @@
      ابن كثير والسعدي كاملين. الترتيب: ابن كثير الأول (الافتراضي). */
   var SOURCES = [
     { id: 14, name: 'ابن كثير' },
-    { id: 91, name: 'السعدي' }
+    { id: 16, name: 'الميسر' }
   ];
   var MEM = {};                 /* id:s:a -> نص */
   var STORE = 'tafsir:';
@@ -21351,7 +21351,7 @@
   if (!A) return;
   var _ = A._;
 
-  var BOOK = { 14: 'ibnkathir', 91: 'saadi' };   /* 14 = ابن كثير، 91 = السعدي */
+  var BOOK = { 14: 'ibnkathir', 16: 'muyassar' };   /* 14 = ابن كثير، 16 = التفسير الميسر */
   var RANGES = [[1, 17], [18, 40], [41, 114]];
   var partOf = {};                                /* book -> {part:true} */
   var loading = {};                               /* book:part -> [cb] */
