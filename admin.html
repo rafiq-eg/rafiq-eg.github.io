@@ -99,6 +99,11 @@
     <div class="list" id="msglist" style="margin-top:10px"><div class="empty">...</div></div>
   </div>
 
+  <div class="sec">
+    <div class="t"><h2>الشكاوى والملاحظات</h2><span id="fbcount">—</span></div>
+    <div class="list" id="fblist"><div class="empty">...</div></div>
+  </div>
+
   <div class="cards">
     <div class="card on"><div class="k">نشط دلوقتي</div><div class="v" id="c-active">—<small>دلوقتي</small></div></div>
     <div class="card"><div class="k">فتحوا الموقع النهاردة</div><div class="v" id="c-web">—<small>واحد</small></div></div>
@@ -250,6 +255,36 @@
       .catch(function () {});
   }
 
+  function loadFbs() {
+    fetch(ENDPOINT + '?action=fbs&k=' + encodeURIComponent(key) + '&p=' + encodeURIComponent(pc) + '&t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        var d = null;
+        try { d = JSON.parse(t); } catch (e) { return; }
+        if (!d || !d.ok) return;
+        var list = d.list || [];
+        $('fbcount').textContent = ar(list.length) + ' شكوى';
+        $('fblist').innerHTML = list.length ? list.map(function (m) {
+          var st = Number(m.state || 0);
+          var lbl = st === 2 ? 'محلولة' : (st === 1 ? 'مقروءة' : 'جديدة');
+          var col = st === 2 ? '#157b6c' : (st === 1 ? '#9a6b1e' : '#b4453c');
+          return '<div class="row"><div class="main"><div class="nm" style="white-space:normal">' + esc(m.text) + '</div>' +
+            '<div class="meta">' + platTag(m.plat) + '<span>' + esc(m.when) + '</span><span>·</span>' +
+            '<span style="color:' + col + ';font-weight:800">' + lbl + '</span>' +
+            (m.ver ? '<span>·</span><span>' + esc(m.ver) + '</span>' : '') + '</div></div>' +
+            (st === 2 ? '' : '<button class="btn" data-fb="' + m.id + '" style="flex:none">تم</button>') + '</div>';
+        }).join('') : '<div class="empty">مفيش شكاوى لسه</div>';
+        Array.prototype.forEach.call($('fblist').querySelectorAll('[data-fb]'), function (b) {
+          b.addEventListener('click', function () {
+            var id = b.getAttribute('data-fb');
+            fetch(ENDPOINT + '?action=fbstate&k=' + encodeURIComponent(key) + '&p=' + encodeURIComponent(pc) + '&id=' + id + '&s=2&t=' + Date.now(), { cache: 'no-store' })
+              .then(function () { loadFbs(); }).catch(function () {});
+          });
+        });
+      })
+      .catch(function () {});
+  }
+
   function sendMsg() {
     var el = $('msgtext');
     var txt = String(el.value || '').replace(/\s+/g, ' ').trim();
@@ -284,7 +319,7 @@
     var t = d.today || {}, w = d.week || {}, m = d.month || {};
     var act = d.active || [], us = d.users || [], src = d.source || {}, rg = d.regs || {};
 
-    $('upd').textContent = 'آخر تحديث: ' + (d.nowStr || '') + ' · ' + clock(d.now);
+    $('upd').textContent = 'آخر تحديث: ' + (d.nowStr || clock(d.now));
     var srcLine = 'المصدر: شيت «' + esc(src.sheet || '') + '» · تاب «' + esc(src.tab || 'usage') + '» · ' +
       ar(src.events || 0) + ' حدث محفوظ';
     if (src.last) srcLine += ' · آخر حدث: ' + esc(src.lastStr || clock(src.last)) + ' (' + ago(src.last) + ')';
@@ -357,6 +392,7 @@
         try { sessionStorage.setItem(STORE, p); } catch (e) {}
         render(d);
         loadMsgs();
+        loadFbs();
         $('livetxt').textContent = 'بيتحدث كل ' + ar(REFRESH) + ' ث';
       })
       .catch(function () {
