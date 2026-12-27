@@ -9136,6 +9136,8 @@
   var N = window.Android || null;
 
   var VERSION = '1.13.11';
+  /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
+  try { window.App.VERSION = VERSION; } catch (e) {}
 
   /* خيار «عاصمة بلدي»: الافتراضي لما المستخدم ما يختارش مدينة بنفسه */
   function autoCityLabel() {
