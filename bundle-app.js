@@ -21488,3 +21488,137 @@
     };
   }
 })();
+
+;
+/* ==== p65-complaints.js ==== */
+/* رفيق — شكوى أو ملاحظة من الموقع.
+   نفس فورم التطبيق: نص الشكوى، وتحتيه خانة رقم تواصل اختيارية، وبعدها زرار
+   الإرسال. الشكوى بتروح لنفس السيرفر ونفس الجدول اللي شكاوى التطبيق بتروحه:
+   POST على /exec بالجسم { key, t:'fb', text, phone, device, plat, ver }.
+   الرقم بيتخزن كنص عند السيرفر، فالصفر في أوله مايتقصّش. */
+(function () {
+  'use strict';
+  var APP = window.App;
+  if (!APP) return;
+  var A = APP._;
+
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbywkw4ErvOcH2xutxxII1qzQ_ZEddTVx2EctLIENAtRGl7r9Xvvc3jcfJpVuDXBuM24WA/exec';
+  var KEY = '6di3Dgqsob9lKsXlr53VM371Ch57j7jE6rJVD2H6';
+  var MAXLEN = 1000, MINLEN = 3;
+
+  function dev() {
+    try { return localStorage.getItem('rafiq-dev-id') || ''; } catch (e) { return ''; }
+  }
+  function plat() {
+    return (window.__RAFIQ_PLATFORM === 'app' || /rafiqapp/i.test(navigator.userAgent || '')) ? 'app' : 'web';
+  }
+  function ver() {
+    return (window.App && window.App.VERSION) || '';
+  }
+  function cleanPhone(v) {
+    return String(v == null ? '' : v)
+      .replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); })
+      .replace(/[۰-۹]/g, function (d) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d); })
+      .replace(/[^\d+]/g, '')
+      .slice(0, 20);
+  }
+
+  function formHTML() {
+    return '<h3>شكوى أو ملاحظة</h3>' +
+      '<div class="hint" style="margin:-2px 0 10px">اكتب اللي حصل بالتفصيل — بنقرا كل رسالة.</div>' +
+      '<textarea id="fb-text" class="ob-in" rows="6" maxlength="' + MAXLEN + '" ' +
+        'placeholder="اكتب شكوتك هنا…" style="min-height:120px;resize:vertical;line-height:1.7"></textarea>' +
+      '<div class="hint" id="fb-count" style="margin-top:4px">٠ / ١٠٠٠</div>' +
+      '<label class="ob-lbl" for="fb-phone" style="margin-top:14px;display:block">أضف رقمك للتواصل إذا أردت</label>' +
+      '<input id="fb-phone" class="ob-in" type="tel" inputmode="tel" dir="ltr" maxlength="20" ' +
+        'autocomplete="tel" placeholder="01xxxxxxxxx">' +
+      '<div class="hint" style="margin-top:4px">اختياري — لو كتبته بنتواصل معاك بخصوص الشكوى، ولو سيبته فاضي الشكوى بتوصل عادي.</div>' +
+      '<div id="fb-err" style="display:none;margin-top:10px;font-size:12.5px;font-weight:800;color:#b4453c"></div>' +
+      '<button class="btn-teal" id="fb-send" style="width:100%;margin-top:14px" data-act="fbSend" data-arg="[]">إرسال الشكوى</button>';
+  }
+
+  function setErr(msg) {
+    var box = document.getElementById('fb-err');
+    if (box) { box.textContent = msg; box.style.display = msg ? 'block' : 'none'; }
+    var btn = document.getElementById('fb-send');
+    if (btn) { btn.disabled = false; btn.textContent = 'إرسال الشكوى'; }
+  }
+
+  function done(id) {
+    A.openSheet(
+      '<div style="text-align:center;padding:14px 4px 4px">' +
+        '<div style="font-size:44px;line-height:1;color:#157b6c">✓</div>' +
+        '<h3 style="margin-top:10px">وصلت شكوتك</h3>' +
+        '<div class="hint" style="margin-top:6px">شكرًا — بنراجعها وبنرد عليك لو كتبت رقمك.</div>' +
+        (id ? '<div class="hint" style="margin-top:8px;opacity:.7">رقم الشكوى: ' + A.arNum(id) + '</div>' : '') +
+        '<button class="btn-teal" style="width:100%;margin-top:16px" data-act="closeSheet" data-arg="[]">تمام</button>' +
+      '</div>'
+    );
+  }
+
+  function post(body) {
+    function once() {
+      return fetch(ENDPOINT, {
+        method: 'POST',
+        mode: 'cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: body
+      }).then(function (r) {
+        return r.text().then(function (t) {
+          try { return JSON.parse(t); } catch (e) { return null; }
+        });
+      }).catch(function () { return null; });
+    }
+    return once().then(function (j) {
+      if (j) return j;
+      return new Promise(function (res) { setTimeout(res, 1500); }).then(once);
+    });
+  }
+
+  function openForm() {
+    A.openSheet(formHTML());
+    var ta = document.getElementById('fb-text');
+    var cnt = document.getElementById('fb-count');
+    if (ta && cnt) {
+      ta.addEventListener('input', function () {
+        var n = String(ta.value || '').length;
+        cnt.textContent = A.arNum(n) + ' / ' + A.arNum(MAXLEN);
+      });
+      try { ta.focus(); } catch (e) {}
+    }
+    var ph = document.getElementById('fb-phone');
+    if (ph) ph.addEventListener('input', function () {
+      var v = cleanPhone(ph.value);
+      if (v !== ph.value) ph.value = v;
+    });
+  }
+
+  function send() {
+    var ta = document.getElementById('fb-text');
+    var ph = document.getElementById('fb-phone');
+    var btn = document.getElementById('fb-send');
+    var text = String((ta && ta.value) || '').replace(/\s+/g, ' ').trim();
+    if (text.length < MINLEN) { setErr('اكتب الشكوى الأول (' + A.arNum(MINLEN) + ' حروف على الأقل).'); return; }
+    var phone = cleanPhone(ph && ph.value);
+    if (phone.replace(/\D/g, '').length < 6) phone = '';
+    if (btn) { btn.disabled = true; btn.textContent = 'بيبعت…'; }
+    setErr('');
+    var body = JSON.stringify({
+      key: KEY, t: 'fb', text: text, phone: phone,
+      device: dev(), plat: plat(), ver: ver()
+    });
+    try { window.__fbLastBody = body; } catch (e) {}
+    post(body).then(function (j) {
+      if (j && j.ok) return done(j.id);
+      if (j && j.err === 'text') return setErr('الشكوى قصيرة جدًا — اكتب ' + A.arNum(MINLEN) + ' حروف على الأقل.');
+      if (j && j.err === 'rate') return setErr('بعتها قريب — استنى دقيقة وجرّب تاني.');
+      if (j && j.err === 'key') return setErr('مشكلة في الاتصال بالسيرفر. جرّب تاني بعد شوية.');
+      setErr('ماعرفناش نتأكد إن الشكوى وصلت. النص اللي كتبته لسه موجود — جرّب تاني بعد شوية.');
+    }, function () {
+      setErr('الشبكة قطعت والشكوى ما اتبعتتش. جرّب تاني.');
+    });
+  }
+
+  APP.fbOpen = openForm;
+  APP.fbSend = send;
+})();
