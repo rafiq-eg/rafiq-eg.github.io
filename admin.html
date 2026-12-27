@@ -285,6 +285,66 @@
       .catch(function () {});
   }
 
+  /* ---------- Web Push: التوقيع بيحصل هنا في المتصفح وقت الإرسال بس ---------- */
+  function b64uToBytes(s) {
+    s = String(s).replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s), o = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) o[i] = bin.charCodeAt(i);
+    return o;
+  }
+  function bytesToB64u(bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64uStr(str) { return bytesToB64u(new TextEncoder().encode(str)); }
+
+  function vapidJwt(privB64u, pubB64u, origin, sub) {
+    var pub = b64uToBytes(pubB64u);
+    var jwk = {
+      kty: 'EC', crv: 'P-256', d: privB64u,
+      x: bytesToB64u(pub.slice(1, 33)), y: bytesToB64u(pub.slice(33, 65)), ext: true
+    };
+    return crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
+      .then(function (key) {
+        var head = b64uStr(JSON.stringify({ typ: 'JWT', alg: 'ES256' }));
+        var body = b64uStr(JSON.stringify({ aud: origin, exp: Math.floor(Date.now() / 1000) + 6 * 3600, sub: sub }));
+        var input = head + '.' + body;
+        return crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(input))
+          .then(function (sig) { return input + '.' + bytesToB64u(new Uint8Array(sig)); });
+      });
+  }
+
+  function pushOut(id) {
+    return fetch(ENDPOINT + '?action=pushinfo&k=' + encodeURIComponent(key) + '&p=' + encodeURIComponent(pc) + '&t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        var d = null;
+        try { d = JSON.parse(t); } catch (e) {}
+        if (!d || !d.ok) return { sent: 0, subs: 0 };
+        var subs = d.subs || [];
+        if (!subs.length) return { sent: 0, subs: 0 };
+        var origins = {};
+        subs.forEach(function (s) { (origins[s.origin] = origins[s.origin] || []).push(s); });
+        var sent = 0;
+        var chain = Promise.resolve();
+        Object.keys(origins).forEach(function (origin) {
+          chain = chain.then(function () {
+            return vapidJwt(d.priv, d.pub, origin, d.sub).then(function (jwt) {
+              return fetch(ENDPOINT + '?action=pushsend&k=' + encodeURIComponent(key) + '&p=' + encodeURIComponent(pc) +
+                '&id=' + encodeURIComponent(id) + '&origin=' + encodeURIComponent(origin) +
+                '&jwt=' + encodeURIComponent(jwt) + '&t=' + Date.now(), { cache: 'no-store' })
+                .then(function (r) { return r.text(); })
+                .then(function (t2) { var j = JSON.parse(t2); if (j && j.ok) sent += (j.sent || 0); });
+            });
+          });
+        });
+        return chain.then(function () { return { sent: sent, subs: subs.length }; });
+      })
+      .catch(function () { return { sent: 0, subs: 0, err: 1 }; });
+  }
+
   function sendMsg() {
     var el = $('msgtext');
     var txt = String(el.value || '').replace(/\s+/g, ' ').trim();
@@ -303,8 +363,14 @@
         $('msgsend').disabled = false;
         if (d && d.ok) {
           el.value = '';
-          $('msgstat').textContent = 'اتبعتت ✓ ' + (d.when || '');
+          $('msgstat').textContent = 'اتبعتت ✓ ' + (d.when || '') + ' · بيبعت الإشعارات...';
           loadMsgs();
+          pushOut(d.id).then(function (r) {
+            var tail = r.subs
+              ? (' · الإشعارات: ' + ar(r.sent) + ' من ' + ar(r.subs) + ' جهاز')
+              : ' · مفيش أجهزة مفعّلة للإشعارات لسه';
+            $('msgstat').textContent = 'اتبعتت ✓ ' + (d.when || '') + tail;
+          });
         } else {
           $('msgstat').textContent = 'مش اتبعتت — جرّب تاني.';
         }
