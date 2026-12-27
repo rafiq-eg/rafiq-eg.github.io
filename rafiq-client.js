@@ -5,6 +5,10 @@
  *                        قبل تحميل الملف.
  */
 (function () {
+  /* التطبيق بيحمّل نفس الصفحة في WebView — لو التطبيق الأصلي شغال، العميل ده ما يشتغلش خالص
+     (عشان مايتعدّدش القياس مرتين، ومايتسجّلش إشعارات مقروءة من غير ما تتعرض) */
+  if (window.__RAFIQ_NATIVE) return;
+
   var EP = 'https://script.google.com/macros/s/AKfycbywkw4ErvOcH2xutxxII1qzQ_ZEddTVx2EctLIENAtRGl7r9Xvvc3jcfJpVuDXBuM24WA/exec';
   var KEY = '6di3Dgqsob9lKsXlr53VM371Ch57j7jE6rJVD2H6';
   var VAPID = 'BK4vrd_AtRsr5spkwkiesCnY3tx3AohofJDKLOGo1k3Cz3xBQGDywbGklIjGQAC_agvvgfMpH6kNJQhqIOlZwHI';
