@@ -594,6 +594,7 @@
     $('c-time').innerHTML = dur(t.secs || 0);
     $('c-subs').innerHTML = ar(d.subs || 0) + '<small>جهاز</small>';
     subsNow = Number(d.subs || 0);
+    if ($('st-events')) $('st-events').textContent = ar(src.events || 0);
 
     /* النشطين */
     $('active').innerHTML = act.length ? act.map(function (u) {
