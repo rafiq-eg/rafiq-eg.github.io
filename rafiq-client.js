@@ -95,13 +95,16 @@
   }
 
   function checkMessages() {
+    if (navigator.onLine === false) return Promise.resolve();   /* أوفلاين: الفحص هيرجع مع حدث online */
     var since = Number(ls(MSG_KEY) || 0) || 0;
     return getJson('action=inbox&k=' + KEY + '&since=' + since).then(function (d) {
       if (!d || !d.ok) return;
       var list = d.msgs || [];
       var latest = d.latest || since;
       if (!list.length) { ls(MSG_KEY, String(latest)); return; }
-      list.forEach(function (m) { showNotification('رفيق', m.text, 'rafiq-msg-' + m.id); });
+      /* أحدث رسالة بس هي اللي تظهر كإشعار (الباقي بيتعلّم مقروء) */
+      var last = list[list.length - 1];
+      showNotification('رفيق', last.text, 'rafiq-msg-' + last.id);
       ls(MSG_KEY, String(latest));
       list.forEach(function (m) {
         post(JSON.stringify({ key: KEY, t: 'seen', id: m.id, device: DEV, plat: PLAT }));
@@ -134,7 +137,12 @@
   function boot() {
     startTrack();
     checkMessages();
-    setInterval(function () { if (!document.hidden) checkMessages(); }, 60000);
+    /* كل ٥ ثواني والتاب ظاهر بس (نفس إيقاع التطبيق)؛ ولما التاب يرجع أو النت
+       يرجع، فحص فوري. لما التاب يبقى في الخلفية مفيش أي طلب. */
+    setInterval(function () { if (!document.hidden) checkMessages(); }, 5000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) checkMessages(); });
+    window.addEventListener('online', function () { checkMessages(); });
+    window.addEventListener('focus', function () { if (!document.hidden) checkMessages(); });
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').then(function (reg) { swReg = reg; }).catch(function () {});
     }
