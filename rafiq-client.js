@@ -139,12 +139,24 @@
     });
   }
 
+  /* معرّف الجهاز لازم يبقى متاح للـService Worker بتاع FCM (ماعندهوش
+     localStorage) عشان لما المستخدم يدوس على الإشعار يبعت «seen» بالجهاز الصح. */
+  function shareDeviceWithSw() {
+    try {
+      if (!('caches' in window)) return;
+      caches.open('rafiq-fcm-meta').then(function (c) {
+        return c.put('/__rafiq_device', new Response(String(DEV), { headers: { 'Content-Type': 'text/plain' } }));
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   function fcmInit() {
     if (fcmReady) return fcmReady;
     if (!('serviceWorker' in navigator) || !('Notification' in window) || !window.isSecureContext) {
       fcmReady = Promise.resolve(false);
       return fcmReady;
     }
+    shareDeviceWithSw();
     fcmReady = navigator.serviceWorker.register('/firebase-messaging-sw.js', { scope: FCM_SCOPE })
       .then(function (reg) {
         return loadSdk(FCM_SDK + 'firebase-app-compat.js')
