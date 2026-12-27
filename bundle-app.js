@@ -4755,6 +4755,9 @@
         ensureTimes(rec, function (ok) {
           if (mySeq !== playSeq) return;
           if (!ok) { try { A.toast('تعذّر تحميل توقيتات القارئ — التلاوة كاملة من غير تحديد آية'); } catch (e) {} }
+          /* الجدول بيوصل أسرع من ٤٠٠ مللي أحيانًا، وحارس الضغطة المزدوجة كان
+             بيمنع إعادة التشغيل — بنصفّره قبل المحاولة التانية */
+          lastStart.k = '';
           playAyah(s, a, rec, mode, off);
         });
         return;
@@ -9087,7 +9090,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.12.93';
+  var VERSION = '1.12.94';
 
   /* خيار «عاصمة بلدي»: الافتراضي لما المستخدم ما يختارش مدينة بنفسه */
   function autoCityLabel() {
