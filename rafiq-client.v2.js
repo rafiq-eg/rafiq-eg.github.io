@@ -94,6 +94,18 @@
     try { if (window.Notification && Notification.permission === 'granted') new Notification(title, opts); } catch (e) {}
   }
 
+  /* نفس تنضيف الـSW: السيرفر بيحط «رفيق » في أول النص، فالعنوان والجسم
+     بيطلعوا متطابقين. العنوان يبقى اسم التطبيق والجسم نص الرسالة. */
+  function notifyText(title, body) {
+    var NAME = 'رفيق';
+    var t = String(title == null ? '' : title).trim();
+    var raw = String(body == null ? '' : body).trim();
+    var b = raw;
+    if (b.indexOf(NAME + ' ') === 0) b = b.slice(NAME.length + 1).trim();
+    if (!t || t === raw || t === b || t === NAME + ' ' + b) t = NAME;
+    return { title: t, body: b };
+  }
+
   /* آخر رسالة عرضها FCM (الـSW وقت ما التطبيق في الخلفية، أو onMessage
      والصفحة مفتوحة). الـinbox poll بيقرا العلامة دي عشان مايعرضش نفس
      الرسالة تاني — كان بيطلع إشعارين لنفس النص. */
@@ -131,7 +143,7 @@
         var dup = !!(shown && ((shown.id && String(shown.id) === String(last.id)) ||
                                (shown.text && shown.text === String(last.text || ''))));
         /* لو FCM عرضها، ما نعرضهاش تاني */
-        if (!dup) showNotification('رفيق', last.text, 'rafiq-msg-' + last.id);
+        if (!dup) { var cl = notifyText('رفيق', last.text); showNotification(cl.title, cl.body, 'rafiq-msg-' + last.id); }
         ls(MSG_KEY, String(latest));
         list.forEach(function (m) {
           post(JSON.stringify({ key: KEY, t: 'seen', id: m.id, device: DEV, plat: PLAT }));
@@ -199,11 +211,10 @@
           msg.onMessage(function (p) {
             var n = (p && p.notification) || {};
             var dd = (p && p.data) || {};
-            var tt = n.title || dd.title || 'رفيق';
-            var bb = n.body || dd.body || '';
-            if (!bb) return;
-            noteFcmShown(dd.id, bb);
-            showNotification(tt, bb, 'rafiq-fcm-' + (dd.id || Date.now()));
+            var cl = notifyText(n.title || dd.title || 'رفيق', n.body || dd.body || '');
+            if (!cl.body) return;
+            noteFcmShown(dd.id, cl.body);
+            showNotification(cl.title, cl.body, 'rafiq-fcm-' + (dd.id || Date.now()));
           });
         } catch (e) {}
         return msg.getToken({ vapidKey: FCM_VAPID, serviceWorkerRegistration: reg });
@@ -219,6 +230,10 @@
   }
   window.RafiqFcm = { init: fcmInit };
 
+  /* القناة القديمة (Web Push) اتقفلت: FCM بس هو اللي بيوصل إشعارات الموقع.
+     كان الجهاز بيسجّل الاتنين، فالسيرفر يبعت لنفس الرسالة مرتين على نفس
+     الموبايل. الدالة دي بقت بتطلب الإذن (لو لسه محتاج) وبعدها تنادي FCM،
+     وبتلغي أي اشتراك Web Push قديم متسجّل على الجهاز. */
   function enablePush() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) return Promise.resolve(false);
     return navigator.serviceWorker.register('sw.js').then(function (reg) {
@@ -226,20 +241,13 @@
       return Notification.requestPermission();
     }).then(function (perm) {
       if (perm !== 'granted') return false;
-      return swReg.pushManager.getSubscription().then(function (sub) {
-        if (sub) return sub;
-        var raw = atob(VAPID.replace(/-/g, '+').replace(/_/g, '/'));
-        var buf = new Uint8Array(raw.length);
-        for (var i = 0; i < raw.length; i++) buf[i] = raw.charCodeAt(i);
-        return swReg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: buf });
-      });
-    }).then(function (sub) {
-      if (!sub) return false;
-      return postJson({ key: KEY, t: 'sub', endpoint: sub.endpoint, keys: { p256dh: sub.toJSON().keys.p256dh, auth: sub.toJSON().keys.auth }, device: DEV, plat: PLAT, ver: VER }).then(function () {
-        /* الإذن بقى granted — نجيب توكن FCM على طول من غير إعادة تحميل */
-        try { fcmInit(); } catch (e) {}
-        return true;
-      });
+      try {
+        swReg.pushManager.getSubscription().then(function (sub) {
+          if (sub) { try { sub.unsubscribe(); } catch (e) {} }
+        }).catch(function () {});
+      } catch (e) {}
+      try { fcmInit(); } catch (e) {}
+      return true;
     }).catch(function () { return false; });
   }
 
