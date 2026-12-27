@@ -2051,3 +2051,30 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .fbs-err{display:none;margin-top:10px;font-size:12.5px;font-weight:800;color:#b4453c}
 .fbs-cta{width:100%;margin-top:16px;border:0;border-radius:14px;padding:15px;background:var(--teal,#2E7D5B);color:#fff;font-family:inherit;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
 .fbs-note{text-align:center;font-size:11px;color:var(--muted,#8C9A93);margin-top:10px}
+
+/* MAPS-V2: خريطة فلسطين في الرئيسية وشاشة البداية + أيقونة القلب-علم */
+.hdr .ps-map{display:flex;flex-direction:column;align-items:center;gap:2px;flex:0 0 auto;
+  margin-top:-6px;margin-inline-end:18px}
+.hdr .ps-map .psm{width:26px;height:auto;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.18))}
+.hdr .ps-cap{font-size:7.6px;font-weight:800;color:#000;white-space:normal;max-width:64px;
+  line-height:1.35;direction:rtl;text-align:center;letter-spacing:0}
+.hdr .gz-emo{display:inline-block;vertical-align:-.16em;margin-inline-start:.3em}
+.hdr .gz-heart{width:1.05em;height:1.05em}
+.hdr .gz-flag{width:1.34em;height:.9em;border-radius:2px;box-shadow:0 0 0 1px rgba(23,36,31,.18)}
+[data-theme="dark"] .hdr .ps-cap{color:#000}
+#splash .rf-map{width:44px;height:auto;display:block;margin:0 auto 10px;
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.45))}
+#splash .rf-dua{display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:14px;
+  text-align:center;direction:rtl;opacity:0;transform:translateY(10px);
+  transition:opacity .55s ease,transform .55s ease}
+#splash.reveal .rf-dua{opacity:1;transform:none}
+#splash .rf-dua1{font-size:15px;font-weight:800;color:#F2E8CF;letter-spacing:.2px;line-height:1.5}
+#splash .rf-dua2{font-size:13.5px;font-weight:700;color:#DCC084;letter-spacing:.2px;line-height:1.5}
+#splash .rf-emo{display:inline-block;vertical-align:-.16em;margin-inline-start:.34em}
+#splash .rf-hf{width:1.65em;height:1.65em;vertical-align:-.44em;margin-inline-start:.34em}
+@media(max-width:360px){.hdr .ps-map .psm{width:26px}.hdr .ps-cap{font-size:7.6px}}
+@media(max-height:700px){
+  #splash .rf-dua{margin-bottom:10px;gap:4px}
+  #splash .rf-dua1{font-size:13.5px}
+  #splash .rf-dua2{font-size:12.5px}
+}
