@@ -16326,7 +16326,7 @@
       '<span style="display:flex;align-items:center;gap:8px">' +
       '<input type="text" inputmode="decimal" value="' + (tt.budget ? A.arNum((tt.budget / 100).toFixed(tt.budget % 100 ? 2 : 0)) : '') + '" placeholder="' + A.arNum(3000) + '" ' +
       'style="width:110px;border:1px solid var(--line);border-radius:12px;padding:8px;font-family:inherit;font-size:14px;background:var(--field);color:var(--ink);text-align:center" ' +
-      'data-act="expBudget" data-arg="[]" onchange="App.setBudget(this.value)"><span class="muted" style="font-size:12px">' + T('ج.م') + '</span></span></div></div>';
+      'onchange="App.setBudget(this.value)"><span class="muted" style="font-size:12px">' + T('ج.م') + '</span></span></div></div>';
 
     /* ميزانية كل تصنيف */
     var bars = '';
@@ -18277,7 +18277,7 @@
     var selList = (byDay[sel] || []).slice(0, 20);
     h += '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 20px 4px">' +
       '<span style="font-size:15px;font-weight:800">' + esc(A.dateLabel(new Date(sel + 'T12:00:00'))) + '</span>' +
-      '<button class="btn-line" style="padding:6px 10px;font-size:12px" data-act="quickAddDay" data-arg="' + A.esc(JSON.stringify([sel])) + '">+ ' + T('مهمة') + '</button></div>';
+      '<button class="btn-line" style="padding:6px 10px;font-size:12px" data-act="quickAdd" data-arg="' + A.esc(JSON.stringify([sel])) + '">+ ' + T('مهمة') + '</button></div>';
     h += '<div class="card" style="padding:6px 16px">' + (selList.length ? selList.map(rowFor).join('') : '<div class="empty">' + T('مفيش مهام في اليوم ده.') + '</div>') + '</div>';
     return h;
   }
@@ -18973,7 +18973,7 @@
       body += '<div style="margin-bottom:10px">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;padding:0 20px 4px">' +
         '<span style="font-size:13.5px;font-weight:800;' + (isToday ? 'color:var(--teal)' : '') + '">' + label(d) + (isToday ? ' · ' + T('النهارده') : '') + '</span>' +
-        '<button class="btn-line" style="padding:4px 9px;font-size:11px" data-act="quickAddDay" data-arg="' + A.esc(JSON.stringify([key])) + '">+ ' + T('مهمة') + '</button></div>' +
+        '<button class="btn-line" style="padding:4px 9px;font-size:11px" data-act="quickAdd" data-arg="' + A.esc(JSON.stringify([key])) + '">+ ' + T('مهمة') + '</button></div>' +
         '<div class="card" style="padding:4px 14px">' +
         (list.length ? list.map(function (t) { return A.taskRow(t, false); }).join('') : '<div class="empty" style="padding:10px 0">' + T('مفيش مهام.') + '</div>') +
         '</div></div>';
