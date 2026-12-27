@@ -88,46 +88,9 @@
   /* ---------- ٢) الرسائل + إشعارات النظام ---------- */
   var swReg = null;
 
-  function showNotification(title, body, tag) {
-    var opts = { body: body, tag: tag || 'rafiq', dir: 'rtl', lang: 'ar', icon: 'icon-192.png', badge: 'icon-192.png', data: { url: location.href } };
-    if (swReg && swReg.showNotification) { swReg.showNotification(title, opts); return; }
-    try { if (window.Notification && Notification.permission === 'granted') new Notification(title, opts); } catch (e) {}
-  }
-
-  /* نفس تنضيف الـSW: السيرفر بيحط «رفيق » في أول النص، فالعنوان والجسم
-     بيطلعوا متطابقين. العنوان يبقى اسم التطبيق والجسم نص الرسالة. */
-  function notifyText(title, body) {
-    var NAME = 'رفيق';
-    var t = String(title == null ? '' : title).trim();
-    var raw = String(body == null ? '' : body).trim();
-    var b = raw;
-    if (b.indexOf(NAME + ' ') === 0) b = b.slice(NAME.length + 1).trim();
-    if (!t || t === raw || t === b || t === NAME + ' ' + b) t = NAME;
-    return { title: t, body: b };
-  }
-
-  /* آخر رسالة عرضها FCM (الـSW وقت ما التطبيق في الخلفية، أو onMessage
-     والصفحة مفتوحة). الـinbox poll بيقرا العلامة دي عشان مايعرضش نفس
-     الرسالة تاني — كان بيطلع إشعارين لنفس النص. */
-  var FCM_SHOWN_KEY = '/__rafiq_fcm_shown';
-
-  function fcmShown() {
-    try {
-      return caches.open('rafiq-fcm-meta')
-        .then(function (c) { return c.match(FCM_SHOWN_KEY); })
-        .then(function (r) { return r ? r.json() : null; })
-        .catch(function () { return null; });
-    } catch (e) { return Promise.resolve(null); }
-  }
-
-  function noteFcmShown(id, text) {
-    try {
-      var v = JSON.stringify({ id: String(id == null ? '' : id), text: String(text == null ? '' : text) });
-      caches.open('rafiq-fcm-meta').then(function (c) {
-        return c.put(FCM_SHOWN_KEY, new Response(v, { headers: { 'Content-Type': 'application/json' } }));
-      }).catch(function () {});
-    } catch (e) {}
-  }
+  /* مفيش أي إشعار بيترسم من هنا. الإشعارات بتيجي من FCM لوحده
+     (firebase-messaging-sw.js وقت ما الصفحة مش ظاهرة). الـinbox poll
+     بيحدّث المؤشّر ويسجّل seen بس، من غير ما يعرض حاجة. */
 
   function checkMessages() {
     if (navigator.onLine === false) return Promise.resolve();   /* أوفلاين: الفحص هيرجع مع حدث online */
@@ -137,17 +100,11 @@
       var list = d.msgs || [];
       var latest = d.latest || since;
       if (!list.length) { ls(MSG_KEY, String(latest)); return; }
-      /* أحدث رسالة بس هي اللي تظهر كإشعار (الباقي بيتعلّم مقروء) */
-      var last = list[list.length - 1];
-      return fcmShown().then(function (shown) {
-        var dup = !!(shown && ((shown.id && String(shown.id) === String(last.id)) ||
-                               (shown.text && shown.text === String(last.text || ''))));
-        /* لو FCM عرضها، ما نعرضهاش تاني */
-        if (!dup) { var cl = notifyText('رفيق', last.text); showNotification(cl.title, cl.body, 'rafiq-msg-' + last.id); }
-        ls(MSG_KEY, String(latest));
-        list.forEach(function (m) {
-          post(JSON.stringify({ key: KEY, t: 'seen', id: m.id, device: DEV, plat: PLAT }));
-        });
+      /* الـpoll مابيعرضش إشعارات — FCM بس هو مصدر الإشعار. هنا بنقدّم
+         المؤشّر ونسجّل seen، وخلاص. */
+      ls(MSG_KEY, String(latest));
+      list.forEach(function (m) {
+        post(JSON.stringify({ key: KEY, t: 'seen', id: m.id, device: DEV, plat: PLAT }));
       });
     });
   }
@@ -206,17 +163,6 @@
       .then(function (reg) {
         var app = (window.firebase.apps && window.firebase.apps.length) ? window.firebase.app() : window.firebase.initializeApp(FCM_CFG);
         var msg = window.firebase.messaging(app);
-        /* الصفحة مفتوحة: FCM مابيبعتش للـSW وقتها، فبنعرض الإشعار هنا مرة واحدة */
-        try {
-          msg.onMessage(function (p) {
-            var n = (p && p.notification) || {};
-            var dd = (p && p.data) || {};
-            var cl = notifyText(n.title || dd.title || 'رفيق', n.body || dd.body || '');
-            if (!cl.body) return;
-            noteFcmShown(dd.id, cl.body);
-            showNotification(cl.title, cl.body, 'rafiq-fcm-' + (dd.id || Date.now()));
-          });
-        } catch (e) {}
         return msg.getToken({ vapidKey: FCM_VAPID, serviceWorkerRegistration: reg });
       })
       .then(function (token) {
