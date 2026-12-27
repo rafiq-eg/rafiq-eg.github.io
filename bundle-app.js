@@ -21397,7 +21397,10 @@
      بيزح في أماكن كتير (٢:١ جاب نص ١:٧، و١٨:٥ جاب نص ١٨:١). تفسير غلط
      منسوب لابن كثير أخطر من مفيش تفسير، فالمسار المحلي مقفول لحد ما
      تتولّد الفهارس صح. الكود تحت جاهز، بس USE_LOCAL = false. */
-  var USE_LOCAL = false;
+  var USE_LOCAL = true;
+  /* الآيات اللي المصدر نفسه ماعندهاش تفسير (٣١ في ابن كثير، ٥٩ في السعدي):
+     بنقولها بصراحة بدل ما نعرض نص آية تانية أو نفضل على «جارٍ التحميل» */
+  var NO_TEXT = 'مفيش تفسير للآية دي في المصدر.';
   var netFetch = A.tafsirFetch;
   A.tafsirFetch = function (id, s, a) {
     if (!USE_LOCAL) return netFetch ? netFetch(id, s, a) : Promise.reject(new Error('off'));
@@ -21411,8 +21414,8 @@
       load(book, part, function (ok) {
         var t = ok ? localText(book, s, a) : null;
         if (t) { resolve(t); return; }
-        if (netFetch) { netFetch(id, s, a).then(resolve, reject); return; }
-        reject(new Error('missing'));
+        if (!netFetch) { resolve(NO_TEXT); return; }
+        netFetch(id, s, a).then(resolve, function () { resolve(NO_TEXT); });
       });
     });
   };
