@@ -9276,7 +9276,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.49';
+  var VERSION = '1.13.50';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -23715,7 +23715,8 @@
         (p ? '<span class="pill p-low">' + esc(p.name) + '</span>' : '<span class="pill p-mid">٣ خطط</span>') + '</div>' +
         '<div class="muted" style="font-size:13px;line-height:1.9">خطة سنة، سنتين، و٣ سنين — ٦٠٤ صفحة، كل شهر ٢٨ يوم. ومعاها جدول ختم القرآن.</div>' +
         '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="go" data-arg="[&quot;hifz&quot;]">افتح الخطط</button>';
-      el.appendChild(card);
+      /* الكارت فوق خالص عشان يبان من غير تمرير */
+      el.insertBefore(card, el.children[1] || null);
     };
   }
 
