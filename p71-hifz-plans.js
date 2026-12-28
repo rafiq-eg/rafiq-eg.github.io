@@ -167,7 +167,7 @@
     for (var w = 6; w >= 0; w--) {
       var dd = A.addDays(new Date(), -w), kk = dayKey(dd), got = h.log[kk] && h.log[kk].done;
       out += '<span class="hz-dot' + (got ? ' on' : '') + (kk === today ? ' today' : '') + '">' +
-        ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'][dd.getDay()].slice(0, 3) + '</span>';
+        (A.arDigits ? A.arDigits(dd.getDate()) : dd.getDate()) + '</span>';
     }
     out += '</div>' +
       '<div class="srow"><span>أيام الإنجاز</span><b>' + an(days) + ' يوم</b></div>' +
