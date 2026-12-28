@@ -2149,3 +2149,7 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .hero.has-img .sc-grad{position:absolute;inset:0;z-index:0}
 .hero.has-img .cd-cap2{position:relative;z-index:2}
 .hero.has-img .hero-bot{position:relative;z-index:2}
+.hero .hc-dial{width:96px}
+.hero .hc-dial svg{width:96px;height:96px}
+.hero .hc-dial-t{position:absolute;left:0;right:0;bottom:-4px}
+.hero .hc-dial{position:relative}

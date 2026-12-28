@@ -21984,11 +21984,16 @@
         return '<div class="hc-bars hc-panel"><div class="hc-seg">' + seg + '</div>' +
           '<span class="hc-bars-t"' + cd + '>' + txt + '</span></div>';
       case 'pie':
-        var r = 44, C = 2 * Math.PI * r;
+        /* قرص مملوء: قطاع بيتكبر مع الوقت، مش حلقة — زي التطبيق */
+        var r2 = 40, ang = pct * 360, rad = ang * Math.PI / 180;
+        var ex = 50 + r2 * Math.sin(rad), ey = 50 - r2 * Math.cos(rad);
+        var big = ang > 180 ? 1 : 0;
+        var wedge = pct <= 0.001 ? '' : (pct >= 0.999
+          ? '<circle cx="50" cy="50" r="' + r2 + '" fill="#F2C96D"/>'
+          : '<path class="hc-pie" data-hc-pie="' + pct.toFixed(4) + '" d="M50 50 L50 ' + (50 - r2) + ' A' + r2 + ' ' + r2 +
+            ' 0 ' + big + ' 1 ' + ex.toFixed(2) + ' ' + ey.toFixed(2) + ' Z" fill="#F2C96D"/>');
         return '<div class="hc-dial hc-panel"><svg viewBox="0 0 100 100" aria-hidden="true">' +
-          '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="9"/>' +
-          '<circle class="hc-arc" data-hc-arc="' + pct.toFixed(4) + '" cx="50" cy="50" r="' + r + '" fill="none" stroke="#F2C96D" stroke-width="9" ' +
-          'stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - pct)).toFixed(1) + '"/></svg>' +
+          '<circle cx="50" cy="50" r="' + r2 + '" fill="rgba(255,255,255,.18)"/>' + wedge + '</svg>' +
           '<span class="hc-dial-t"' + cd + '>' + txt + '</span></div>';
       case 'side':
         return '<div class="hc-side"><i data-hc-pct="' + pct.toFixed(4) + '"></i>' +
@@ -22328,11 +22333,11 @@
           if (e.tagName === 'I') e.style.height = (pct * 100).toFixed(1) + '%';
           else e.style.width = (pct * 100).toFixed(1) + '%';
         }
-        var arcs = heroes[i].querySelectorAll('[data-hc-arc]');
-        for (var k = 0; k < arcs.length; k++) {
-          var c = arcs[k].getAttribute('r');
-          var circ = c ? 2 * Math.PI * parseFloat(c) : 138.2;
-          arcs[k].setAttribute('stroke-dashoffset', (circ * (1 - pct)).toFixed(1));
+        var pies = heroes[i].querySelectorAll('[data-hc-pie]');
+        for (var k = 0; k < pies.length; k++) {
+          var rr = 40, ang = pct * 360, rad = ang * Math.PI / 180;
+          var ex = 50 + rr * Math.sin(rad), ey = 50 - rr * Math.cos(rad);
+          pies[k].setAttribute('d', 'M50 50 L50 ' + (50 - rr) + ' A' + rr + ' ' + rr + ' 0 ' + (ang > 180 ? 1 : 0) + ' 1 ' + ex.toFixed(2) + ' ' + ey.toFixed(2) + ' Z');
         }
       }
     }
