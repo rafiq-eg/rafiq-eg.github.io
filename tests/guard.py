@@ -30,7 +30,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 NAV_SCREENS = ['home', 'mushaf', 'adhkar', 'tasks', 'goals', 'habits', 'notes',
                'journal', 'expenses', 'library', 'board', 'quran', 'prayer',
-               'duas', 'seerah', 'stats', 'asma', 'tasbih', 'fast', 'more']
+               'duas', 'seerah', 'stats', 'asma', 'tasbih', 'fast', 'more',
+               'homecfg', 'homevid']
 
 # شاشات فاضية بالتصميم: مفيش فحص بيفشل عليها، لكن بتتطبع في التقرير كبند قرار.
 KNOWN_EMPTY = {'english': 'شاشة فاضية مفيش أي حاجة بتفتحها — بند قرار لخالد'}
