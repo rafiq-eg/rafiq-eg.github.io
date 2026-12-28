@@ -4,7 +4,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.27';
+  var VERSION = '1.13.29';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -276,6 +276,12 @@
         '<div class="rowlink" data-act="fbOpen" data-arg="[]"><span>شكوى أو ملاحظة</span>' + A.IC.chev + '</div>' +
         '<div class="hint">اكتب لنا أي مشكلة أو اقتراح — بنقرا كل رسالة.</div>'
       ) +
+      '<div class="grp">استعادة</div>' +
+      App.ui.card(
+        '<div class="rowlink" data-act="hcReset" data-arg="[]"><span>العودة إلى الإعدادات الافتراضية</span>' + A.IC.chev + '</div>' +
+        '<div class="hint">' + A.t('ترجّع إعدادات الشاشة الرئيسية والفيديو (التمدد، الخلفية، المقاطع، شكل المؤقت) زي الأول. بياناتك التانية ما تتأثرش.') + '</div>'
+      ) +
+
       '<div class="grp">عن التطبيق</div>' +
       App.ui.card(
         '<div class="srow"><span>الاسم</span><b>خالد يسري</b></div>' +

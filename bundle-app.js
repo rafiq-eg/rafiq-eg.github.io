@@ -9276,7 +9276,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.27';
+  var VERSION = '1.13.29';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -9548,6 +9548,12 @@
         '<div class="rowlink" data-act="fbOpen" data-arg="[]"><span>شكوى أو ملاحظة</span>' + A.IC.chev + '</div>' +
         '<div class="hint">اكتب لنا أي مشكلة أو اقتراح — بنقرا كل رسالة.</div>'
       ) +
+      '<div class="grp">استعادة</div>' +
+      App.ui.card(
+        '<div class="rowlink" data-act="hcReset" data-arg="[]"><span>العودة إلى الإعدادات الافتراضية</span>' + A.IC.chev + '</div>' +
+        '<div class="hint">' + A.t('ترجّع إعدادات الشاشة الرئيسية والفيديو (التمدد، الخلفية، المقاطع، شكل المؤقت) زي الأول. بياناتك التانية ما تتأثرش.') + '</div>'
+      ) +
+
       '<div class="grp">عن التطبيق</div>' +
       App.ui.card(
         '<div class="srow"><span>الاسم</span><b>خالد يسري</b></div>' +
@@ -22180,10 +22186,7 @@
 
     h += '<div class="card"><div class="card-h"><h3>ضيف مقطع</h3></div>' +
       '<div class="hc-note" style="margin-top:0">المقطع المرفوع بيتحفظ في الجهاز (IndexedDB) ويفضل بعد إعادة التحميل.</div>' +
-      '<label class="hc-up"><input type="file" accept="video/*" onchange="App.hcClipUp(this)"><span>اختر مقطع فيديو</span></label>' +
-      '<div class="hc-sub">أو رابط مباشر</div>' +
-      '<div class="hc-row"><input class="hc-inp" id="hc-vid-url" type="url" placeholder="https://…/clip.mp4" dir="ltr">' +
-      '<button class="hc-go" data-act="hcClipUrl" data-arg="[]">ضيف</button></div></div>';
+      '<label class="hc-up"><input type="file" accept="video/*" onchange="App.hcClipUp(this)"><span>اختر مقطع فيديو من جهازك</span></label></div>';
 
     /* فيديو الجمعة: بند مستقل (خالد طلبه لوحده)، مش جوه نوافذ الوقت */
     var fw = c.wins.filter(function (w) { return w.id === 'jumua'; })[0] || DEF.wins[0];
@@ -22195,6 +22198,9 @@
 
     h += '<div class="card"><div class="srow" style="border:0"><span>الخلفية والصورة الثابتة</span>' +
       '<button class="hc-go" data-act="go" data-arg="[&quot;homecfg&quot;]">من إعدادات الشاشة</button></div></div>';
+    h += '<div class="card"><div class="card-h"><h3>العودة إلى الإعدادات الافتراضية</h3></div>' +
+      '<div class="hc-note" style="margin-top:0">بيمسح كل إعدادات الشاشة الرئيسية والفيديو (المفتاح rafiq.home.v1) ويرجّعها زي الأول.</div>' +
+      '<button class="hc-go" style="width:100%;margin-top:10px" data-act="hcReset" data-arg="[]">استعادة الإعدادات الافتراضية</button></div>';
     el.innerHTML = h;
   };
 
@@ -22218,15 +22224,16 @@
     if (pill) pill.textContent = A.arNum(n) + ' بكسل';
   };
   App.hcBg = function (id) { patch({ bg: id }); rerender(); };
-  App.hcReset = function () {
+  App.hcReset = function (skipAsk) {
     /* استعادة الافتراضي: بيمسح المفتاح نفسه ويرجع لافتراضيات التطبيق */
+    if (skipAsk !== 0 && !confirm('ترجع إعدادات الشاشة الرئيسية والفيديو للافتراضي؟')) return;
     try { localStorage.removeItem(KEY); } catch (e) {}
     ['hswall'].forEach(function (k) { delete blobURL[k]; });
     rerender();
     try { A.toast('رجعت الإعدادات الافتراضية'); } catch (e) {}
   };
   App.hcWall = function (w) { patch({ wall: w, bg: 'still' }); rerender(); };
-  App.hcWallClear = function () { patch({ wall: 'wall/w1.jpg' }); rerender(); };
+  App.hcWallClear = function () { patch({ wall: 'wall/m1.jpg' }); rerender(); };
   App.hcStyle = function (id) { patch({ style: id }); rerender(); };
   App.hcTgl = function (k) {
     var c = cfg();
@@ -22311,16 +22318,6 @@
       rerender();
       try { A.toast(ok ? 'المقطع اتحفظ' : 'مش قادر أحفظ المقطع'); } catch (e) {}
     });
-  };
-  App.hcClipUrl = function () {
-    var inp = document.getElementById('hc-vid-url');
-    var u = inp && inp.value ? inp.value.trim() : '';
-    if (!/^https?:\/\//i.test(u)) { try { A.toast('اكتب رابط يبدأ بـhttp'); } catch (e) {} return; }
-    var c = cfg();
-    c.clips[clipTarget] = { name: u };
-    write(c);
-    rerender();
-    try { A.toast('الرابط اتحفظ'); } catch (e) {}
   };
   App.hcWinOff = function (id) {
     var c = cfg();
