@@ -51,13 +51,12 @@
       var lv = c.future ? 0 : (c.n === 0 ? 0 : Math.min(4, Math.ceil(c.n / max * 4)));
       return '<i class="ts-h' + (lv ? ' l' + lv : '') + (c.future ? ' f' : '') + '" title="' + c.k + ' · ' + an(c.n) + '"></i>';
     }).join('');
-    /* أسماء الشهور على أول كل شهر ظاهر */
+    /* أسماء الشهور: كل ٤ أعمدة عشان الكلمة تبان كاملة */
     var labels = '';
     var months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-    var seen = {};
-    for (var w = 0; w < 24; w++) {
-      var first = shiftDay(start, w * 7), m = first.getMonth();
-      if (!seen[m] && (w === 0 || first.getDate() <= 7)) { seen[m] = 1; labels += '<b style="grid-column:' + (w + 1) + '">' + months[m] + '</b>'; }
+    for (var w = 0; w < 24; w += 4) {
+      var first = shiftDay(start, w * 7);
+      labels += '<b style="grid-column:' + (w + 1) + '">' + months[first.getMonth()] + '</b>';
     }
     var doneTotal = 0;
     for (var q = 0; q < cols.length; q++) doneTotal += cols[q].n;
