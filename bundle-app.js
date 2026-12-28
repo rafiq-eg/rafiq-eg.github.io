@@ -9276,7 +9276,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.29';
+  var VERSION = '1.13.30';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -21823,7 +21823,7 @@
   var DEF = {
     scale: 'med', px: 186, bg: 'video',
     auto: true, sound: false, loop: true, cd: true,
-    style: 'ring', wall: 'wall/w1.jpg', clips: {},
+    style: 'ring', wall: 'wall/m1.jpg', clips: {},
     wins: [{ id: 'jumua', fd: 4, fa: 'maghrib', td: 5, ta: 'maghrib', clip: true, clipName: 'jumua.mp4', url: 'jumua.mp4', off: false }],
     seeded: 1
   };
@@ -21990,9 +21990,9 @@
     if (c.wall === 'hswall' || c.wall === 'blob') {
       var u = blobURL['hswall'] || '';
       if (!u) blobFor('hswall', function () {});
-      return u || 'wall/w1.jpg';
+      return u || 'wall/m1.jpg';
     }
-    return c.wall || 'wall/w1.jpg';
+    return c.wall || 'wall/m1.jpg';
   }
 
   /* ---------- العدّاد: ٨ أشكال ---------- */
