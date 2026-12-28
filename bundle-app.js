@@ -9276,7 +9276,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.40';
+  var VERSION = '1.13.41';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -23242,17 +23242,19 @@
   App.action('hsSave', function () {
     var h = (S().habits || [])[editIdx];
     if (!h) { closeOverlay(); return; }
-    h.desc = draft.desc; h.cat = draft.cat; h.icon = draft.icon; h.color = draft.color;
-    h.rep = draft.rep;
-    h.week = draft.rep === 'days' ? draft.week.slice() : [];
-    h.times = draft.times.slice();
-    h.time = draft.times[0] || '';
-    h.goalDays = draft.goalDays || 0;
-    h.goalId = draft.goalId || '';
-    h.voice = !!draft.voice;
-    h.rest = draft.rest.slice();
-    h.paused = !!draft.paused;
-    h.note = draft.note || '';
+    /* الحفظ من غير أي تغيير مايضيفش ولا يغيّر قيمة */
+    if (h.desc || draft.desc) h.desc = draft.desc;
+    h.cat = draft.cat; h.icon = draft.icon;
+    if (h.color || draft.color) h.color = draft.color;
+    if (h.rep || draft.rep !== 'daily') h.rep = draft.rep;
+    if (h.week || draft.rep === 'days') h.week = draft.rep === 'days' ? draft.week.slice() : [];
+    if (h.times || h.time || draft.times.length) { h.times = draft.times.slice(); h.time = draft.times[0] || ''; }
+    if (h.goalDays || draft.goalDays) h.goalDays = draft.goalDays || 0;
+    if (h.goalId || draft.goalId) h.goalId = draft.goalId || '';
+    if (h.voice || draft.voice) h.voice = !!draft.voice;
+    if (h.rest || draft.rest.length) h.rest = draft.rest.slice();
+    if (h.paused || draft.paused) h.paused = !!draft.paused;
+    if (h.note || draft.note) h.note = draft.note || '';
     A.save(); App.render(); closeOverlay();
     try { A.toast('اتحفظت إعدادات العادة'); } catch (e) {}
   });
