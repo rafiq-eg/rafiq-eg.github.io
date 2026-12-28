@@ -9276,7 +9276,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.33';
+  var VERSION = '1.13.34';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -22464,22 +22464,6 @@
       try { A.closeSheet(); } catch (e) {}
       rerender();
     }, function () { try { A.toast('مش قادر أحفظ المقطع'); } catch (e) {} });
-  };
-
-  /* ---------- مدخلين في شاشة الإعدادات ---------- */
-  var moreBase = App.screens.more;
-  if (moreBase) App.screens.more = function () {
-    moreBase();
-    var el = document.getElementById('s-more');
-    if (!el) return;
-    var card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = '<div class="card-h"><h3>الشاشة الرئيسية</h3></div>' +
-      '<div class="srow"><span>إعدادات الشاشة الرئيسية<i class="hc-clipn">التمدد والخلفية وشكل المؤقت</i></span>' +
-        '<button class="hc-go" data-act="go" data-arg="[&quot;homecfg&quot;]">افتح</button></div>' +
-      '<div class="srow" style="border:0"><span>إعدادات الفيديو<i class="hc-clipn">مقاطع أوقات الصلاة ونوافذ الوقت</i></span>' +
-        '<button class="hc-go" data-act="go" data-arg="[&quot;homevid&quot;]">افتح</button></div>';
-    el.appendChild(card);
   };
 
   /* ---------- اللي app.js بينادي عليه ---------- */
