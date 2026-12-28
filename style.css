@@ -2094,6 +2094,8 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .hc-prev-cd{font-size:14px;font-weight:700;color:#F2C96D;font-variant-numeric:tabular-nums;direction:ltr}
 .hc-prev-cap{text-align:center;font-size:11.5px;color:var(--muted);margin-top:8px;font-weight:600}
 .hc-sub{font-size:12px;color:var(--muted);font-weight:700;margin:12px 0 6px}
+.hc-logo-prev{display:flex;align-items:center;justify-content:center;min-height:110px;background:var(--field);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;padding:12px;overflow:hidden}
+.hc-logo-prev img{max-width:100%}
 .hc-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .hc-pre{position:relative;height:62px;border-radius:14px;border:1px solid var(--line);cursor:pointer;overflow:hidden;padding:0;background-size:cover;background-position:center;box-shadow:0 0 0 0 transparent}
 .hc-pre.on{border-color:var(--teal);box-shadow:inset 0 0 0 2px var(--teal)}

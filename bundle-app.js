@@ -9276,7 +9276,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.32';
+  var VERSION = '1.13.33';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -21819,7 +21819,7 @@
 
   var SCALES = [['low', 'مضغوط', 132], ['med', 'متوسط', 186], ['high', 'ممتد', 294]];
   var PX_MIN = 120, PX_MAX = 320, PX_STEP = 6;
-  var BGS = [['video', 'فيديو'], ['still', 'صورة ثابتة'], ['scene', 'مشهد متحرك']];
+  var BGS = [['video', 'فيديو'], ['still', 'صورة ثابتة']];
   var STYLES = [
     ['ring', 'حلقة'], ['big', 'أرقام كبيرة'], ['bar', 'شريط أفقي'], ['mini', 'مصغّر'],
     ['cols', 'أعمدة'], ['pie', 'قرص مملوء'], ['side', 'شريط جانبي'], ['pill', 'شريحة']
@@ -21832,7 +21832,7 @@
   var DEF = {
     scale: 'med', px: 186, bg: 'video',
     auto: true, sound: false, loop: true, cd: true,
-    style: 'ring', wall: 'wall/m1.jpg', clips: {},
+    style: 'ring', wall: 'wall/m1.jpg', logo: 'rafiq', logoScale: 100, clips: {},
     wins: [{ id: 'jumua', fd: 4, fa: 'maghrib', td: 5, ta: 'maghrib', clip: true, clipName: 'jumua.mp4', url: 'jumua.mp4', off: false }],
     seeded: 1
   };
@@ -21856,7 +21856,7 @@
     c.px = isNaN(px) ? DEF.px : Math.max(PX_MIN, Math.min(PX_MAX, px));
     if (!c.wall) c.wall = DEF.wall;
     if (!c.style) c.style = DEF.style;
-    if (!c.bg) c.bg = DEF.bg;
+    if (c.bg !== 'video' && c.bg !== 'still') c.bg = DEF.bg;  /* «مشهد متحرك» اتشال: أي قيمة قديمة ترجع للافتراضي */
     return c;
   }
   function write(c) {
@@ -22106,6 +22106,19 @@
       '<button class="round-btn" data-act="go" data-arg="[&quot;more&quot;]" aria-label="رجوع للإعدادات">' + A.IC.chev + '</button></div>';
     h += '<div class="card">' + previewHTML() + '</div>';
 
+    /* ٠) أيقونة رفيق: رفع صورة من الجهاز + الحجم */
+    var lu = logoURL(), lp = logoScale();
+    h += '<div class="card"><div class="card-h"><h3>أيقونة رفيق</h3><span class="pill" id="hc-logo-pct">' + A.arNum(lp) + '٪</span></div>' +
+      '<div class="hc-logo-prev">' + (lu
+        ? '<img src="' + lu + '" alt="أيقونة رفيق" style="width:' + Math.round(lp * 0.6) + 'px;height:auto;display:block;margin:0 auto">'
+        : '<img src="icons/icon-192.png" alt="أيقونة رفيق" style="width:' + Math.round(lp * 0.6) + 'px;height:auto;display:block;margin:0 auto">') + '</div>' +
+      '<label class="hc-up"><input type="file" accept="image/*" onchange="App.hcLogoUp(this)"><span>ارفع صورة من جهازك</span></label>' +
+      (lu ? '<button class="hc-go" style="width:100%;margin-top:8px" data-act="hcLogoClear" data-arg="[]">إرجاع أيقونة رفيق</button>' : '') +
+      '<div class="hc-sub">حجم الأيقونة</div>' +
+      '<input class="hc-range" dir="rtl" type="range" min="50" max="120" step="5" value="' + lp + '" ' +
+      'oninput="App.hcLogoScale(this.value,0)" onchange="App.hcLogoScale(this.value,1)" aria-label="حجم أيقونة رفيق">' +
+      '<div class="hc-note">علم فلسطين تحت الأيقونة ما بيتغيّرش.</div></div>';
+
     /* ١) التمدد */
     h += '<div class="card"><div class="card-h"><h3>التمدد</h3><span class="pill">' + A.arNum(c.px) + ' بكسل</span></div>' +
       chips(SCALES, scaleOf(c.px), 'hcScale') +
@@ -22119,8 +22132,6 @@
       h += '<div class="hc-sub">خلفيات جاهزة</div>' + wallGrid() +
         '<label class="hc-up"><input type="file" accept="image/*" onchange="App.hcWallUp(this)"><span>رفع صورة ثابتة</span></label>';
       if (c.wall === 'hswall') h += '<div class="hc-upimg"><img src="' + wallURL() + '" alt="الصورة المرفوعة"><button class="hc-del" data-act="hcWallClear" data-arg="[]">حذف</button></div>';
-    } else if (c.bg === 'scene') {
-      h += '<div class="hc-note">المشهد المتحرك: الصحراء والقافلة والسماء بتتبع وقت الصلاة.</div>';
     } else {
       h += '<div class="hc-note">كليب لكل وقت صلاة، وبتغيّره من «إعدادات الفيديو» تحت.</div>';
     }
@@ -22233,6 +22244,90 @@
     if (pill) pill.textContent = A.arNum(n) + ' بكسل';
   };
   App.hcBg = function (id) { patch({ bg: id }); rerender(); };
+  /* ---------- أيقونة رفيق: صورة من الجهاز + حجمها (علم فلسطين ما يتلمسش) ---------- */
+  function logoScale() {
+    var v = cfg().logoScale | 0;
+    return (v >= 50 && v <= 120) ? v : 100;
+  }
+  function logoCSS(p) {
+    return 'min(' + Math.round(64 * p / 100) + 'vw,' + Math.round(44 * p / 100) + 'vh,' + Math.round(420 * p / 100) + 'px)';
+  }
+  function logoURL() {
+    if (cfg().logo !== 'hslogo') return '';
+    var u = blobURL['hslogo'] || '';
+    if (!u) blobFor('hslogo', function () { applyLogo(); });
+    return u;
+  }
+  function applyLogo() {
+    var svg = document.getElementById('rfLogo');
+    if (!svg) return;
+    var u = logoURL(), p = logoScale();
+    var img = document.getElementById('rfLogoImg');
+    if (u) {
+      if (!img) {
+        img = document.createElement('img');
+        img.id = 'rfLogoImg'; img.className = 'rf-logo'; img.alt = 'رفيق';
+        img.style.cssText = 'object-fit:contain;display:block;height:auto';
+        svg.parentNode.insertBefore(img, svg);
+      }
+      img.src = u;
+      img.style.width = logoCSS(p);
+      svg.style.display = 'none';
+    } else {
+      if (img) img.parentNode.removeChild(img);
+      svg.style.display = '';
+      svg.style.width = p === 100 ? '' : logoCSS(p);
+    }
+  }
+  App._applyLogo = applyLogo;
+  try { applyLogo(); } catch (e) {}
+  if (document.readyState !== 'complete') {
+    document.addEventListener('DOMContentLoaded', function () { try { applyLogo(); } catch (e) {} });
+  }
+
+  App.hcLogoUp = function (input) {
+    var f = input && input.files && input.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        try {
+          var maxW = 512, sc = Math.min(1, maxW / (im.width || maxW));
+          var cv = document.createElement('canvas');
+          cv.width = Math.round((im.width || maxW) * sc);
+          cv.height = Math.round((im.height || maxW) * sc);
+          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          cv.toBlob(function (b) {
+            if (!b) { try { A.toast('مش قادر أقرا الصورة دي'); } catch (e) {} return; }
+            idbPut('hslogo', b).then(function () {
+              delete blobURL['hslogo'];
+              patch({ logo: 'hslogo' });
+              blobFor('hslogo', function () { applyLogo(); rerender(); });
+              try { A.toast('الأيقونة اتغيرت'); } catch (e) {}
+            }, function () { try { A.toast('مش قادر أحفظ الصورة'); } catch (e) {} });
+          }, 'image/png');
+        } catch (e) { try { A.toast('مش قادر أقرا الصورة دي'); } catch (e2) {} }
+      };
+      im.onerror = function () { try { A.toast('مش قادر أقرا الصورة دي'); } catch (e) {} };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  };
+  App.hcLogoClear = function () {
+    patch({ logo: 'rafiq' });
+    applyLogo(); rerender();
+    try { A.toast('رجعت أيقونة رفيق'); } catch (e) {}
+  };
+  App.hcLogoScale = function (v, done) {
+    var n = parseInt(v, 10); if (!(n >= 50 && n <= 120)) n = 100;
+    patch({ logoScale: n });
+    var lab = document.getElementById('hc-logo-pct');
+    if (lab) lab.textContent = A.arNum(n) + '٪';
+    applyLogo();
+    if (done) rerender();
+  };
+
   App.hcReset = function (skipAsk) {
     /* استعادة الافتراضي: بيمسح المفتاح نفسه ويرجع لافتراضيات التطبيق */
     if (skipAsk !== 0 && !confirm('ترجع إعدادات الشاشة الرئيسية والفيديو للافتراضي؟')) return;
