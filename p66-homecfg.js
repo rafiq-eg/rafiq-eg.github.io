@@ -1,0 +1,580 @@
+/* Khaled Yousry — إعدادات الشاشة الرئيسية وإعدادات الفيديو (الموقع).
+   نفس مفاتيح التطبيق بالحرف: localStorage['rafiq.home.v1'] بصيغة JSON،
+   والملفات المرفوعة Blob في IndexedDB باسم rafiq-home / store f.
+   كل حاجة بتتحكم في نفس كارت الصلاة في الرئيسية (مش طبقة فوقه). */
+(function () {
+  'use strict';
+  var A = App._;
+  var KEY = 'rafiq.home.v1';
+  var IDB_NAME = 'rafiq-home', IDB_STORE = 'f';
+
+  var WALLS = [
+    ['wall/w1.jpg', 'وادي'], ['wall/w2.jpg', 'غابة'], ['wall/w3.jpg', 'بحر'],
+    ['wall/w4.jpg', 'ليل'], ['wall/w5.jpg', 'غروب'], ['wall/w6.jpg', 'شلال']
+  ];
+  var SCALES = [['low', 'مضغوط', 132], ['med', 'متوسط', 186], ['high', 'ممتد', 294]];
+  var PX_MIN = 120, PX_MAX = 320, PX_STEP = 6;
+  var BGS = [['video', 'فيديو'], ['still', 'صورة ثابتة'], ['scene', 'مشهد متحرك']];
+  var STYLES = [
+    ['ring', 'حلقة'], ['big', 'أرقام كبيرة'], ['bar', 'شريط أفقي'], ['mini', 'مصغّر'],
+    ['cols', 'أعمدة'], ['pie', 'قرص مملوء'], ['side', 'شريط جانبي'], ['pill', 'شريحة']
+  ];
+  var SLOTS = [['fajr', 'الفجر'], ['dhuhr', 'الظهر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']];
+  var DEFAULT_CLIP = { fajr: 'card-fajr.mp4', dhuhr: 'card-dhuhr.mp4', maghrib: 'card-maghrib.mp4', isha: 'card-isha.mp4' };
+  var PRAYER_KEYS = [['fajr', 'الفجر'], ['sunrise', 'الشروق'], ['dhuhr', 'الظهر'], ['asr', 'العصر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']];
+  var DAYS = ['الأحد', 'الاتنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+  var DEF = {
+    scale: 'med', px: 186, bg: 'video',
+    auto: true, sound: false, loop: true, cd: true,
+    style: 'ring', wall: 'wall/w1.jpg', clips: {},
+    wins: [{ id: 'jumua', fd: 4, fa: 'maghrib', td: 5, ta: 'maghrib', clip: true, clipName: 'jumua.mp4', url: 'jumua.mp4', off: false }],
+    seeded: 1
+  };
+
+  /* ---------- التخزين ---------- */
+  function read() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      return (o && typeof o === 'object') ? o : null;
+    } catch (e) { return null; }
+  }
+  function cfg() {
+    var o = read() || {};
+    var c = {};
+    for (var k in DEF) c[k] = (o[k] === undefined ? DEF[k] : o[k]);
+    if (!c.clips || typeof c.clips !== 'object') c.clips = {};
+    if (!Array.isArray(c.wins)) c.wins = DEF.wins.slice();
+    var px = parseInt(c.px, 10);
+    c.px = isNaN(px) ? DEF.px : Math.max(PX_MIN, Math.min(PX_MAX, px));
+    if (!c.wall) c.wall = DEF.wall;
+    if (!c.style) c.style = DEF.style;
+    if (!c.bg) c.bg = DEF.bg;
+    return c;
+  }
+  function write(c) {
+    try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {}
+  }
+  function patch(obj) {
+    var c = cfg();
+    for (var k in obj) c[k] = obj[k];
+    write(c);
+    return c;
+  }
+
+  /* ---------- IndexedDB: ملفات مرفوعة ---------- */
+  function idb() {
+    return new Promise(function (res, rej) {
+      if (!window.indexedDB) { rej(new Error('no idb')); return; }
+      var r = indexedDB.open(IDB_NAME, 1);
+      r.onupgradeneeded = function () { if (!r.result.objectStoreNames.contains(IDB_STORE)) r.result.createObjectStore(IDB_STORE); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  function idbPut(key, blob) {
+    return idb().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(blob, key);
+        tx.oncomplete = function () { res(true); };
+        tx.onerror = function () { rej(tx.error); };
+      });
+    });
+  }
+  function idbGet(key) {
+    return idb().then(function (db) {
+      return new Promise(function (res, rej) {
+        var tx = db.transaction(IDB_STORE, 'readonly');
+        var q = tx.objectStore(IDB_STORE).get(key);
+        q.onsuccess = function () { res(q.result || null); };
+        q.onerror = function () { rej(q.error); };
+      });
+    });
+  }
+
+  var blobURL = {}, loading = {};
+  function blobFor(key, done) {
+    if (blobURL[key]) { done(blobURL[key]); return; }
+    if (loading[key]) { loading[key].push(done); return; }
+    loading[key] = [done];
+    idbGet(key).then(function (b) {
+      if (!b) throw new Error('missing');
+      blobURL[key] = URL.createObjectURL(b);
+      var q = loading[key] || []; delete loading[key];
+      for (var i = 0; i < q.length; i++) q[i](blobURL[key]);
+      try { A.render(); } catch (e) {}
+    }, function () {
+      var q = loading[key] || []; delete loading[key];
+      for (var i = 0; i < q.length; i++) q[i]('');
+    });
+  }
+
+  /* ---------- نوافذ الوقت (زي التطبيق) ---------- */
+  function atDate(base, dayOffset, hourDec) {
+    var d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + dayOffset, 0, 0, 0, 0);
+    return new Date(d.getTime() + Math.round((hourDec || 0) * 3600000));
+  }
+  function winRange(w, z) {
+    var sun = new Date(z.getFullYear(), z.getMonth(), z.getDate() - z.getDay());
+    var dS = new Date(sun.getFullYear(), sun.getMonth(), sun.getDate() + (w.fd | 0));
+    var dE = new Date(sun.getFullYear(), sun.getMonth(), sun.getDate() + (w.td | 0));
+    var tS = A.timesFor(dS) || {}, tE = A.timesFor(dE) || {};
+    var s = atDate(sun, w.fd | 0, tS[w.fa]);
+    var e = atDate(sun, w.td | 0, tE[w.ta]);
+    if (e.getTime() <= s.getTime()) e = new Date(e.getTime() + 7 * 86400000);
+    return [s, e];
+  }
+  function winCovers(w, z) {
+    if (!w || w.off) return false;
+    var r;
+    try { r = winRange(w, z); } catch (e) { return false; }
+    var t = z.getTime(), s = r[0].getTime(), e = r[1].getTime();
+    if (t >= s && t < e) return true;
+    /* نافذة الأسبوع اللي فات كمان: نافذة بتبدأ متأخر في الأسبوع بتخلص في اللي بعده */
+    return t >= s - 7 * 86400000 && t < e - 7 * 86400000;
+  }
+  function activeWin(z) {
+    var c = cfg();
+    for (var i = 0; i < c.wins.length; i++) {
+      var w = c.wins[i];
+      if (w && w.clip && !w.off && winCovers(w, z)) return w;
+    }
+    return null;
+  }
+
+  /* ---------- المقاطع ---------- */
+  function clipOfSlot(slot) {
+    var c = cfg();
+    var v = c.clips[slot];
+    if (!v) return DEFAULT_CLIP[slot];
+    if (typeof v === 'string') return v;
+    if (v.blob) {
+      var url = blobURL['hsclip:' + slot] || '';
+      if (!url) blobFor('hsclip:' + slot, function () {});
+      return url;
+    }
+    return v.name || DEFAULT_CLIP[slot];
+  }
+  function clipOfWin(w) {
+    if (!w) return '';
+    if (w.blob) {
+      var key = 'hswin:' + w.id;
+      var url = blobURL[key] || '';
+      if (!url) blobFor(key, function () {});
+      return url;
+    }
+    return w.url || w.clipName || '';
+  }
+  /* النافذة اللي غطّت الوقت الحالي تغلب مقطع الصلاة */
+  function clipNow() {
+    var z = (A.zoneNow ? A.zoneNow() : new Date());
+    var w = activeWin(z);
+    if (w) {
+      var u = clipOfWin(w);
+      if (u) return u;
+    }
+    return clipOfSlot(currentWin());
+  }
+  function currentWin() {
+    var pi = A.prayerInfo(), now = Date.now(), at = {};
+    for (var i = 0; i < pi.list.length; i++) at[pi.list[i].k] = pi.list[i].at.getTime();
+    if (now < at.fajr) return 'isha';
+    if (now < at.dhuhr) return 'fajr';
+    if (now < at.maghrib) return 'dhuhr';
+    if (now < at.isha) return 'maghrib';
+    return 'isha';
+  }
+
+  /* ---------- الخلفية ---------- */
+  function wallURL() {
+    var c = cfg();
+    if (c.wall === 'hswall' || c.wall === 'blob') {
+      var u = blobURL['hswall'] || '';
+      if (!u) blobFor('hswall', function () {});
+      return u || 'wall/w1.jpg';
+    }
+    return c.wall || 'wall/w1.jpg';
+  }
+
+  /* ---------- العدّاد: ٨ أشكال ---------- */
+  function fmt(secs) {
+    secs = Math.max(0, Math.floor(secs || 0));
+    function p2(n) { return (n < 10 ? '0' : '') + n; }
+    return A.arNum(p2(Math.floor(secs / 3600)) + ':' + p2(Math.floor(secs % 3600 / 60)) + ':' + p2(secs % 60));
+  }
+  function timerHTML(pi, ringHTML) {
+    var c = cfg(), left = pi.left / 1000, pct = Math.max(0, Math.min(1, 1 - pi.pct));
+    var txt = fmt(left), cd = ' data-cd="1" dir="ltr"';
+    switch (c.style) {
+      case 'big':
+        return '<div class="hc-big hc-panel"' + cd + '>' + txt + '</div>';
+      case 'bar':
+        return '<div class="hc-bar hc-panel"><div class="hc-bar-t">' + txt + '</div>' +
+          '<div class="hc-bar-r"><i data-hc-pct="' + pct.toFixed(4) + '"></i></div></div>';
+      case 'mini':
+        return '<div class="hc-mini"><span class="hc-mini-t"' + cd + '>' + txt + '</span>' +
+          '<span class="hc-mini-l">متبقٍ على الأذان</span></div>';
+      case 'cols':
+        var n = 12, on = Math.round(pct * n), seg = '';
+        for (var i = 0; i < n; i++) seg += '<i' + (i < on ? ' class="on"' : '') + '></i>';
+        return '<div class="hc-bars hc-panel"><div class="hc-seg">' + seg + '</div>' +
+          '<span class="hc-bars-t"' + cd + '>' + txt + '</span></div>';
+      case 'pie':
+        var r = 44, C = 2 * Math.PI * r;
+        return '<div class="hc-dial hc-panel"><svg viewBox="0 0 100 100" aria-hidden="true">' +
+          '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="9"/>' +
+          '<circle class="hc-arc" data-hc-arc="' + pct.toFixed(4) + '" cx="50" cy="50" r="' + r + '" fill="none" stroke="#F2C96D" stroke-width="9" ' +
+          'stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - pct)).toFixed(1) + '"/></svg>' +
+          '<span class="hc-dial-t"' + cd + '>' + txt + '</span></div>';
+      case 'side':
+        return '<div class="hc-side"><i data-hc-pct="' + pct.toFixed(4) + '"></i>' +
+          '<span class="hc-side-t"' + cd + '>' + txt + '</span></div>';
+      case 'pill':
+        return '<div class="hc-chip"><span class="hc-chip-l">متبقٍ</span><span class="hc-chip-t"' + cd + '>' + txt + '</span></div>';
+      default:
+        return ringHTML;
+    }
+  }
+
+  /* ---------- عناصر الواجهة ---------- */
+  function sw(on, act, arg) {
+    return '<button class="switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + (on ? 'true' : 'false') +
+      '" data-act="' + act + '" data-arg="' + A.esc(JSON.stringify(arg || [])) + '"><i></i></button>';
+  }
+  function chips(list, cur, act) {
+    return '<div class="hc-chips">' + list.map(function (it) {
+      return '<button class="hc-chipb' + (cur === it[0] ? ' on' : '') + '" data-act="' + act +
+        '" data-arg="' + A.esc(JSON.stringify([it[0]])) + '">' + it[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function scaleOf(px) { return px <= 156 ? 'low' : (px >= 246 ? 'high' : 'med'); }
+  function previewHTML() {
+    var c = cfg(), pi = A.prayerInfo();
+    return '<div class="hc-prev" style="height:' + c.px + 'px;background-image:url(' + wallURL() + ')">' +
+      '<div class="hc-prev-in"><span class="hc-prev-l">الصلاة التالية</span>' +
+      '<b class="hc-prev-n">' + A.esc(pi.next.n) + '</b>' +
+      '<span class="hc-prev-cd">' + fmt(pi.left / 1000) + '</span></div></div>' +
+      '<div class="hc-prev-cap">معاينة — الارتفاع ' + A.arNum(c.px) + ' بكسل</div>';
+  }
+  function shapeIcon(id) {
+    var s = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">';
+    if (id === 'ring') return s + '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>';
+    if (id === 'big') return s + '<path d="M4 9h3l2-2v10"/><path d="M12 17h4M12 13h4M12 9h4"/></svg>';
+    if (id === 'bar') return s + '<rect x="3" y="10" width="18" height="4" rx="2"/><path d="M3 17h9"/></svg>';
+    if (id === 'mini') return s + '<rect x="7" y="7" width="10" height="10" rx="3"/></svg>';
+    if (id === 'cols') return s + '<path d="M5 19V9M9 19V5M13 19v-7M17 19V7M21 19v-4"/>';
+    if (id === 'pie') return s + '<circle cx="12" cy="12" r="8"/><path d="M12 12V4a8 8 0 0 1 8 8z"/>';
+    if (id === 'side') return s + '<rect x="3" y="6" width="4" height="12" rx="2"/><path d="M10 9h9M10 13h6M10 17h8"/>';
+    return s + '<rect x="3" y="8" width="18" height="8" rx="4"/></svg>';
+  }
+  function wallGrid() {
+    var c = cfg();
+    return '<div class="hc-presets">' + WALLS.map(function (w) {
+      return '<button class="hc-pre' + (c.wall === w[0] ? ' on' : '') + '" style="background-image:url(' + w[0] + ')" ' +
+        'data-act="hcWall" data-arg="' + A.esc(JSON.stringify([w[0]])) + '" aria-label="' + w[1] + '"><span>' + w[1] + '</span></button>';
+    }).join('') + '</div>';
+  }
+
+  App.screens.homecfg = function () {
+    var el = document.getElementById('s-homecfg');
+    if (!el) return;
+    var c = cfg();
+    var h = '<div class="hdr hc-hdr"><div><div class="sub">تتحكم في كارت الصلاة</div><h1>إعدادات الشاشة الرئيسية</h1></div>' +
+      '<button class="round-btn" data-act="go" data-arg="[&quot;more&quot;]" aria-label="رجوع للإعدادات">' + A.IC.chev + '</button></div>';
+    h += '<div class="card">' + previewHTML() + '</div>';
+
+    h += '<div class="card"><div class="card-h"><h3>التمدد</h3><span class="pill">' + A.arNum(c.px) + ' بكسل</span></div>' +
+      chips(SCALES, scaleOf(c.px), 'hcScale') +
+      '<input class="hc-range" dir="rtl" type="range" min="' + PX_MIN + '" max="' + PX_MAX + '" step="' + PX_STEP + '" value="' + c.px + '" ' +
+      'oninput="App.hcRange(this.value,0)" onchange="App.hcRange(this.value,1)" aria-label="ارتفاع كارت الصلاة">' +
+      '<div class="hc-ends"><span>' + A.arNum(PX_MIN) + '</span><span>' + A.arNum(PX_MAX) + '</span></div></div>';
+
+    h += '<div class="card"><div class="card-h"><h3>الخلفية</h3></div>' + chips(BGS, c.bg, 'hcBg');
+    if (c.bg === 'still') {
+      h += '<div class="hc-sub">خلفيات جاهزة</div>' + wallGrid() +
+        '<label class="hc-up"><input type="file" accept="image/*" onchange="App.hcWallUp(this)"><span>رفع صورة ثابتة</span></label>';
+      if (c.wall === 'hswall') h += '<div class="hc-upimg"><img src="' + wallURL() + '" alt="الصورة المرفوعة"><button class="hc-del" data-act="hcWallClear" data-arg="[]">حذف</button></div>';
+    }
+    h += '</div>';
+
+    h += '<div class="card"><div class="card-h"><h3>الفيديو</h3></div>' +
+      '<div class="srow"><span>تشغيل تلقائي</span>' + sw(c.auto, 'hcTgl', ['auto']) + '</div>' +
+      '<div class="srow"><span>الصوت</span>' + sw(c.sound, 'hcTgl', ['sound']) + '</div>' +
+      '<div class="srow"><span>إعادة بلا نهاية</span>' + sw(c.loop, 'hcTgl', ['loop']) + '</div>' +
+      '<div class="srow"><span>عدّاد الأذان</span>' + sw(c.cd, 'hcTgl', ['cd']) + '</div>' +
+      (c.bg !== 'video' ? '<div class="hc-note">السويتشات دي بتشتغل لما الخلفية تبقى «فيديو».</div>' : '') + '</div>';
+
+    h += '<div class="card"><div class="card-h"><h3>شكل المؤقت</h3></div><div class="hc-shapes">' +
+      STYLES.map(function (s) {
+        return '<button class="hc-shb' + (c.style === s[0] ? ' on' : '') + '" data-act="hcStyle" data-arg="' +
+          A.esc(JSON.stringify([s[0]])) + '"><span class="hc-shp">' + shapeIcon(s[0]) + '</span><span>' + s[1] + '</span></button>';
+      }).join('') + '</div></div>';
+
+    h += '<div class="card"><div class="srow" style="border:0"><span>إعدادات الفيديو (مقاطع أوقات الصلاة والنوافذ)</span>' +
+      '<button class="hc-go" data-act="go" data-arg="[&quot;homevid&quot;]">افتح</button></div></div>';
+    el.innerHTML = h;
+  };
+
+  /* ---------- شاشة إعدادات الفيديو ---------- */
+  function winLabel(w) {
+    var fa = (PRAYER_KEYS.filter(function (p) { return p[0] === w.fa; })[0] || ['', w.fa])[1];
+    var ta = (PRAYER_KEYS.filter(function (p) { return p[0] === w.ta; })[0] || ['', w.ta])[1];
+    return DAYS[w.fd | 0] + ' ' + fa + ' ← ' + DAYS[w.td | 0] + ' ' + ta;
+  }
+  App.screens.homevid = function () {
+    var el = document.getElementById('s-homevid');
+    if (!el) return;
+    var c = cfg();
+    var h = '<div class="hdr hc-hdr"><div><div class="sub">مقاطع أوقات الصلاة</div><h1>إعدادات الفيديو</h1></div>' +
+      '<button class="round-btn" data-act="go" data-arg="[&quot;homecfg&quot;]" aria-label="رجوع">' + A.IC.chev + '</button></div>';
+
+    h += '<div class="card"><div class="card-h"><h3>مقاطع أوقات الصلاة</h3></div>';
+    SLOTS.forEach(function (s) {
+      var v = c.clips[s[0]];
+      var nm = !v ? DEFAULT_CLIP[s[0]] : (v.blob ? 'مقطع مرفوع' : (v.name || DEFAULT_CLIP[s[0]]));
+      h += '<div class="srow hc-clip"><span>' + s[1] + '<i class="hc-clipn">' + A.esc(nm) + '</i></span>' +
+        '<button class="hc-go" data-act="hcClip" data-arg="' + A.esc(JSON.stringify([s[0]])) + '">تغيير</button></div>';
+    });
+    h += '<div class="hc-note">العصر داخل مقطع الظهر ← المغرب، زي التطبيق.</div></div>';
+
+    h += '<div class="card"><div class="card-h"><h3>ضيف مقطع</h3></div>' +
+      '<div class="hc-note" style="margin-top:0">المقطع المرفوع بيتحفظ في الجهاز (IndexedDB) ويفضل بعد إعادة التحميل.</div>' +
+      '<label class="hc-up"><input type="file" accept="video/*" onchange="App.hcClipUp(this)"><span>اختر مقطع فيديو</span></label>' +
+      '<div class="hc-sub">أو رابط مباشر</div>' +
+      '<div class="hc-row"><input class="hc-inp" id="hc-vid-url" type="url" placeholder="https://…/clip.mp4" dir="ltr">' +
+      '<button class="hc-go" data-act="hcClipUrl" data-arg="[]">ضيف</button></div></div>';
+
+    h += '<div class="card"><div class="card-h"><h3>خلفيات جاهزة</h3></div>' + wallGrid() +
+      '<label class="hc-up"><input type="file" accept="image/*" onchange="App.hcWallUp(this)"><span>رفع صورة ثابتة</span></label></div>';
+
+    h += '<div class="card"><div class="card-h"><h3>نوافذ الوقت</h3></div>' +
+      '<div class="hc-note" style="margin-top:0">أول نافذة شغالة بتغطي الوقت الحالي تغلب مقطع الصلاة.</div>' +
+      c.wins.map(function (w) {
+        return '<div class="srow hc-clip"><span>' + winLabel(w) + '<i class="hc-clipn">' + A.esc(w.blob ? 'مقطع مرفوع' : (w.clipName || '')) + '</i></span>' +
+          '<span class="hc-winr">' + sw(!w.off, 'hcWinOff', [w.id]) +
+          '<button class="hc-go" data-act="hcWinClip" data-arg="' + A.esc(JSON.stringify([w.id])) + '">تغيير</button></span></div>';
+      }).join('') + '</div>';
+    el.innerHTML = h;
+  };
+
+  /* ---------- الأفعال ---------- */
+  function rerender() { try { A.render(); } catch (e) {} }
+  App.hcScale = function (id) {
+    var px = 186;
+    for (var i = 0; i < SCALES.length; i++) if (SCALES[i][0] === id) px = SCALES[i][2];
+    patch({ scale: id, px: px });
+    rerender();
+  };
+  App.hcRange = function (v, commit) {
+    var n = Math.max(PX_MIN, Math.min(PX_MAX, Math.round((parseInt(v, 10) || 186) / PX_STEP) * PX_STEP));
+    patch({ px: n, scale: scaleOf(n) });
+    if (commit) { rerender(); return; }
+    var pv = document.querySelector('#s-homecfg .hc-prev');
+    if (pv) pv.style.height = n + 'px';
+    var cap = document.querySelector('#s-homecfg .hc-prev-cap');
+    if (cap) cap.textContent = 'معاينة — الارتفاع ' + A.arNum(n) + ' بكسل';
+    var pill = document.querySelector('#s-homecfg .card-h .pill');
+    if (pill) pill.textContent = A.arNum(n) + ' بكسل';
+  };
+  App.hcBg = function (id) { patch({ bg: id }); rerender(); };
+  App.hcWall = function (w) { patch({ wall: w, bg: 'still' }); rerender(); };
+  App.hcWallClear = function () { patch({ wall: 'wall/w1.jpg' }); rerender(); };
+  App.hcStyle = function (id) { patch({ style: id }); rerender(); };
+  App.hcTgl = function (k) {
+    var c = cfg();
+    var o = {}; o[k] = !c[k];
+    patch(o);
+    rerender();
+    if (k === 'sound') {
+      try { if (App.cardSound) { App.cardSound.on = !!o.sound; App.cardSound.paint(); App.cardSound.attach(); } } catch (e) {}
+    }
+  };
+
+  /* صورة الخلفية: بتتصغّر قبل الحفظ */
+  App.hcWallUp = function (input) {
+    var f = input && input.files && input.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var maxW = 1080, sc = Math.min(1, maxW / (img.width || maxW));
+          var cv = document.createElement('canvas');
+          cv.width = Math.round((img.width || maxW) * sc);
+          cv.height = Math.round((img.height || maxW) * sc);
+          cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+          cv.toBlob(function (b) {
+            if (!b) { try { A.toast('مش قادر أقرا الصورة دي'); } catch (e) {} return; }
+            idbPut('hswall', b).then(function () {
+              delete blobURL['hswall'];
+              patch({ wall: 'hswall', bg: 'still' });
+              rerender();
+              try { A.toast('الصورة اتظبطت'); } catch (e) {}
+            }, function () { try { A.toast('مش قادر أحفظ الصورة'); } catch (e) {} });
+          }, 'image/jpeg', 0.8);
+        } catch (e) { try { A.toast('مش قادر أقرا الصورة دي'); } catch (e2) {} }
+      };
+      img.onerror = function () { try { A.toast('مش قادر أقرا الصورة دي'); } catch (e) {} };
+      img.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  };
+
+  /* مقطع مرفوع لخانة وقت */
+  var clipTarget = 'fajr';
+  function saveClip(slot, file, cb) {
+    idbPut('hsclip:' + slot, file).then(function () {
+      delete blobURL['hsclip:' + slot];
+      var c = cfg();
+      c.clips[slot] = { name: file.name || 'clip.mp4', blob: true };
+      write(c);
+      cb(true);
+    }, function () { cb(false); });
+  }
+  App.hcClip = function (slot) {
+    clipTarget = slot;
+    var c = cfg(), v = c.clips[slot];
+    var h = '<div class="sheet-h">مقطع ' + (SLOTS.filter(function (s) { return s[0] === slot; })[0] || ['', slot])[1] + '</div>';
+    h += '<button class="opt wide' + (!v ? ' on' : '') + '" data-act="hcClipSet" data-arg="' + A.esc(JSON.stringify([DEFAULT_CLIP[slot]])) + '">الكليب الافتراضي (' + DEFAULT_CLIP[slot] + ')</button>';
+    ['card-fajr.mp4', 'card-dhuhr.mp4', 'card-maghrib.mp4', 'card-isha.mp4', 'jumua.mp4'].map(function (s) {
+      return s;
+    }).forEach(function (s) {
+      if (s === DEFAULT_CLIP[slot]) return;
+      h += '<button class="opt wide' + (v && v.name === s ? ' on' : '') + '" data-act="hcClipSet" data-arg="' + A.esc(JSON.stringify([s])) + '">' + s.replace('card-', 'كليب ').replace('.mp4', '') + '</button>';
+    });
+    h += '<div class="hc-sub">أو ارفع مقطع من جهازك</div>' +
+      '<label class="hc-up"><input type="file" accept="video/*" onchange="App.hcClipUp(this)"><span>اختر مقطع فيديو</span></label>' +
+      '<button class="go ghost" style="margin-top:10px" data-act="closeSheet" data-arg="[]">إغلاق</button>';
+    A.openSheet(h);
+  };
+  App.hcClipSet = function (src) {
+    var c = cfg();
+    c.clips[clipTarget] = { name: src };
+    write(c);
+    try { A.closeSheet(); } catch (e) {}
+    rerender();
+  };
+  App.hcClipUp = function (input) {
+    var f = input && input.files && input.files[0];
+    if (!f) return;
+    saveClip(clipTarget, f, function (ok) {
+      try { A.closeSheet(); } catch (e) {}
+      rerender();
+      try { A.toast(ok ? 'المقطع اتحفظ' : 'مش قادر أحفظ المقطع'); } catch (e) {}
+    });
+  };
+  App.hcClipUrl = function () {
+    var inp = document.getElementById('hc-vid-url');
+    var u = inp && inp.value ? inp.value.trim() : '';
+    if (!/^https?:\/\//i.test(u)) { try { A.toast('اكتب رابط يبدأ بـhttp'); } catch (e) {} return; }
+    var c = cfg();
+    c.clips[clipTarget] = { name: u };
+    write(c);
+    rerender();
+    try { A.toast('الرابط اتحفظ'); } catch (e) {}
+  };
+  App.hcWinOff = function (id) {
+    var c = cfg();
+    for (var i = 0; i < c.wins.length; i++) if (c.wins[i].id === id) c.wins[i].off = !c.wins[i].off;
+    write(c); rerender();
+  };
+  App.hcWinClip = function (id) {
+    var c = cfg(), w = null;
+    for (var i = 0; i < c.wins.length; i++) if (c.wins[i].id === id) w = c.wins[i];
+    if (!w) return;
+    var h = '<div class="sheet-h">مقطع النافذة</div>' +
+      ['jumua.mp4', 'card-fajr.mp4', 'card-dhuhr.mp4', 'card-maghrib.mp4', 'card-isha.mp4'].map(function (s) {
+        return '<button class="opt wide' + ((w.clipName || w.url) === s && !w.blob ? ' on' : '') + '" data-act="hcWinSet" data-arg="' +
+          A.esc(JSON.stringify([s])) + '">' + s.replace('card-', 'كليب ').replace('.mp4', '') + '</button>';
+      }).join('') +
+      '<label class="hc-up"><input type="file" accept="video/*" onchange="App.hcWinUp(this)"><span>ارفع مقطع من جهازك</span></label>' +
+      '<button class="go ghost" style="margin-top:10px" data-act="closeSheet" data-arg="[]">إغلاق</button>';
+    winTarget = id;
+    A.openSheet(h);
+  };
+  var winTarget = 'jumua';
+  function winPatch(id, obj) {
+    var c = cfg();
+    for (var i = 0; i < c.wins.length; i++) if (c.wins[i].id === id) {
+      for (var k in obj) c.wins[i][k] = obj[k];
+    }
+    write(c);
+  }
+  App.hcWinSet = function (s) {
+    winPatch(winTarget, { clipName: s, url: s, blob: false });
+    try { A.closeSheet(); } catch (e) {}
+    rerender();
+  };
+  App.hcWinUp = function (input) {
+    var f = input && input.files && input.files[0];
+    if (!f) return;
+    idbPut('hswin:' + winTarget, f).then(function () {
+      delete blobURL['hswin:' + winTarget];
+      winPatch(winTarget, { clipName: f.name || 'clip.mp4', blob: true });
+      try { A.closeSheet(); } catch (e) {}
+      rerender();
+    }, function () { try { A.toast('مش قادر أحفظ المقطع'); } catch (e) {} });
+  };
+
+  /* ---------- مدخلين في شاشة الإعدادات ---------- */
+  var moreBase = App.screens.more;
+  if (moreBase) App.screens.more = function () {
+    moreBase();
+    var el = document.getElementById('s-more');
+    if (!el) return;
+    var card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = '<div class="card-h"><h3>الشاشة الرئيسية</h3></div>' +
+      '<div class="srow"><span>إعدادات الشاشة الرئيسية<i class="hc-clipn">التمدد والخلفية وشكل المؤقت</i></span>' +
+        '<button class="hc-go" data-act="go" data-arg="[&quot;homecfg&quot;]">افتح</button></div>' +
+      '<div class="srow" style="border:0"><span>إعدادات الفيديو<i class="hc-clipn">مقاطع أوقات الصلاة ونوافذ الوقت</i></span>' +
+        '<button class="hc-go" data-act="go" data-arg="[&quot;homevid&quot;]">افتح</button></div>';
+    el.appendChild(card);
+  };
+
+  /* ---------- اللي app.js بينادي عليه ---------- */
+  App.homeCfg = {
+    get: cfg,
+    bg: function () { return cfg().bg; },
+    img: function () { return wallURL(); },
+    adhan: function () { return !!cfg().cd; },
+    autoplay: function () { return !!cfg().auto; },
+    loop: function () { return !!cfg().loop; },
+    sound: function () { return !!cfg().sound; },
+    heightPx: function () { return cfg().px; },
+    heroStyle: function () { var c = cfg(); return '--hcfg-h:' + c.px + 'px;min-height:' + c.px + 'px;'; },
+    clipFor: function () { return clipNow(); },
+    timerHTML: timerHTML,
+    applyVideo: function (v) {
+      if (!v) return;
+      var c = cfg();
+      try { v.loop = !!c.loop; } catch (e) {}
+      try { v.muted = !c.sound; v.volume = c.sound ? 1 : 0; } catch (e) {}
+      if (!c.auto) { try { v.pause(); } catch (e) {} }
+    },
+    tick: function () {
+      var heroes = document.querySelectorAll('[data-prayer-hero]');
+      if (!heroes.length) return;
+      var pi = A.prayerInfo(), pct = Math.max(0, Math.min(1, 1 - pi.pct));
+      for (var i = 0; i < heroes.length; i++) {
+        var els = heroes[i].querySelectorAll('[data-hc-pct]');
+        for (var j = 0; j < els.length; j++) {
+          var e = els[j];
+          if (e.tagName === 'I') e.style.height = (pct * 100).toFixed(1) + '%';
+          else e.style.width = (pct * 100).toFixed(1) + '%';
+        }
+        var arcs = heroes[i].querySelectorAll('[data-hc-arc]');
+        for (var k = 0; k < arcs.length; k++) {
+          var c = arcs[k].getAttribute('r');
+          var circ = c ? 2 * Math.PI * parseFloat(c) : 138.2;
+          arcs[k].setAttribute('stroke-dashoffset', (circ * (1 - pct)).toFixed(1));
+        }
+      }
+    }
+  };
+  setInterval(function () { try { App.homeCfg.tick(); } catch (e) {} }, 1000);
+})();

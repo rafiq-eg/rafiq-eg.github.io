@@ -656,7 +656,10 @@
     if (cardEl.parentNode !== host) host.appendChild(cardEl);
     cardEl.muted = !cardSound.on;
     try { cardEl.volume = cardSound.on ? 1 : 0; } catch (e) {}
-    if (cardEl.paused) { try { var p = cardEl.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+    try { if (window.App && App.homeCfg && App.homeCfg.applyVideo) App.homeCfg.applyVideo(cardEl); } catch (e) {}
+    if (cardEl.paused && !(window.App && App.homeCfg && !App.homeCfg.autoplay())) {
+      try { var p = cardEl.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }
   }
   App.cardEl = function () { return cardEl; };
   App.attachCardEl = attachCardEl;
@@ -664,9 +667,12 @@
   /* One looping video per period; its own audio is the card's sound. Nothing
      renders until the videos are dropped in and CARD_VIDEO points at them. */
   function cardVideo() {
-    var m = window.CARD_VIDEO;
-    if (!m) return '';
-    var src = m[App.scene.win()] || '';
+    /* إعدادات الشاشة الرئيسية: لو المستخدم ظبّط مقاطع، بتاخد الأولوية على
+       خريطة CARD_VIDEO الافتراضية (وفيها نافذة الجمعة) */
+    var src = '';
+    var HC = window.App && App.homeCfg;
+    if (HC && HC.clipFor) { src = HC.clipFor(App.scene.win()) || ''; }
+    else { var m = window.CARD_VIDEO; if (m) src = m[App.scene.win()] || ''; }
     if (!src) return '';
     /* عنصر الفيديو نفسه مش بيتعمل من الماركب: عنصر واحد ثابت بيتنقل بين
        الرسمات، فالعدّاد لما يعيد الرسم كل ٣٠ ثانية الكليب ما يرجعش لأوله. */
@@ -745,27 +751,41 @@
     var pi = prayerInfo();
     /* التايمر جوه الدائرة نفسها، بدل عدد الدقايق، ومن غير كلمة دقيقة */
     var inner = '<div class="cd-big" data-cd="1" dir="ltr">' + cdText(pi.left / 1000) + '</div>';
-    var vid = cardVideo();
+    var HC = window.App && App.homeCfg;
+    var cdHTML = ring(1 - pi.pct, 104, 9, '#F2C96D', 'rgba(255,255,255,.22)', inner);
+    if (HC && HC.timerHTML) { try { cdHTML = HC.timerHTML(pi, cdHTML); } catch (e) {} }
+    /* الخلفية: فيديو / صورة ثابتة / مشهد متحرك — والتمدد بيحدد الطول */
+    var bg = HC ? (HC.bg ? HC.bg() : 'scene') : 'scene';
+    var vid = (bg === 'video') ? cardVideo() : '';
+    /* سويتش «عدّاد الأذان»: بيخفي العدّاد من الكارت */
+    var adhanOn = HC ? (HC.adhan ? HC.adhan() : true) : true;
     var top = '<div class="hero-top">' +
         '<div>' +
           '<div class="lbl">الصلاة التالية</div>' +
           '<div class="name">' + pi.next.n + '</div>' +
           '<div class="time">' + fmtT(pi.next.h) + '</div>' +
         '</div>' +
-        ring(1 - pi.pct, 104, 9, '#F2C96D', 'rgba(255,255,255,.22)', inner) +
+        (adhanOn ? cdHTML : '') +
       '</div>' +
-      '<div class="cd-cap2">متبقٍ على الأذان</div>';
+      (adhanOn ? '<div class="cd-cap2">متبقٍ على الأذان</div>' : '');
     /* the place gets the whole strip under the clip: one line, the full name */
     /* زرار الصوت نزل من جوه الفيديو لشريط المكان تحت الفيديو: على الشمال،
        في نص ارتفاع الشريط (١٫١٠٫٩٠) */
     var bot = '<div class="hero-bot">' + soundBtn() + '<div class="loc">' + IC.pin + '<span>' + esc(city().n) + '</span></div></div>';
-    var head = '<div class="hero has-scene' + (vid ? ' has-vid' : '') + '" data-phase="' + App.scene.phase() + '" data-prayer-hero>';
+    var img = (bg === 'still' && HC) ? (HC.img ? (HC.img() || '') : '') : '';
+    var style = HC && HC.heroStyle ? HC.heroStyle() : '';
+    var cls = 'hero' + (vid || img ? ' has-scene' : ' has-scene') + (vid ? ' has-vid' : '') + (img ? ' has-img' : '');
+    var head = '<div class="' + cls + '"' + (style ? ' style="' + style + '"' : '') +
+      ' data-phase="' + App.scene.phase() + '" data-prayer-hero>';
     var strip = timesStripHTML(pi);
+    var bgHTML = img
+      ? '<img class="sc-img" src="' + esc(img) + '" alt="">'
+      : App.scene.html();
     if (vid) {
-      return head + App.scene.html() +
+      return head + bgHTML +
         '<div class="vid-band">' + vid + top + '</div>' + bot + '</div>' + strip;
     }
-    return head + App.scene.html() + top + bot + '</div>' + strip;
+    return head + bgHTML + top + bot + '</div>' + strip;
   }
 
   function ringArc(ringEl, pct) {
