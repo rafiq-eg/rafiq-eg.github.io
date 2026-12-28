@@ -9276,7 +9276,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.45';
+  var VERSION = '1.13.46';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -23518,9 +23518,12 @@
   });
 
   App.action('hifzDay', function (arg) {
-    var a = A.arg1(arg) || [];
+    /* الوسيط هنا مصفوفة [شهر, يوم] — arg1 بيرجع أول عنصر بس */
+    var a;
+    try { a = (typeof arg === 'string') ? JSON.parse(arg || '[]') : arg; } catch (e) { a = null; }
+    if (!a || typeof a !== 'object') a = [];
     var m = +a[0], d = +a[1], h = H(), p = plan();
-    if (!p) return;
+    if (!p || isNaN(m) || isNaN(d)) return;
     var k = p.id + ':' + m + ':' + d;
     if (h.planDone[k]) delete h.planDone[k]; else h.planDone[k] = 1;
     A.save(); App.render();
