@@ -9276,7 +9276,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.38';
+  var VERSION = '1.13.39';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -23249,6 +23249,16 @@
         var g = null;
         for (var k = 0; k < gs.length; k++) if (gs[k].id === id) g = gs[k];
         if (g && goalCat(g) !== gCat) cards[i].style.display = 'none';
+      }
+      /* كارت «هدف السنة» و«هدف الشهر» بيتخبوا كمان لو مش من نفس الفئة */
+      var best = el.querySelector('.rd-best');
+      if (best) {
+        var yearly = null;
+        for (var y = 0; y < gs.length; y++) {
+          var ty = gs[y].type || gs[y].kind || '';
+          if (ty === 'life' || ty === 'yearly') { yearly = gs[y]; break; }
+        }
+        if (yearly && goalCat(yearly) !== gCat) best.style.display = 'none';
       }
     }
   };
