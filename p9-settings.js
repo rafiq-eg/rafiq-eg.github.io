@@ -4,7 +4,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.30';
+  var VERSION = '1.13.32';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -164,6 +164,13 @@
     document.getElementById('s-more').innerHTML =
       '<div class="hdr"><div><div class="sub">' + A.t('جميع أقسام التطبيق') + ' · ' + A.t('الإصدار') + ' ' + A.arNum(VERSION) + '</div><h1>' + A.t('الإعدادات') + '</h1></div>' +
       '<div class="round-btn">' + A.IC.gear + '</div></div>' +
+
+      '<div class="grp">الشاشة الرئيسية</div>' +
+      App.ui.card(
+        '<div class="rowlink" data-act="go" data-arg="[&quot;homecfg&quot;]"><span>إعدادات الشاشة الرئيسية</span>' + A.IC.chev + '</div>' +
+        '<div class="rowlink" data-act="go" data-arg="[&quot;homevid&quot;]"><span>إعدادات الفيديو</span>' + A.IC.chev + '</div>' +
+        '<div class="hint">التمدد والخلفية وشكل المؤقت ومقاطع أوقات الصلاة وفيديو الجمعة.</div>'
+      ) +
 
             '<div class="grp">تعديل البيانات الشخصية</div>' +
       App.ui.card(

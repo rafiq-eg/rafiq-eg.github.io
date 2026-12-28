@@ -2095,8 +2095,8 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .hc-prev-cap{text-align:center;font-size:11.5px;color:var(--muted);margin-top:8px;font-weight:600}
 .hc-sub{font-size:12px;color:var(--muted);font-weight:700;margin:12px 0 6px}
 .hc-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.hc-pre{position:relative;height:62px;border-radius:14px;border:2px solid transparent;cursor:pointer;overflow:hidden;padding:0;background-size:cover;background-position:center}
-.hc-pre.on{border-color:var(--teal)}
+.hc-pre{position:relative;height:62px;border-radius:14px;border:1px solid var(--line);cursor:pointer;overflow:hidden;padding:0;background-size:cover;background-position:center;box-shadow:0 0 0 0 transparent}
+.hc-pre.on{border-color:var(--teal);box-shadow:inset 0 0 0 2px var(--teal)}
 .hc-pre span{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.42);color:#fff;font-size:10.5px;font-weight:700;padding:3px 4px;text-align:center}
 .hc-up{display:block;margin-top:10px}
 .hc-up input{display:none}
@@ -2116,28 +2116,51 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 
 /* أشكال العدّاد جوه كارت الصلاة */
 .hero .hc-big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:#F2C96D;line-height:1.1}
+.hc-prev .hc-big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:#F2C96D;line-height:1.1}
 .hero .hc-bar{min-width:120px;max-width:150px;text-align:center}
+.hc-prev .hc-bar{min-width:120px;max-width:150px;text-align:center}
 .hero .hc-bar-t{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:#F2C96D}
+.hc-prev .hc-bar-t{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:#F2C96D}
 .hero .hc-bar-r{height:7px;border-radius:4px;background:rgba(255,255,255,.24);overflow:hidden;margin-top:6px}
+.hc-prev .hc-bar-r{height:7px;border-radius:4px;background:rgba(255,255,255,.24);overflow:hidden;margin-top:6px}
 .hero .hc-bar-r i{display:block;height:100%;background:#F2C96D;border-radius:4px;transition:width .6s linear}
+.hc-prev .hc-bar-r i{display:block;height:100%;background:#F2C96D;border-radius:4px;transition:width .6s linear}
 .hero .hc-mini{text-align:center}
+.hc-prev .hc-mini{text-align:center}
 .hero .hc-mini-t{display:block;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:#F2C96D}
+.hc-prev .hc-mini-t{display:block;font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:#F2C96D}
 .hero .hc-mini-l{display:block;font-size:10px;opacity:.8;margin-top:1px}
+.hc-prev .hc-mini-l{display:block;font-size:10px;opacity:.8;margin-top:1px}
 .hero .hc-bars{text-align:center}
+.hc-prev .hc-bars{text-align:center}
 .hero .hc-seg{display:flex;gap:3px;justify-content:center;margin-bottom:5px}
+.hc-prev .hc-seg{display:flex;gap:3px;justify-content:center;margin-bottom:5px}
 .hero .hc-seg i{width:4px;height:16px;border-radius:2px;background:rgba(255,255,255,.22)}
+.hc-prev .hc-seg i{width:4px;height:16px;border-radius:2px;background:rgba(255,255,255,.22)}
 .hero .hc-seg i.on{background:#F2C96D}
+.hc-prev .hc-seg i.on{background:#F2C96D}
 .hero .hc-bars-t{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:#F2C96D}
+.hc-prev .hc-bars-t{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:#F2C96D}
 .hero .hc-dial{position:relative;width:104px;text-align:center}
+.hc-prev .hc-dial{position:relative;width:104px;text-align:center}
 .hero .hc-dial svg{width:104px;height:56px;display:block}
+.hc-prev .hc-dial svg{width:104px;height:56px;display:block}
 .hero .hc-dial-t{display:block;margin-top:-6px;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:#F2C96D}
+.hc-prev .hc-dial-t{display:block;margin-top:-6px;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:#F2C96D}
 .hero .hc-side{display:flex;align-items:center;gap:8px}
+.hc-prev .hc-side{display:flex;align-items:center;gap:8px}
 .hero .hc-side i{display:block;width:7px;border-radius:4px;background:#F2C96D;height:10%;min-height:6px;align-self:flex-end}
+.hc-prev .hc-side i{display:block;width:7px;border-radius:4px;background:#F2C96D;height:10%;min-height:6px;align-self:flex-end}
 .hero .hc-side{height:56px;align-items:flex-end}
+.hc-prev .hc-side{height:56px;align-items:flex-end}
 .hero .hc-side-t{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:#F2C96D}
+.hc-prev .hc-side-t{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:#F2C96D}
 .hero .hc-chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border-radius:999px;padding:6px 12px}
+.hc-prev .hc-chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border-radius:999px;padding:6px 12px}
 .hero .hc-chip-l{font-size:10.5px;opacity:.85}
+.hc-prev .hc-chip-l{font-size:10.5px;opacity:.85}
 .hero .hc-chip-t{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:#F2C96D}
+.hc-prev .hc-chip-t{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;direction:ltr;color:#F2C96D}
 .hero.has-img{background:#12203a}
 .hero.has-img .sc-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .hero.has-img .hero-top,.hero.has-img .hero-bot{z-index:2}
@@ -2150,6 +2173,21 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .hero.has-img .cd-cap2{position:relative;z-index:2}
 .hero.has-img .hero-bot{position:relative;z-index:2}
 .hero .hc-dial{width:96px}
+.hc-prev .hc-dial{width:96px}
 .hero .hc-dial svg{width:96px;height:96px}
+.hc-prev .hc-dial svg{width:96px;height:96px}
 .hero .hc-dial-t{position:absolute;left:0;right:0;bottom:-4px}
+.hc-prev .hc-dial-t{position:absolute;left:0;right:0;bottom:-4px}
 .hero .hc-dial{position:relative}
+.hc-prev .hc-dial{position:relative}
+.hc-prev-in{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;color:#fff;z-index:2}
+.hc-prev-r{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hc-prev-t{font-size:15px;font-weight:800;color:#F2C96D}
+.hc-prev-shape{display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.hc-ringmini{display:flex;align-items:center;justify-content:center;width:86px;height:86px;border-radius:50%;border:7px solid rgba(255,255,255,.25);border-top-color:#F2C96D}
+.hc-prev .hc-big{font-size:24px}
+.hc-prev .hc-dial{width:86px}
+.hc-prev .hc-dial svg{width:86px;height:86px}
+.hc-prev .hc-dial-t{font-size:12px;bottom:-2px}
+.hc-prev:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,16,30,.28),rgba(8,16,30,.55));z-index:1}
+.hc-prev > *{position:relative}

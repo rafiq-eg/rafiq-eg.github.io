@@ -9276,7 +9276,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.30';
+  var VERSION = '1.13.32';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -9436,6 +9436,13 @@
     document.getElementById('s-more').innerHTML =
       '<div class="hdr"><div><div class="sub">' + A.t('جميع أقسام التطبيق') + ' · ' + A.t('الإصدار') + ' ' + A.arNum(VERSION) + '</div><h1>' + A.t('الإعدادات') + '</h1></div>' +
       '<div class="round-btn">' + A.IC.gear + '</div></div>' +
+
+      '<div class="grp">الشاشة الرئيسية</div>' +
+      App.ui.card(
+        '<div class="rowlink" data-act="go" data-arg="[&quot;homecfg&quot;]"><span>إعدادات الشاشة الرئيسية</span>' + A.IC.chev + '</div>' +
+        '<div class="rowlink" data-act="go" data-arg="[&quot;homevid&quot;]"><span>إعدادات الفيديو</span>' + A.IC.chev + '</div>' +
+        '<div class="hint">التمدد والخلفية وشكل المؤقت ومقاطع أوقات الصلاة وفيديو الجمعة.</div>'
+      ) +
 
             '<div class="grp">تعديل البيانات الشخصية</div>' +
       App.ui.card(
@@ -21803,10 +21810,12 @@
      بيفضل فيه مصدر الصورة وترخيصها. */
   var WALLS = [
     ['wall/m1.jpg', 'مسجد'], ['wall/m2.jpg', 'سحاب'], ['wall/m3.jpg', 'بحر'],
-    ['wall/m4.jpg', 'وادي'], ['wall/m5.jpg', 'جبال']
+    ['wall/m4.jpg', 'وادي'], ['wall/m5.jpg', 'جبال'],
+    ['wall/m6.jpg', 'ليل ونجوم'], ['wall/m7.jpg', 'مطر'], ['wall/m8.jpg', 'غروب'],
+    ['wall/m9.jpg', 'ضباب'], ['wall/m10.jpg', 'بحر بعد العاصفة']
   ];
   /* سطر المصدر/الترخيص — بيتكتب مع الصور، ولو فاضي ما بيتعرضش */
-  var WALL_CREDIT = 'الصور من ويكيميديا كومنز — مسجد (CC0) · سحاب (CC0) · بحر (CC BY 4.0) · وادي (CC BY 3.0) · جبال (CC BY 4.0)';
+  var WALL_CREDIT = 'الصور من ويكيميديا كومنز — مسجد (CC0) · سحاب (CC0) · بحر (CC BY 4.0) · وادي (CC BY 3.0) · جبال (CC BY 4.0) · ليل ونجوم (CC0) · مطر (CC0) · غروب (CC0) · ضباب (CC BY-SA 4.0) · بحر بعد العاصفة (CC BY-SA 4.0)';
 
   var SCALES = [['low', 'مضغوط', 132], ['med', 'متوسط', 186], ['high', 'ممتد', 294]];
   var PX_MIN = 120, PX_MAX = 320, PX_STEP = 6;
