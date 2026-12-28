@@ -307,13 +307,14 @@
     out += '<div class="card"><div class="card-h"><h3>جدول ختم القرآن</h3>' +
       (krow ? '<span class="pill p-low">' + khatmaName(krow) + '</span>' : '<span class="pill p-mid">' + an(KHATMA.length) + ' صفوف</span>') + '</div>' +
       '<div class="hz-tbl-wrap"><table class="hz-tbl"><thead><tr><th>الختمات</th>' +
-      SALAT.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '<th>اليوم</th></tr></thead><tbody>';
+      SALAT.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '<th>اليوم</th><th>الأجزاء</th></tr></thead><tbody>';
     for (var q = 0; q < KHATMA.length; q++) {
       var r = KHATMA[q];
       out += '<tr class="' + (kk.row === q ? 'on' : '') + '" data-act="hifzKhatma" data-arg="' + A.esc(JSON.stringify([q])) + '">' +
         '<td class="hz-tbl-n">' + khatmaName(r) + '</td>' +
         SALAT.map(function () { return '<td>' + an(r.per) + '</td>'; }).join('') +
-        '<td class="hz-tbl-t">' + an(r.total) + '</td></tr>';
+        '<td class="hz-tbl-t">' + an(r.total) + '</td>' +
+        '<td class="hz-tbl-j">' + an(r.total / 20) + '</td></tr>';
     }
     out += '</tbody></table></div>';
     if (!krow) {
