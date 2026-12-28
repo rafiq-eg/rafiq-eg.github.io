@@ -9276,7 +9276,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.48';
+  var VERSION = '1.13.49';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -23370,27 +23370,35 @@
     return out;
   }
 
-  /* توزيع الزيادة على الأيام بالتساوي (بدون كسر الترتيب) */
-  function spread(extra, slots) {
-    var out = [], acc = 0;
-    for (var i = 0; i < slots; i++) {
-      acc += extra;
-      if (acc >= slots) { out.push(1); acc -= slots; } else out.push(0);
-    }
+  /* ---------- بناء شهر: ٢٨ يوم (٥ حفظ + تسميع + بدون جديد) × ٤ أسابيع ----------
+     نمط المصدر: كل أسبوع ٦ أو ٧ صفحات.
+     أسبوع ٧ صفحات: ١ / ٢ / ١ / ٢ / ١   — أسبوع ٦ صفحات: ١ / ١ / ٢ / ١ / ١
+     (زي الشهر الأول في المصدر بالحرف: ١ ، ٢-٣ ، ٤ ، ٥-٦ ، ٧ | ٨ ، ٩ ، ١٠-١١ ، ١٢ ، ١٣ …) */
+  var WEEK_PAT = {
+    7: [1, 2, 1, 2, 1],
+    6: [1, 1, 2, 1, 1],
+    5: [1, 1, 1, 1, 1]
+  };
+  /* توزيع صفحات الأسبوع على ٥ أيام لما يكون غير ٦ أو ٧ */
+  function weekPattern(t) {
+    if (WEEK_PAT[t]) return WEEK_PAT[t].slice();
+    var q = Math.floor(t / 5), r = t - q * 5, out = [q, q, q, q, q];
+    var spots = { 1: [2], 2: [1, 3], 3: [1, 2, 3], 4: [0, 1, 2, 3] }[r] || [];
+    for (var i = 0; i < spots.length; i++) out[spots[i]] += 1;
     return out;
   }
-
-  /* ---------- بناء شهر: ٢٨ يوم (٥ حفظ + تسميع + بدون جديد) × ٤ أسابيع ---------- */
   function buildMonth(r) {
     var days = [], page = r.from;
-    var base = Math.floor(r.count / NEW_DAYS), rem = r.count - base * NEW_DAYS;
-    var extra = spread(rem, NEW_DAYS), k = 0;
+    var base = Math.floor(r.count / 4), rem = r.count - base * 4;
+    /* الزيادة تتوزع على الأسابيع ١ و٣ الأول (٧ ، ٦ ، ٧ ، ٦) زي المصدر */
+    var extra = [0, 0, 0, 0], order = [0, 2, 1, 3];
+    for (var e = 0; e < rem; e++) extra[order[e]] = 1;
     for (var w = 0; w < 4; w++) {
       var weekFrom = page, weekCount = 0;
+      var pat = weekPattern(base + extra[w]);
       for (var d = 0; d < 5; d++) {
-        var n = base + extra[k++];
+        var n = pat[d];
         if (n <= 0) {
-          /* شهر صفحاته أقل من ٢٠: اليوم يبقى «بدون جديد» بدل صفحة صفر */
           days.push({ kind: 'rest', week: w + 1, day: d + 1 });
           continue;
         }
@@ -23719,7 +23727,7 @@
       out[k] = p.months.map(function (m) {
         var sum = 0;
         m.days.forEach(function (d) { if (d.kind === 'new') sum += d.count; });
-        return { from: m.from, to: m.to, count: m.count, newPages: sum, days: m.days.length };
+        return { from: m.from, to: m.to, count: m.count, newPages: sum, days: m.days.length, detail: m.days };
       });
     });
     return out;
