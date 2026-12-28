@@ -9276,7 +9276,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.50';
+  var VERSION = '1.13.51';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -23699,6 +23699,15 @@
       '<button class="hz-reset" data-act="hifzReset" data-arg="[]">تصفير تقدم الخطة</button></div>';
 
     el.innerHTML = out;
+    /* الجدول قبل ليستة الشهور عشان يبان من غير تمرير طويل */
+    var kcard = null, mcard = null, cs = el.children;
+    for (var ci = 0; ci < cs.length; ci++) {
+      var h3 = cs[ci].querySelector && cs[ci].querySelector('h3');
+      if (!h3) continue;
+      if (h3.textContent.indexOf('جدول ختم') > -1) kcard = cs[ci];
+      if (h3.textContent.indexOf('شهور') > -1) mcard = cs[ci];
+    }
+    if (kcard && mcard) mcard.parentNode.insertBefore(kcard, mcard);
   };
 
   /* مدخل من قسم القرآن */
