@@ -60,6 +60,15 @@
     return IC.moon;
   }
 
+  /* مشاركة التخمين مع موديولات تانية (محرر العادة في p70) عشان مصدر واحد للحقيقة */
+  try {
+    A._habitCatOf = catOf;
+    A._habitIconOf = iconOf;
+    A._habitCats = CATS;
+    A._habitCatName = CAT_NAME;
+    A._habitIconKeys = IC_KEYS;
+  } catch (e) {}
+
   /* ---------- إنجاز اليوم / التكرار ---------- */
   function doneOn(h, day) {
     if (!h) return false;

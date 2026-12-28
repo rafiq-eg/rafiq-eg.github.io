@@ -9276,7 +9276,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.39';
+  var VERSION = '1.13.40';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -22741,6 +22741,15 @@
     return IC.moon;
   }
 
+  /* مشاركة التخمين مع موديولات تانية (محرر العادة في p70) عشان مصدر واحد للحقيقة */
+  try {
+    A._habitCatOf = catOf;
+    A._habitIconOf = iconOf;
+    A._habitCats = CATS;
+    A._habitCatName = CAT_NAME;
+    A._habitIconKeys = IC_KEYS;
+  } catch (e) {}
+
   /* ---------- إنجاز اليوم / التكرار ---------- */
   function doneOn(h, day) {
     if (!h) return false;
@@ -22921,8 +22930,10 @@
   function an(n) { return A.arNum(n); }
   function esc(x) { return A.esc(x == null ? '' : String(x)); }
 
-  var CATS = [['deen', 'الدين'], ['health', 'الصحة'], ['mind', 'العقل والتعلم'], ['money', 'المال'],
-              ['people', 'العلاقات'], ['self', 'تطوير الذات'], ['daily', 'الحياة اليومية']];
+  /* نفس أقسام شاشة العادات بالظبط (مصدر واحد) عشان أي عادة تتحفظ بنفس قسمها */
+  var CATS = A._habitCats || [['deen', 'الدين'], ['health', 'الصحة'], ['mind', 'العقل والتعلم'], ['money', 'المال'],
+              ['people', 'العلاقات'], ['self', 'تطوير الذات'], ['daily', 'الحياة اليومية'],
+              ['study', 'الدراسة'], ['work', 'العمل'], ['sport', 'الرياضة']];
   var CAT_NAME = {};
   CATS.forEach(function (c) { CAT_NAME[c[0]] = c[1]; });
 
@@ -22980,6 +22991,8 @@
     ['daily', 'تنظيف الغرفة', 'يومي · ١٠ دقائق', 'sun'],
     ['daily', 'بدون موبايل قبل النوم', 'آخر ساعة', 'moon']
   ];
+
+  try { setTimeout(normalizeHabits, 400); } catch (e) {}
 
   var libFilter = 'all';
   var libSel = {};
@@ -23043,12 +23056,47 @@
   var editIdx = -1;
   var draft = null;
 
+  /* نفس تخمين الليستة: القسم من الاسم، والأيقونة الافتراضية من القسم */
+  function guessCat(h) {
+    if (A._habitCatOf) return A._habitCatOf(h);
+    if (h && h.cat && CAT_NAME[h.cat]) return h.cat;
+    return 'daily';
+  }
+  function iconKeyFor(c) {
+    /* الأولوية لماب الليستة نفسها عشان مفيش مصدرين للحقيقة */
+    if (A._habitIconOf) {
+      try {
+        var svg = A._habitIconOf({ t: '', cat: c });
+        for (var k = 0; k < IC_KEYS.length; k++) if (ICONS[IC_KEYS[k]] === svg) return IC_KEYS[k];
+      } catch (e) {}
+    }
+    if (c === 'deen') return 'quran';
+    if (c === 'health') return 'drop';
+    if (c === 'sport') return 'sun';
+    if (c === 'mind' || c === 'study') return 'book';
+    if (c === 'money' || c === 'people') return 'flag';
+    return 'moon';
+  }
+  /* تطبيع البيانات مرة واحدة: أي عادة قديمة ناقصة cat/icon تتكتب بقيمها المخمّنة وتتخزن */
+  function normalizeHabits() {
+    var hs = S().habits || [], changed = 0;
+    for (var i = 0; i < hs.length; i++) {
+      var h = hs[i];
+      if (!h || typeof h !== 'object') continue;
+      if (!h.cat || !CAT_NAME[h.cat]) { h.cat = guessCat(h); changed++; }
+      if (!h.icon || !ICONS[h.icon]) { h.icon = iconKeyFor(h.cat); changed++; }
+    }
+    if (changed) { try { A.save(); } catch (e) {} }
+    return changed;
+  }
+
   function openEditor(i) {
+    normalizeHabits();
     var h = (S().habits || [])[i];
     if (!h) return;
     editIdx = i;
     draft = {
-      t: h.t || '', desc: h.desc || '', cat: h.cat || 'daily', icon: h.icon || 'sun',
+      t: h.t || '', desc: h.desc || '', cat: guessCat(h), icon: (h.icon && ICONS[h.icon]) ? h.icon : iconKeyFor(guessCat(h)),
       color: h.color || '', rep: h.rep || (h.week && h.week.length && h.week.length < 7 ? 'days' : 'daily'),
       week: (h.week || []).slice(), times: (h.times || (h.time ? [h.time] : [])).slice(),
       goalDays: h.goalDays || 0, goalId: h.goalId || '', voice: !!h.voice,
@@ -23266,6 +23314,7 @@
   /* ---------- زر «عادات جاهزة» في شاشة العادات ---------- */
   var habitsBase = App.screens.habits;
   App.screens.habits = function () {
+    normalizeHabits();
     habitsBase();
     var el = document.getElementById('s-habits');
     if (!el) return;
