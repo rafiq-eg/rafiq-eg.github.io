@@ -130,7 +130,7 @@
       '<span class="hl-ic">' + iconOf(h) + '</span>' +
       '<span class="hl-tx"><b>' + esc(h.t || h.name || '') + (isNew(h) ? '<i class="hl-new">جديد</i>' : '') + '</b>' +
         '<small>' + esc(sub) + '</small></span>' +
-      '<span class="hl-st">' + (st ? '<i class="hl-fire">🔥</i>' + an(st) : '—') + '</span>' +
+      '<span class="hl-st">' + (st ? '<i class="hl-fire"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c.6 3 2.2 4.4 3.6 6.2C17 10 18 11.7 18 14a6 6 0 0 1-12 0c0-2 .8-3.6 2-5.2.5 1.2 1.2 1.9 2 2.2-.4-2.9.3-5.9 2-9Z"/></svg></i>' + an(st) : '—') + '</span>' +
       '<button class="hl-chk' + (on ? ' on' : '') + '" data-act="hlCheck" data-arg="' + A.esc(JSON.stringify([i])) + '" aria-label="إنجاز">' +
         (on ? '✓' : '') + '</button></div>';
   }

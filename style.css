@@ -2255,6 +2255,7 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .hl-tx small{font-size:11.5px;color:var(--muted);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hl-new{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:#C4574A;border-radius:6px;padding:1px 5px}
 .hl-st{font-size:12px;font-weight:800;color:var(--muted);display:flex;align-items:center;gap:3px;flex:0 0 auto}
-.hl-fire{font-style:normal;font-size:11px}
+.hl-fire{font-style:normal;display:inline-flex;color:#D97706}
+.hl-fire svg{width:12px;height:12px}
 .hl-chk{width:26px;height:26px;border-radius:50%;border:1.6px solid var(--line);background:transparent;color:#fff;font-size:13px;font-weight:800;line-height:1;flex:0 0 auto;display:flex;align-items:center;justify-content:center}
 .hl-chk.on{background:var(--teal);border-color:var(--teal)}
