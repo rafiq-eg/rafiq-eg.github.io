@@ -504,6 +504,9 @@
   /* one file per surah: mp3quran.net and way2quran.com both number the surahs
      the way the mushaf does, so the address is the surah number, padded. */
   function isSurahMode(rec) { return !!(RECITERS[rec] && RECITERS[rec].src); }
+  /* AYAH-DL: القرّاء اللي عندهم مصدر آية-بآية (ملف صغير لكل آية). ضغطة الآية
+     بتشغّل ملف الآية نفسه — زي عبد الباسط — من غير تقدية ولا جدول أوقات. */
+  function ayahSrc(r) { return !!(r && (r.qbase || r.cdn || r.prim || r.eaDir)); }
   function surahUrl(rec, s) {
     var r = RECITERS[rec] || {}, n = pad3(s + 1);
     if (r.src === 'golden') return 'https://cdn.goldenquran.org/recitations/' + r.gid + '-' + (s + 1) + '.mp3';
@@ -522,7 +525,8 @@
     return r.have ? r.have.length : 114;
   }
   function urlFor(rec, s, a) {
-    if (isSurahMode(rec)) {
+    var _pa = !!(player && player.perAyah);
+    if (isSurahMode(rec) && !_pa) {
       return localFile(rec, s, 0) ? APP_HOST + 'audio/' + RECITERS[rec].dir + '/' + pad3(s + 1) + '.mp3' : surahUrl(rec, s);
     }
     var name = RECITERS[rec].dir + '/' + pad3(s + 1) + pad3(a + 1) + '.mp3';
@@ -533,7 +537,8 @@
   function localFile(rec, s, a) {
     var b = bridge();
     if (!b) return '';
-    try { return b.dlLocal(RECITERS[rec].dir, s + 1, isSurahMode(rec) ? 0 : a + 1) || ''; } catch (e) { return ''; }
+    var _pa2 = !!(player && player.perAyah);
+    try { return b.dlLocal(RECITERS[rec].dir, s + 1, (isSurahMode(rec) && !_pa2) ? 0 : a + 1) || ''; } catch (e) { return ''; }
   }
   var dlFiles = {};       /* recDir -> {surah: count} */
   var dlJobs = {};        /* "rec|surah" -> state */
@@ -649,7 +654,8 @@
   }
   function dlHave(rec, surah) { return (dlFiles[RECITERS[rec].dir] || {})[String(surah)] || 0; }
   function dlNeed(rec, surah) {
-    if (isSurahMode(rec)) return 1;
+    var _r0 = RECITERS[rec] || {};
+    if (isSurahMode(rec) && !(_r0.qbase || _r0.cdn || _r0.prim || _r0.eaDir)) return 1;
     var entries = dlAyahs(rec, surah);
     return entries ? entries.length : ayahCount(surah - 1);
   }
@@ -679,7 +685,8 @@
     if (!need || dlHave(rec,surah) >= need || dlJobs[dir + '|' + surah]) return false;
     /* الاسم اللي الملف بيتخزن بيه = اللي المشغّل بيدوّر عليه، مش اسم الرابط:
        goldenquran بيسمّي الملف `146-33.mp3` وglobalquran بيرقمه بالآية العام */
-    if (isSurahMode(rec)) urls.push({ u: surahUrl(rec, surah - 1), n: pad3(surah) + '.mp3' });
+    var _r1 = RECITERS[rec] || {};
+    if (isSurahMode(rec) && !(_r1.qbase || _r1.cdn || _r1.prim || _r1.eaDir)) urls.push({ u: surahUrl(rec, surah - 1), n: pad3(surah) + '.mp3' });
     else {
       var entries = dlAyahs(rec, surah), rr = RECITERS[rec];
       for (var i=0;i<need;i++) {
@@ -850,8 +857,19 @@
   function dlSurahRow(rec, s2) {
     var dir=RECITERS[rec].dir, have=dlHave(rec,s2), need=dlNeed(rec,s2);
     var full = need && dlIsFullSurah(rec,s2,need);
-    var detail = isSurahMode(rec) ? 'سورة كاملة' : A.arNum(need) + ' آية';
-    if (need && !full) detail += ' متاحة من ' + A.arNum(ayahCount(s2 - 1));
+    var detail;
+    if (!isSurahMode(rec)) {
+      detail = A.arNum(need) + ' آية';
+      if (need && !full) detail += ' متاحة من ' + A.arNum(ayahCount(s2 - 1));
+    } else if (need > 1) {
+      /* قارئ عنده مصدر آية-بآية: السورة الكاملة بقت عدد ملفات، مش ملف واحد،
+         فالصف لازم يقول العدد — قبل كده كان بيكتب «سورة كاملة» بس واللي
+         بيدوس «تنزيل» مش عارف إنه بينزّل ٢٨٦ ملف. */
+      detail = (full ? 'سورة كاملة · ' : '') + A.arNum(need) + ' ملف' +
+        (full ? '' : ' من ' + A.arNum(ayahCount(s2 - 1)));
+    } else {
+      detail = 'سورة كاملة';
+    }
     var meta = A.arNum(s2) + ' · ' + detail + ' · ' + humanSize(surahBytes(rec,s2));
     if (!need) {
       return '<div class="dlrow un"><div class="dln"><b>' + A.esc(surahName(s2 - 1)) + '</b>' +
@@ -989,7 +1007,7 @@
     /* على الويب مفيش جسر أندرويد: التنزيل بيمشي بكاش المتصفح */
     var webDl = (typeof bridge === 'function' && !bridge() && App.dlWeb)
       ? '<div class="card" style="background:var(--teal-tint)"><div style="font-size:13.5px;font-weight:800;margin-bottom:4px">تنزيل للأوفلاين على الويب</div>' +
-        '<div class="muted" style="font-size:12px;line-height:1.8">بنحفظ التلاوة في المتصفح نفسه، وتشتغل بعدها من غير إنترنت. القارئ اللي ملفه سورة كاملة بس.</div>' +
+        '<div class="muted" style="font-size:12px;line-height:1.8">بنحفظ التلاوة في المتصفح نفسه، وتشتغل بعدها من غير إنترنت — لكل قارئ عنده مصدر تلاوة.</div>' +
         '<button class="btn-teal" style="width:100%;margin-top:8px" data-act="dlWebOpen">افتح مدير التنزيل</button></div>'
       : '';
     var head = webDl + '<div class="chips" style="margin-top:4px">' + RECITERS.map(function (r, i) {
@@ -1077,6 +1095,8 @@
   var SCH = { on: false, plan: [], next: 0, endTime: 0, sched: [], nodes: [], tick: null,
               busy: {}, bad: {}, fails: 0, seams: [], maxSeam: 0, gapCount: 0, resumeOff: 0,
               handoff: false };
+  /* قارئ اتثبت إن ملفاته ما بتقبلش fetch (CORS): بنكمّل بمسار العنصرين */
+  var EL_ONLY = {};
 
   /* 'one' = يبدأ من الآية ويكمّل حسب نوع القارئ، 'ayah' = الآية دي بس ويقف،
      'surah' = لآخر السورة، 'quran' = لآخر المصحف */
@@ -1216,7 +1236,22 @@
           SCH.busy[idx] = 0; schPump();
         }, function () {
           if (tok !== PB.tok) return;
-          SCH.busy[idx] = 0; SCH.bad[idx] = 1; schPump();
+          SCH.busy[idx] = 0; SCH.bad[idx] = 1;
+          /* AYAH-DL: فشل متتالي (مصدر مش بيدّي CORS مثلًا) — بنحوّل القارئ ده
+             لمسار العنصرين مرة واحدة بدل ما نعدّي الآيات كلها */
+          if (player && player.perAyah) {
+            SCH.failN = (SCH.failN || 0) + 1;
+            if (SCH.failN >= 3) {
+              EL_ONLY[player.rec] = 1;
+              SCH.on = false;
+              var at = SCH.sched.length ? SCH.sched[SCH.sched.length - 1] : null;
+              var rs = at ? at.s : player.s, ra = at ? at.a : player.a, rm = player.mode;
+              SCH.failN = 0;
+              elementPlay(rs, ra, player.rec, rm);
+              return;
+            }
+          }
+          schPump();
         });
       })(i, url, performance.now());
     }
@@ -1590,7 +1625,7 @@
     if (k === lastStart.k && now - lastStart.t < 400) return;
     lastStart.k = k; lastStart.t = now;
     stopAudio();
-    if (isSurahMode(rec)) {
+    if (isSurahMode(rec) && !ayahSrc(RECITERS[rec])) {
       /* ملف واحد للسورة. القارئ المؤقّت عنده جدول أوقات، فبنبدأ من بداية الآية
          المطلوبة نفسها بضبط موضع الملف على بدايتها في الجدول — مفتاح الجدول
          برقم السورة زي المصحف (s + 1)، مش بترتيبها من صفر. */
@@ -1632,7 +1667,9 @@
       if (!noMark) timedStart();
       return;
     }
-    player = { s: s, a: a, rec: rec, mode: normMode(mode), off: off || 0, page: page };
+    /* AYAH-DL: قارئ عنده مصدر آية-بآية + ضغطة آية = ملف الآية نفسه */
+    var _paMode = isSurahMode(rec) && ayahSrc(RECITERS[rec]);
+    player = { s: s, a: a, rec: rec, mode: normMode(mode), off: off || 0, page: page, perAyah: _paMode };
     applyRepeat(player);
     playing = true;
     savePos();
@@ -1641,7 +1678,14 @@
     /* goldenquran مابيرجّعش Access-Control-Allow-Origin: fetch من الصفحة
        بيتمنع، فمسار Web Audio بيفشل لكل آية حتى أونلاين. عنصر <audio> مش
        محتاج CORS، فبنستخدمه للقرّاء اللي مصدرهم golden. */
-    var noCors = !!(RECITERS[rec] && (RECITERS[rec].src === 'golden' || RECITERS[rec].qbase));
+    /* AYAH-DL: في وضع الآية-بآية الملفات جايّة من everyayah/globalquran (بتقبل
+       CORS) مش من goldenquran، فمحرّك Web Audio بيشتغل — وهو اللي بيلزق الآية
+       اللي بعدها على العيّنة اللي قبلها بالظبط، يعني مفيش فجوة أصلًا.
+       قبل كده كان أي قارئ مصدره golden بيروح لمسار العنصرين، وده مصدر الوقفة
+       اللي خالد سمعه بين الآيات. */
+    var perAyahPath = !!(player && player.perAyah);
+    var noCors = !!EL_ONLY[rec] || (!perAyahPath &&
+      !!(RECITERS[rec] && (RECITERS[rec].src === 'golden' || RECITERS[rec].qbase)));
     if (ctx && typeof fetch === 'function' && !noCors) {
       SCH.on = true;
       SCH.plan = [{ s: s, a: a }];

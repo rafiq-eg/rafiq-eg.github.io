@@ -4313,6 +4313,8 @@
   var SCH = { on: false, plan: [], next: 0, endTime: 0, sched: [], nodes: [], tick: null,
               busy: {}, bad: {}, fails: 0, seams: [], maxSeam: 0, gapCount: 0, resumeOff: 0,
               handoff: false };
+  /* قارئ اتثبت إن ملفاته ما بتقبلش fetch (CORS): بنكمّل بمسار العنصرين */
+  var EL_ONLY = {};
 
   /* 'one' = يبدأ من الآية ويكمّل حسب نوع القارئ، 'ayah' = الآية دي بس ويقف،
      'surah' = لآخر السورة، 'quran' = لآخر المصحف */
@@ -4452,7 +4454,22 @@
           SCH.busy[idx] = 0; schPump();
         }, function () {
           if (tok !== PB.tok) return;
-          SCH.busy[idx] = 0; SCH.bad[idx] = 1; schPump();
+          SCH.busy[idx] = 0; SCH.bad[idx] = 1;
+          /* AYAH-DL: فشل متتالي (مصدر مش بيدّي CORS مثلًا) — بنحوّل القارئ ده
+             لمسار العنصرين مرة واحدة بدل ما نعدّي الآيات كلها */
+          if (player && player.perAyah) {
+            SCH.failN = (SCH.failN || 0) + 1;
+            if (SCH.failN >= 3) {
+              EL_ONLY[player.rec] = 1;
+              SCH.on = false;
+              var at = SCH.sched.length ? SCH.sched[SCH.sched.length - 1] : null;
+              var rs = at ? at.s : player.s, ra = at ? at.a : player.a, rm = player.mode;
+              SCH.failN = 0;
+              elementPlay(rs, ra, player.rec, rm);
+              return;
+            }
+          }
+          schPump();
         });
       })(i, url, performance.now());
     }
@@ -4879,7 +4896,14 @@
     /* goldenquran مابيرجّعش Access-Control-Allow-Origin: fetch من الصفحة
        بيتمنع، فمسار Web Audio بيفشل لكل آية حتى أونلاين. عنصر <audio> مش
        محتاج CORS، فبنستخدمه للقرّاء اللي مصدرهم golden. */
-    var noCors = !!(RECITERS[rec] && (RECITERS[rec].src === 'golden' || RECITERS[rec].qbase));
+    /* AYAH-DL: في وضع الآية-بآية الملفات جايّة من everyayah/globalquran (بتقبل
+       CORS) مش من goldenquran، فمحرّك Web Audio بيشتغل — وهو اللي بيلزق الآية
+       اللي بعدها على العيّنة اللي قبلها بالظبط، يعني مفيش فجوة أصلًا.
+       قبل كده كان أي قارئ مصدره golden بيروح لمسار العنصرين، وده مصدر الوقفة
+       اللي خالد سمعه بين الآيات. */
+    var perAyahPath = !!(player && player.perAyah);
+    var noCors = !!EL_ONLY[rec] || (!perAyahPath &&
+      !!(RECITERS[rec] && (RECITERS[rec].src === 'golden' || RECITERS[rec].qbase)));
     if (ctx && typeof fetch === 'function' && !noCors) {
       SCH.on = true;
       SCH.plan = [{ s: s, a: a }];
@@ -9252,7 +9276,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.23';
+  var VERSION = '1.13.26';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
