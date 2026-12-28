@@ -9276,7 +9276,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.46';
+  var VERSION = '1.13.47';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -23491,6 +23491,11 @@
     return { m: mi, d: di, day: p.months[mi].days[di] };
   }
 
+  function startLabel(iso) {
+    try { if (A.dateLabel) return A.dateLabel(new Date(iso + 'T00:00:00')); } catch (e) {}
+    return iso;
+  }
+
   var openMonth = -1;
 
   /* ---------- أحداث ---------- */
@@ -23586,7 +23591,7 @@
       /* ورد النهاردة */
       var ts = todaySlot();
       out += '<div class="card"><div class="card-h"><h3>ورد النهاردة</h3>' +
-        (h.startedAt ? '<span class="pill p-low">بدأت ' + esc(A.arDigits ? A.arDigits(h.startedAt) : h.startedAt) + '</span>'
+        (h.startedAt ? '<span class="pill p-low">بدأت ' + esc(startLabel(h.startedAt)) + '</span>'
                      : '<span class="pill p-mid">لسه ما بدأتش</span>') + '</div>';
       if (ts) {
         var dd = ts.day;
@@ -23599,7 +23604,7 @@
             : dd.kind === 'review' ? '<div class="muted" style="font-size:12px;margin-top:4px">صفحات ' + an(dd.from) + ' إلى ' + an(dd.to) + ' (' + an(dd.count) + ' صفحة)</div>'
             : '<div class="muted" style="font-size:12px;margin-top:4px">تعويض ما فات أو تثبيت أصعب موضع</div>') +
           '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="hifzDay" data-arg="' +
-            A.esc(JSON.stringify([ts.m, ts.d])) + '">' + (isDone(p.id, ts.m, ts.d) ? 'تم ✓ (دوس للإلغاء)' : 'علّم «تم»') + '</button></div>';
+            A.esc(JSON.stringify([ts.m, ts.d])) + '">' + (isDone(p.id, ts.m, ts.d) ? 'تم — دوس للإلغاء' : 'علّم «تم»') + '</button></div>';
       } else {
         out += '<div class="hz-empty">الخطة كاملة متعلّمة — بارك الله فيك. تقدر تصفّر التقدم من تحت.</div>';
       }
