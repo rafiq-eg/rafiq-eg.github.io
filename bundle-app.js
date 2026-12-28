@@ -9276,7 +9276,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.51';
+  var VERSION = '1.13.52';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -23714,18 +23714,25 @@
   var baseQuran = App.screens.quran;
   if (baseQuran) {
     App.screens.quran = function () {
+      /* الشاشة الأساسية الأول — أي خطأ هنا لازم ما يمنعش رسمها */
       baseQuran.apply(this, arguments);
-      var el = document.getElementById('s-quran');
-      if (!el || el.querySelector('.hz-entry')) return;
-      var h = H(), p = plan();
-      var card = document.createElement('div');
-      card.className = 'card hz-entry';
-      card.innerHTML = '<div class="card-h"><h3>خطط حفظ القرآن</h3>' +
-        (p ? '<span class="pill p-low">' + esc(p.name) + '</span>' : '<span class="pill p-mid">٣ خطط</span>') + '</div>' +
-        '<div class="muted" style="font-size:13px;line-height:1.9">خطة سنة، سنتين، و٣ سنين — ٦٠٤ صفحة، كل شهر ٢٨ يوم. ومعاها جدول ختم القرآن.</div>' +
-        '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="go" data-arg="[&quot;hifz&quot;]">افتح الخطط</button>';
-      /* الكارت فوق خالص عشان يبان من غير تمرير */
-      el.insertBefore(card, el.children[1] || null);
+      try {
+        var el = document.getElementById('s-quran');
+        if (!el || el.querySelector('.hz-entry')) return;
+        var p = plan();
+        var card = document.createElement('div');
+        card.className = 'card hz-entry';
+        card.innerHTML = '<div class="card-h"><h3>خطط حفظ القرآن</h3>' +
+          (p ? '<span class="pill p-low">' + esc(p.name) + '</span>' : '<span class="pill p-mid">٣ خطط</span>') + '</div>' +
+          '<div class="muted" style="font-size:13px;line-height:1.9">خطة سنة، سنتين، و٣ سنين — ٦٠٤ صفحة، كل شهر ٢٨ يوم. ومعاها جدول ختم القرآن.</div>' +
+          '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="go" data-arg="[&quot;hifz&quot;]">افتح الخطط</button>';
+        /* الكارت فوق خالص عشان يبان من غير تمرير */
+        var anchor = el.children[1] || null;
+        if (anchor && anchor.parentNode === el) el.insertBefore(card, anchor);
+        else el.insertBefore(card, el.firstChild);
+      } catch (e) {
+        try { window.__hzEntryErr = String(e && e.stack || e); } catch (e2) {}
+      }
     };
   }
 
