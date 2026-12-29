@@ -3229,6 +3229,7 @@
   else boot();
 })();
 
+
 ;
 /* ==== p5-mushaf.js ==== */
 /* Khaled Yousry — المصحف: صفحات مصحف المدينة (١٥ سطر)، تلاوة، تفسير، بحث، ختمة */
@@ -9291,7 +9292,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.54';
+  var VERSION = '1.13.55';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -23799,6 +23800,7 @@
 
   var HIJRI_Y = 1448, HIJRI_M = 9;   /* رمضان ١٤٤٨ */
   var AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  var WD_S = ['أحد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة', 'سبت'];   /* أسماء الأيام مختصرة عشان الجدول يبان */
 
   /* ---------- تحويل التاريخ ---------- */
   function jdnOf(y, m, d) {
@@ -23845,7 +23847,7 @@
         '<div style="font-family:\'Amiri Quran\',\'Scheherazade New\',serif;font-size:19px;line-height:2.15;text-align:center;color:var(--ink)">' +
           esc(txt) +
         '</div>' +
-        '<div style="text-align:center;margin-top:10px;font-size:12px;color:var(--muted)">﴿ شهر رمضان الذي أُنزل فيه القرآن ﴾</div>' +
+        '<div style="text-align:center;margin-top:10px;font-size:12px;color:var(--muted)">﴿ ' + esc(txt.split(/\s+/).slice(0, 4).join(' ')) + ' ﴾</div>' +
       '</div></div>';
   }
 
@@ -23853,25 +23855,26 @@
   function imsakiyaCard(days) {
     var c = A.city();
     var st = S();
-    var method = (st.settings && st.settings.method) ? String(st.settings.method) : 'Egypt';
+    var mk = (st.settings && st.settings.method) ? String(st.settings.method) : 'egypt';
+    var method = (window.Prayer && window.Prayer.METHODS && window.Prayer.METHODS[mk] && window.Prayer.METHODS[mk].name) ? String(window.Prayer.METHODS[mk].name) : mk;
     var madhab = (st.settings && st.settings.madhab === 'hanafi') ? 'الحنفي' : 'الجمهور';
     var todayKey = A.ymd(new Date());
     var h = '<div class="card"><div class="card-h"><h3>إمساكية رمضان ' + an(HIJRI_Y) + '</h3>' +
       '<span class="pill p-low">' + an(days.length) + ' يوم</span></div>' +
       '<div class="muted" style="font-size:12px;line-height:1.9;margin-bottom:8px">' + esc(c.n) + ' · طريقة الحساب: ' + esc(method) + ' · العصر: مذهب ' + madhab + '</div>' +
-      '<div class="hz-tbl-wrap"><table class="hz-tbl" style="font-size:12px"><thead><tr>' +
-      '<th>اليوم</th><th>هجري</th><th>ميلادي</th><th>الفجر</th><th>الشروق</th><th>الظهر</th><th>العصر</th><th>المغرب</th><th>العشاء</th>' +
+      '<div class="hz-tbl-wrap"><table class="hz-tbl" style="font-size:11px"><thead><tr>' +
+      '<th>اليوم</th><th>رمضان</th><th>ميلادي</th><th>فجر</th><th>شروق</th><th>ظهر</th><th>عصر</th><th>مغرب</th><th>عشاء</th>' +
       '</tr></thead><tbody>';
     for (var i = 0; i < days.length; i++) {
       var d = days[i], t = null;
       try { t = A.timesFor(d.date); } catch (e) { t = null; }
       var isToday = A.ymd(d.date) === todayKey;
       h += '<tr class="' + (isToday ? 'on' : '') + '">' +
-        '<td class="hz-tbl-n">' + an(d.hd) + '</td>' +
-        '<td>' + an(d.hd) + ' رمضان</td>' +
-        '<td dir="ltr" style="white-space:nowrap">' + an(d.d) + ' ' + AR_MONTHS[d.m - 1] + '</td>' +
+        '<td class="hz-tbl-n">' + WD_S[d.date.getDay()] + '</td>' +
+        '<td style="white-space:nowrap">' + an(d.hd) + ' رمضان</td>' +
+        '<td style="white-space:nowrap">' + an(d.d) + ' ' + AR_MONTHS[d.m - 1] + '</td>' +
         (t ? ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].map(function (k) {
-          return '<td dir="ltr">' + (t[k] == null ? '—' : A.fmtT(t[k])) + '</td>';
+          return '<td dir="ltr" style="white-space:nowrap">' + (t[k] == null ? '—' : A.fmtT(t[k])) + '</td>';
         }).join('') : '<td colspan="6">—</td>') +
         '</tr>';
     }
