@@ -284,6 +284,8 @@
     if (stt && !stt.city) stt.city = '';
     step = 1;
     A.save();
+    /* التسجيل بيتبعت مرة واحدة لكل جهاز (الاسم والسن والبلد بس) */
+    try { if (A.registerSend) A.registerSend(); } catch (e) {}
     A.go('home');
   }
 
@@ -357,8 +359,13 @@
     var age = parseInt(ageRaw, 10);
     if (ageRaw && !(age >= 5 && age <= 120)) { A.toast('اكتب عمر صحيح'); return; }
     st.profile.name = nm;
-    var nmEn = ((document.getElementById('pf-name-en') || {}).value || '').trim();
-    if (nmEn) st.profile.nameEn = nmEn; else delete st.profile.nameEn;
+    /* خانة الاسم الإنجليزي اتشالت من الإعدادات: بنحدّثها بس لو الخانة موجودة،
+       عشان الاسم الإنجليزي المحفوظ قبل كده ما يتمسحش لوحده */
+    var enEl = document.getElementById('pf-name-en');
+    if (enEl) {
+      var nmEn = (enEl.value || '').trim();
+      if (nmEn) st.profile.nameEn = nmEn; else delete st.profile.nameEn;
+    }
     if (ageRaw) st.profile.age = age;
     var ctry = ((document.getElementById('pf-country') || {}).value || '').trim();
     if (ctry) st.profile.country = { code: ctry, name: A.countryName(ctry) || ctry };

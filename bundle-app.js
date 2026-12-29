@@ -9281,7 +9281,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.100';
+  var VERSION = '1.13.101';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -9776,10 +9776,8 @@
 
             '<div class="grp">تعديل البيانات الشخصية</div>' +
       App.ui.card(
-        '<label class="ob-lbl">' + A.t('الاسم بالعربي') + '</label>' +
-        '<input class="ob-in" id="pf-name" type="text" value="' + A.esc((A.state().profile && A.state().profile.name) || '') + '" placeholder="اسمك">' +
-        '<label class="ob-lbl" style="margin-top:12px">' + A.t('الاسم بالإنجليزي (اختياري)') + '</label>' +
-        '<input class="ob-in" id="pf-name-en" type="text" dir="ltr" value="' + A.esc((A.state().profile && A.state().profile.nameEn) || '') + '" placeholder="Khaled Yousry">' +
+        '<label class="ob-lbl">' + A.t('الاسم') + '</label>' +
+        '<input class="ob-in" id="pf-name" type="text" dir="auto" value="' + A.esc((A.state().profile && A.state().profile.name) || '') + '" placeholder="اسمك — عربي أو إنجليزي">' +
         '<label class="ob-lbl" style="margin-top:12px">العمر</label>' +
         '<input class="ob-in" id="pf-age" type="number" min="5" max="120" inputmode="numeric" value="' + A.esc(String(window.App.profileAge ? window.App.profileAge() : '')) + '" placeholder="كام سنة">' +
         '<label class="ob-lbl" style="margin-top:12px">البلد</label>' +
@@ -10458,8 +10456,13 @@
     var age = parseInt(ageRaw, 10);
     if (ageRaw && !(age >= 5 && age <= 120)) { A.toast('اكتب عمر صحيح'); return; }
     st.profile.name = nm;
-    var nmEn = ((document.getElementById('pf-name-en') || {}).value || '').trim();
-    if (nmEn) st.profile.nameEn = nmEn; else delete st.profile.nameEn;
+    /* خانة الاسم الإنجليزي اتشالت من الإعدادات: بنحدّثها بس لو الخانة موجودة،
+       عشان الاسم الإنجليزي المحفوظ قبل كده ما يتمسحش لوحده */
+    var enEl = document.getElementById('pf-name-en');
+    if (enEl) {
+      var nmEn = (enEl.value || '').trim();
+      if (nmEn) st.profile.nameEn = nmEn; else delete st.profile.nameEn;
+    }
     if (ageRaw) st.profile.age = age;
     var ctry = ((document.getElementById('pf-country') || {}).value || '').trim();
     if (ctry) st.profile.country = { code: ctry, name: A.countryName(ctry) || ctry };
