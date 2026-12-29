@@ -1657,6 +1657,19 @@
   }
   App.netNote = netNote;
 
+  /* أي خطأ في رسم شاشة يبان على الشاشة نفسها بدل ما تطلع فاضية */
+  function renderError(err) {
+    try {
+      var msg = String(err && err.message || err);
+      var stk = String(err && err.stack || '').split('\n').slice(0, 3).join(' | ');
+      window.__screenErr = current + ': ' + msg + ' :: ' + stk;
+      var host = document.getElementById('s-' + current);
+      if (host) {
+        host.innerHTML = '<div class="card" style="border:1px solid #C0392B;background:#FDEDEC;color:#7B241C;font:600 13px/1.8 Tajawal,system-ui,sans-serif;direction:rtl;text-align:right;padding:14px">خطأ في الشاشة: ' + msg + '<div style="font-weight:400;font-size:11px;margin-top:6px;word-break:break-all">' + stk + '</div></div>';
+      }
+    } catch (e) {}
+  }
+
   function render() {
     if (STORE_MEM) storeWarn();
     var f = App.screens[current];
@@ -1664,7 +1677,9 @@
     /* العنصر الثابت بيتشال من الشجرة قبل إعادة بناء الشاشة وبيرجع بعدها،
        فمفيش عنصر جديد ومفيش رجوع لأول الكليب */
     park();
-    if (f) f();
+    if (f) {
+      try { f(); } catch (err) { renderError(err); }
+    }
     registrySync();
     sweepClips();
     /* العدّاد بيتظبط الأول: startCountdown بينادي stopCountdown اللي بيوقف
@@ -2130,12 +2145,34 @@
   App.applyState = function (n) { state = n; save(); };
   App.validState = validShape;
 
+  /* ---------- حفظ اختيارات الواجهة ----------
+     كل اختيار بيعمله المستخدم (عرض، فلتر، تبويب، تصنيف) بيتحفظ في state.ui
+     وبيفضل زي ما هو بعد قفل الصفحة وفتحها. */
+  function uiGet(k, d) {
+    try {
+      var u = state && state.ui;
+      if (u && typeof u === 'object' && Object.prototype.hasOwnProperty.call(u, k)) {
+        var v = u[k];
+        return (v === undefined) ? d : v;
+      }
+    } catch (e) {}
+    return d;
+  }
+  function uiSet(k, v) {
+    try {
+      if (!state.ui || typeof state.ui !== 'object') state.ui = {};
+      state.ui[k] = v;
+      save();
+    } catch (e) {}
+    return v;
+  }
+
   /* expose internals used by later parts */
   App._ = {
     emptyAct: emptyAct,
     state: function () { return state; }, setState: function (s) { state = s; },
     defaults: defaults, applyState: function (n) { state = n; save(); },
-    save: save, id: id, ymd: ymd, today: today, addDays: addDays, dateLabel: dateLabel, arNum: arNum, arDigits: arDigits, normName: normName,
+    save: save, uiGet: uiGet, uiSet: uiSet, id: id, ymd: ymd, today: today, addDays: addDays, dateLabel: dateLabel, arNum: arNum, arDigits: arDigits, normName: normName,
     esc: esc, IC: IC, ring: ring, fmtClock: fmtClock, city: city, capitalCity: capitalCity, profileCountry: profileCountry, CITIES: CITIES, timesFor: timesFor, fmtT: fmtT, duhaWindow: duhaWindow,
     prayerInfo: prayerInfo, qiblaDeg: qiblaDeg, FARD: FARD, PNAMES: PNAMES, pad: pad, go: go,
     t: t, lang: lang, isRtl: isRtl, dayLetter: dayLetter, zoneNow: zoneNow, countryTz: countryTz,
@@ -2282,6 +2319,7 @@
       { k: 'notes', h: tile('notes', 'المفكرة', A.arNum(s.notes.length) + ' تسجيلات', A.IC.icNotes, 'tint-teal') },
       { k: 'board', h: tile('board', 'لوحة المحتوى', A.arNum(s.board.length) + ' أفكار', A.IC.icBoard, 'tint-gold') },
       { k: 'quran', h: tile('quran', 'ورد القرآن', A.arNum(w.pages) + ' من ' + A.arNum(w.target), A.IC.icWird, 'tint-teal') },
+      { k: 'ramadan', h: tile('ramadan', 'شهر رمضان', 'إمساكية وختمة', A.IC.moon, 'tint-gold') },
       { k: 'library', h: tile('library', 'المكتبة', A.arNum((s.books || []).length) + ' كتب', A.IC.icLibrary, 'tint-teal') },
       { k: 'seerah', h: tile('seerah', 'السيرة النبوية', (window.SEERAH && window.SEERAH.length) ? A.arNum(window.SEERAH.length) + ' فصل' : 'قسم جديد', A.IC.icSeerah, 'tint-gold') },
       { k: 'expenses', h: tile('expenses', 'المصروفات', A.arNum((s.expenses || []).length) + ' عملية', A.IC.icExpenses, 'tint-gold') },
@@ -2305,7 +2343,7 @@
       { k: 'tasks', label: 'مهامي' }, { k: 'prayer', label: 'مواقيت الصلاة' }, { k: 'adhkar', label: 'أذكاري' },
       { k: 'mushaf', label: 'المصحف' }, { k: 'tasbih', label: 'المسبحة' }, { k: 'goals', label: 'أهدافي' },
       { k: 'habits', label: 'العادات' }, { k: 'notes', label: 'المفكرة' },
-      { k: 'board', label: 'لوحة المحتوى' }, { k: 'quran', label: 'ورد القرآن' }, { k: 'library', label: 'المكتبة' },
+      { k: 'board', label: 'لوحة المحتوى' }, { k: 'quran', label: 'ورد القرآن' }, { k: 'ramadan', label: 'شهر رمضان' }, { k: 'library', label: 'المكتبة' },
       { k: 'seerah', label: 'السيرة النبوية' }, { k: 'expenses', label: 'المصروفات' }, { k: 'stats', label: 'الإحصاءات' },
       { k: 'asma', label: 'أسماء الله الحسنى' }
     ];
@@ -2831,7 +2869,7 @@
   var A = App._, S = function () { return A.state(); };
   var CATS = [['morning', 'الصباح'], ['evening', 'المساء'], ['night', 'النوم'], ['after', 'بعد الصلاة']];
   function catLabel(id) { return A.t(id === 'morning' ? 'الصباح' : id === 'evening' ? 'المساء' : id === 'night' ? 'النوم' : 'بعد الصلاة'); }
-  var cat = null, idx = 0;
+  var cat = A.uiGet('adhkar.cat', null), idx = A.uiGet('adhkar.idx', 0);
 
   function catNow() {
     if (!cat) cat = new Date().getHours() >= 16 ? 'evening' : 'morning';
@@ -2989,8 +3027,8 @@
     document.getElementById('s-adhkar').innerHTML = h + '<div style="height:14px"></div>';
   };
 
-  App.adhkarCat = function (c) { cat = c; idx = 0; A.render(); };
-  App.adhkarOpen = function (i) { idx = i; A.render(); };
+  App.adhkarCat = function (c) { cat = A.uiSet('adhkar.cat', c); idx = A.uiSet('adhkar.idx', 0); A.render(); };
+  App.adhkarOpen = function (i) { idx = A.uiSet('adhkar.idx', i); A.render(); };
   App.adhkarNext = function () {
     var items = listFor(catNow()), rec = dayRec();
     if (rec.done.indexOf(idx) < 0) { rec.done.push(idx); A.save(); }

@@ -178,18 +178,19 @@
       '<input id="tAtt" type="file" accept="image/*" style="display:none" onchange="App.taskAttachAdd(\'' + tid + '\', this)">' +
       '<button class="btn-line" style="width:100%" data-act="taskAttachPick" data-arg="[]">+ ' + T('صورة') + '</button>' +
       '<div style="font-size:13px;font-weight:800;margin:12px 0 6px">' + T('التكرار') + '</div>' +
-      '<div class="chips" style="margin-bottom:8px">' +
-      [['none', 'بدون'], ['daily', 'يومي'], ['weekly', 'أسبوعي'], ['monthly', 'شهري'], ['every_n', 'كل N أيام']].map(function (k) {
+      '<div class="chips" style="margin-bottom:8px;flex-wrap:wrap;overflow:visible">' +
+      [['none', 'بدون'], ['daily', 'يومي'], ['weekly', 'أيام محددة'], ['monthly', 'شهري'], ['every_n', 'كل N أيام']].map(function (k) {
         return '<button class="chip' + ((t.rep || {}).kind === k[0] ? ' on' : '') + '" data-act="taskSetRep" data-arg="' + A.esc(JSON.stringify([tid, k[0]])) + '">' + T(k[1]) + '</button>';
       }).join('') + '</div>' +
       ((t.rep || {}).kind === 'every_n'
         ? '<input id="tRepN" type="number" min="1" max="365" value="' + an((t.rep || {}).n || 1) + '" style="margin-bottom:8px" onchange="App.taskSetRepN(\'' + tid + '\', this.value)" aria-label="' + T('كل كام يوم') + '">'
         : '') +
       ((t.rep || {}).kind === 'weekly'
-        ? '<div class="chips" style="margin-bottom:8px">' + [0, 1, 2, 3, 4, 5, 6].map(function (d) {
+        ? '<div class="chips" style="margin-bottom:8px;flex-wrap:wrap;overflow:visible">' + [0, 1, 2, 3, 4, 5, 6].map(function (d) {
             var on = ((t.rep || {}).days || []).indexOf(d) >= 0;
             return '<button class="chip' + (on ? ' on' : '') + '" data-act="taskRepDay" data-arg="' + A.esc(JSON.stringify([tid, d])) + '">' + A.dayLetter(d) + '</button>';
-          }).join('') + '</div>'
+          }).join('') + '</div>' +
+          '<div class="muted" style="font-size:11.5px;margin-bottom:8px">' + T('اختار الأيام اللي المهمة تتكرر فيها. من غير اختيار = كل أسبوع.') + '</div>'
         : '') +
       ((t.rep || {}).kind !== 'none'
         ? '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span class="muted" style="font-size:12px">' + T('ينتهي في') + '</span>' +
@@ -345,11 +346,13 @@
   };
 
   /* ---------- شاشة المهام ---------- */
-  var view = 'list', filter = 'today', catFilter = '', sortBy = 'date', monthAnchor = null, pickedDay = '';
-  App.taskView = function (v) { view = v; A.render(); };
-  App.taskFilter = function (f) { filter = f; A.render(); };
-  App.taskCat = function (c) { catFilter = (catFilter === c ? '' : c); A.render(); };
-  App.taskSort = function (s2) { sortBy = s2; A.render(); };
+  var view = A.uiGet('tasks.view', 'list'), filter = A.uiGet('tasks.filter', 'today'),
+      catFilter = A.uiGet('tasks.catFilter', ''), sortBy = A.uiGet('tasks.sortBy', 'date'),
+      monthAnchor = null, pickedDay = '';
+  App.taskView = function (v) { view = A.uiSet('tasks.view', v); A.render(); };
+  App.taskFilter = function (f) { filter = A.uiSet('tasks.filter', f); A.render(); };
+  App.taskCat = function (c) { catFilter = A.uiSet('tasks.catFilter', catFilter === c ? '' : c); A.render(); };
+  App.taskSort = function (s2) { sortBy = A.uiSet('tasks.sortBy', s2); A.render(); };
   App.taskPickDay = function (d) { pickedDay = d; A.render(); };
   App.taskMonthStep = function (n) {
     var b = monthAnchor ? new Date(monthAnchor) : new Date();
@@ -502,7 +505,7 @@
     var selList = (byDay[sel] || []).slice(0, 20);
     h += '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 20px 4px">' +
       '<span style="font-size:15px;font-weight:800">' + esc(A.dateLabel(new Date(sel + 'T12:00:00'))) + '</span>' +
-      '<button class="btn-line" style="padding:6px 10px;font-size:12px" data-act="quickAddDay" data-arg="' + A.esc(JSON.stringify([sel])) + '">+ ' + T('مهمة') + '</button></div>';
+      '<button class="btn-line" style="padding:6px 10px;font-size:12px" data-act="quickAdd" data-arg="' + A.esc(JSON.stringify([sel])) + '">+ ' + T('مهمة') + '</button></div>';
     h += '<div class="card" style="padding:6px 16px">' + (selList.length ? selList.map(rowFor).join('') : '<div class="empty">' + T('مفيش مهام في اليوم ده.') + '</div>') + '</div>';
     return h;
   }

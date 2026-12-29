@@ -57,7 +57,7 @@
   function monthKey(d) { return String(d || '').slice(0, 7); }
   var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   function monthTitle(d) { return T(MONTHS[d.getMonth()]) + ' ' + A.arNum(d.getFullYear()); }
-  var shift = 0, filter = 'month';
+  var shift = A.uiGet('exp.shift', 0), filter = A.uiGet('exp.filter', 'month');
 
   function viewMonth() {
     var n = new Date();
@@ -126,7 +126,7 @@
       '<span style="display:flex;align-items:center;gap:8px">' +
       '<input type="text" inputmode="decimal" value="' + (tt.budget ? A.arNum((tt.budget / 100).toFixed(tt.budget % 100 ? 2 : 0)) : '') + '" placeholder="' + A.arNum(3000) + '" ' +
       'style="width:110px;border:1px solid var(--line);border-radius:12px;padding:8px;font-family:inherit;font-size:14px;background:var(--field);color:var(--ink);text-align:center" ' +
-      'data-act="expBudget" data-arg="[]" onchange="App.setBudget(this.value)"><span class="muted" style="font-size:12px">' + T('ج.م') + '</span></span></div></div>';
+      'onchange="App.setBudget(this.value)"><span class="muted" style="font-size:12px">' + T('ج.م') + '</span></span></div></div>';
 
     /* ميزانية كل تصنيف */
     var bars = '';
@@ -283,10 +283,11 @@
     shift += (+App._.arg1(arg) || 0);
     if (shift > 0) shift = 0;
     if (shift < -24) shift = -24;
+    A.uiSet('exp.shift', shift);
     A.render();
   });
   App.action('expFilter', function (arg) {
-    filter = String(App._.arg1(arg) || 'month');
+    filter = A.uiSet('exp.filter', String(App._.arg1(arg) || 'month'));
     A.render();
   });
   App.action('expDelete', function (arg) {

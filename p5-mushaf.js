@@ -221,7 +221,7 @@
   var view = 'index';       // index | page
   var page = 1;
   var query = '';
-  var tab = 'sor';          // sor | juz | page | ayat | khatma
+  var tab = A.uiGet('mushaf.tab', 'sor');   // sor | juz | page | ayat | khatma
   var hits = [];
   var player = null;
   var playing = false;
@@ -4174,7 +4174,7 @@
     App.openPage(n);
   };
 
-  App.mushafTab = function (t) { tab = t; view = 'index'; query = ''; hits = []; A.render(); warmSearch(); };
+  App.mushafTab = function (t) { tab = A.uiSet('mushaf.tab', t); view = 'index'; query = ''; hits = []; A.render(); warmSearch(); };
   /* حالة الفهرس/القارئ — بيستخدمها مكدّس التنقّل عشان الرجوع يرجّع نفس المكان */
   App.mushafState = function () { return { tab: tab, view: view, page: page }; };
   /* إضافات (صفحة السرعة وMediaSession): اللاعب الحالي، ومسح كاش فك الترميز

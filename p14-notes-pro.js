@@ -5,7 +5,7 @@
   var A = App._, S = function () { return A.state(); };
   if (!A || !window.App || !App.screens) return;
 
-  var search = '', cat = '', tagSel = '', editing = -1, saveT = null;
+  var search = '', cat = A.uiGet('notes.cat', ''), tagSel = A.uiGet('notes.tag', ''), editing = -1, saveT = null;
 
   function nowStamp() {
     var d = new Date();
@@ -124,8 +124,8 @@
     var inp = el && el.querySelector('.search');
     if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {} }
   };
-  App.noteCat = function (c) { cat = c; App.screens.notes(); };
-  App.noteTag = function (t) { tagSel = t; App.screens.notes(); };
+  App.noteCat = function (c) { cat = A.uiSet('notes.cat', c); App.screens.notes(); };
+  App.noteTag = function (t) { tagSel = A.uiSet('notes.tag', t); App.screens.notes(); };
   App.notePin = function (i) {
     var n = S().notes[i];
     if (!n) return;

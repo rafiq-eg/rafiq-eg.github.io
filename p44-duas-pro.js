@@ -40,7 +40,7 @@
     return { done: n, total: x.ids.length };
   }
 
-  var filter = 'الكل';
+  var filter = A.uiGet('duas.filter', 'الكل');
 
   /* ---------- الشاشة ---------- */
   App.screens.duas = function () {
@@ -106,7 +106,7 @@
 
   /* ---------- الأفعال ---------- */
   App.action('duaFilter', function (arg) {
-    filter = String(App._.arg1(arg) || 'الكل');
+    filter = A.uiSet('duas.filter', String(App._.arg1(arg) || 'الكل'));
     A.render();
   });
 

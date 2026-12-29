@@ -43,7 +43,7 @@
     for (var k in f.log) if (k > best) best = k;
     return best ? { d: best, v: f.log[best] } : null;
   }
-  var monthShift = 0;
+  var monthShift = A.uiGet('fast.shift', 0);
 
   function monthTitle(d) {
     var months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -190,6 +190,7 @@
     monthShift += (+App._.arg1(arg) || 0);
     if (monthShift > 6) monthShift = 6;
     if (monthShift < -24) monthShift = -24;
+    A.uiSet('fast.shift', monthShift);
     A.render();
   });
 

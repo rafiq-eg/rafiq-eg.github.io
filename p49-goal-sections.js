@@ -12,7 +12,7 @@
 
   var TYPES = ['daily', 'weekly', 'monthly', 'secondary', 'life'];
   var LABEL = { daily: 'أهداف يومية', weekly: 'أهداف أسبوعية', monthly: 'أهداف شهرية', secondary: 'أهداف ثانوية', life: 'أهداف العمر' };
-  var open = null, tab = 'log', drill = null;
+  var open = null, tab = A.uiGet('goals.tab', 'log'), drill = null;
 
   function typeOf(g) {
     var t = g && g.type;
@@ -213,7 +213,7 @@
     if (f) f.style.display = 'flex';
     A.render();
   };
-  App.goalSectionTab = function (t) { tab = t; drill = null; A.render(); };
+  App.goalSectionTab = function (t) { tab = A.uiSet('goals.tab', t); drill = null; A.render(); };
   App.goalDrill = function (gid) { drill = gid; A.render(); };
   App.goalDrillClose = function () { drill = null; A.render(); };
   App.goalSectionSnap = function () {

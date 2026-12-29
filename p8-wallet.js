@@ -222,8 +222,8 @@
   /* ================= المصروفات ================= */
   var CATS = [['أكل', '#E06B5B'], ['مواصلات', '#2A8C70'], ['بيت', '#C99A34'], ['شغل', '#5C6F67'], ['تاني', '#8C9A93']];
   function catLabel(c) { return ({'أكل':'طعام','مواصلات':'تنقّل','بيت':'منزل','شغل':'عمل','تاني':'أخرى'})[c] || c; }
-  var exFilter = 'month';
-  var monthShift = 0;
+  var exFilter = A.uiGet('wallet.filter', 'month');
+  var monthShift = A.uiGet('wallet.shift', 0);
 
   function catColor(c) {
     for (var i = 0; i < CATS.length; i++) if (CATS[i][0] === c) return CATS[i][1];
@@ -330,10 +330,11 @@
       '<div style="height:14px"></div>';
   };
 
-  App.expFilter = function (f) { exFilter = f; A.render(); };
+  App.expFilter = function (f) { exFilter = A.uiSet('wallet.filter', f); A.render(); };
   App.expMonth = function (n) {
     monthShift += n;
     if (monthShift > 0) monthShift = 0;
+    A.uiSet('wallet.shift', monthShift);
     A.render();
   };
   App.setBudget = function (v) {

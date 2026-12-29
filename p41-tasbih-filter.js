@@ -6,7 +6,7 @@
   var App = window.App;
   var A = App._;
   function T(x) { return A.t(x); }
-  var q = '', kind = 'all';
+  var q = '', kind = A.uiGet('tasbih.kind', 'all');
 
   function apply() {
     var host = document.getElementById('s-tasbih');
@@ -66,7 +66,7 @@
   }
 
   App.action('msbFilterKind', function (arg) {
-    kind = String(App._.arg1(arg) || 'all');
+    kind = A.uiSet('tasbih.kind', String(App._.arg1(arg) || 'all'));
     var host = document.getElementById('s-tasbih');
     if (host) {
       var btns = host.querySelectorAll('#msbFilter [data-act="msbFilterKind"]');
