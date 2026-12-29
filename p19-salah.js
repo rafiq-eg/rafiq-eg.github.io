@@ -155,7 +155,6 @@
       'فادعُ في يوم الجمعة كله.</div>' +
       '<div class="card-h" style="margin-top:12px"><h3 style="font-size:14.5px">الصلاة على النبي</h3>' +
       '<span class="pill p-mid">' + A.arNum(f.salawat) + '</span></div>' +
-      '<div class="muted" style="font-size:12px;line-height:1.7">عدّاد للتذكير، مش عدّاد حسنات.</div>' +
       '<button class="btn-teal" style="width:100%;margin-top:9px" data-act="friSalawat" data-arg="[]">صلِّ على النبي</button>' +
       win + '</div>';
   };
