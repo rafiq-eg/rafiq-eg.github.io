@@ -308,19 +308,6 @@
       '<button class="round-btn" data-act="go" data-arg="[&quot;more&quot;]" aria-label="رجوع للإعدادات">' + A.IC.chev + '</button></div>';
     h += '<div class="card">' + previewHTML() + '</div>';
 
-    /* ٠) أيقونة رفيق: رفع صورة من الجهاز + الحجم */
-    var lu = logoURL(), lp = logoScale();
-    h += '<div class="card"><div class="card-h"><h3>أيقونة رفيق</h3><span class="pill" id="hc-logo-pct">' + A.arNum(lp) + '٪</span></div>' +
-      '<div class="hc-logo-prev">' + (lu
-        ? '<img src="' + lu + '" alt="أيقونة رفيق" style="width:' + Math.round(lp * 0.6) + 'px;height:auto;display:block;margin:0 auto">'
-        : '<img src="icons/icon-192.png" alt="أيقونة رفيق" style="width:' + Math.round(lp * 0.6) + 'px;height:auto;display:block;margin:0 auto">') + '</div>' +
-      '<label class="hc-up"><input type="file" accept="image/*" onchange="App.hcLogoUp(this)"><span>ارفع صورة من جهازك</span></label>' +
-      (lu ? '<button class="hc-go" style="width:100%;margin-top:8px" data-act="hcLogoClear" data-arg="[]">إرجاع أيقونة رفيق</button>' : '') +
-      '<div class="hc-sub">حجم الأيقونة</div>' +
-      '<input class="hc-range" dir="rtl" type="range" min="50" max="120" step="5" value="' + lp + '" ' +
-      'oninput="App.hcLogoScale(this.value,0)" onchange="App.hcLogoScale(this.value,1)" aria-label="حجم أيقونة رفيق">' +
-      '<div class="hc-note">علم فلسطين تحت الأيقونة ما بيتغيّرش.</div></div>';
-
     /* ١) التمدد */
     h += '<div class="card"><div class="card-h"><h3>التمدد</h3><span class="pill">' + A.arNum(c.px) + ' بكسل</span></div>' +
       chips(SCALES, scaleOf(c.px), 'hcScale') +

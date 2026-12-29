@@ -9274,7 +9274,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.91';
+  var VERSION = '1.13.94';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -9627,6 +9627,94 @@
   };
 
   /* ================= الإعدادات ================= */
+  /* ---------- تبويبات الإعدادات ----------
+     الشاشة كانت سكرول طويل؛ بقت ٥ تبويبات، والمحتوى نفسه ما اتغيّرش: كل عنوان
+     .grp مع الكارت اللي تحته بيتلمّ في .msec ويتحدد تبويبه من اسم العنوان. */
+  var MORE_TABS = [
+    ['personal', 'بياناتي'],
+    ['notif', 'الإشعارات'],
+    ['prayer', 'الصلاة'],
+    ['look', 'المظهر'],
+    ['more', 'المزيد']
+  ];
+  var MORE_MAP = {
+    'الشاشة الرئيسية': 'personal',
+    'تعديل البيانات الشخصية': 'personal',
+    'الإشعارات': 'notif',
+    'إشعارات المناسبات': 'notif',
+    'تذكير الصيام': 'notif',
+    'الصلاة والمواقيت': 'prayer',
+    'التاريخ الهجري': 'prayer',
+    'المظهر': 'look',
+    'المصحف والتلاوة': 'more',
+    'البيانات': 'more',
+    'رأيك يهمنا': 'more',
+    'استعادة': 'more',
+    'عن التطبيق': 'more'
+  };
+  function moreTab() {
+    var st = S();
+    if (!st.settings || typeof st.settings !== 'object') st.settings = {};
+    var t = st.settings.moreTab;
+    for (var i = 0; i < MORE_TABS.length; i++) if (MORE_TABS[i][0] === t) return t;
+    return MORE_TABS[0][0];
+  }
+  function moreTabsHTML(act) {
+    return MORE_TABS.map(function (t) {
+      return '<button class="mtab' + (t[0] === act ? ' on' : '') + '" data-act="moreTab" data-tab="' + t[0] + '" ' +
+        'data-arg="[&quot;' + t[0] + '&quot;]">' + t[1] + '</button>';
+    }).join('');
+  }
+  function moreBuild(all) {
+    var host = document.getElementById('s-more');
+    if (!host) return;
+    var act = moreTab();
+    host.innerHTML = '<div id="more-wrap"></div>';
+    var wrap = host.querySelector('#more-wrap');
+    wrap.innerHTML = all;
+    var hdr = wrap.querySelector('.hdr');
+    var bar = document.createElement('div');
+    bar.className = 'mtabs';
+    bar.innerHTML = moreTabsHTML(act);
+    if (hdr) hdr.parentNode.insertBefore(bar, hdr.nextSibling);
+    else wrap.insertBefore(bar, wrap.firstChild);
+    var kids = [].slice.call(wrap.children), cur = null;
+    for (var i = 0; i < kids.length; i++) {
+      var k = kids[i];
+      if (k === bar || k === hdr) continue;
+      if (k.classList && k.classList.contains('grp')) {
+        cur = document.createElement('div');
+        cur.className = 'msec';
+        cur.setAttribute('data-tab', MORE_MAP[(k.textContent || '').trim()] || 'more');
+        wrap.insertBefore(cur, k);
+        cur.appendChild(k);
+      } else if (cur) {
+        cur.appendChild(k);
+      }
+    }
+    var secs = wrap.querySelectorAll('.msec');
+    for (var j = 0; j < secs.length; j++) {
+      secs[j].style.display = secs[j].getAttribute('data-tab') === act ? '' : 'none';
+    }
+  }
+  if (App.action) App.action('moreTab', function (arg) {
+    var id = A.arg1 ? A.arg1(arg) : String(arg || '');
+    var ok = false;
+    for (var i = 0; i < MORE_TABS.length; i++) if (MORE_TABS[i][0] === id) ok = true;
+    if (!ok) return;
+    var st = S();
+    if (!st.settings || typeof st.settings !== 'object') st.settings = {};
+    st.settings.moreTab = id;
+    try { A.save(); } catch (e) {}
+    var host = document.getElementById('s-more');
+    if (!host) return;
+    var secs = host.querySelectorAll('.msec');
+    for (var j = 0; j < secs.length; j++) secs[j].style.display = secs[j].getAttribute('data-tab') === id ? '' : 'none';
+    var btns = host.querySelectorAll('.mtab');
+    for (var k = 0; k < btns.length; k++) btns[k].classList.toggle('on', btns[k].getAttribute('data-tab') === id);
+    try { window.scrollTo(0, 0); } catch (e) {}
+  });
+
   App.screens.more = function () {
     var st = S().settings;
     var adhans = window.App.ADHANS || [];
@@ -9676,16 +9764,9 @@
       (st.gps ? '<button class="btn-line" style="width:100%;margin-top:8px" data-act="useCity" data-arg="[]">استخدم مدينتي المختارة</button>' : '') +
       '<div class="hint">' + A.t("لو تعذّر تحديد الموقع تفضل المواقيت محسوبة من المدينة المختارة تحت.") + '</div>';
 
-    document.getElementById('s-more').innerHTML =
+    var ALL =
       '<div class="hdr"><div><div class="sub">' + A.t('جميع أقسام التطبيق') + ' · ' + A.t('الإصدار') + ' ' + A.arNum(VERSION) + '</div><h1>' + A.t('الإعدادات') + '</h1></div>' +
       '<div class="round-btn">' + A.IC.gear + '</div></div>' +
-
-      '<div class="grp">الشاشة الرئيسية</div>' +
-      App.ui.card(
-        '<div class="rowlink" data-act="go" data-arg="[&quot;homecfg&quot;]"><span>إعدادات الشاشة الرئيسية</span>' + A.IC.chev + '</div>' +
-        '<div class="rowlink" data-act="go" data-arg="[&quot;homevid&quot;]"><span>إعدادات الفيديو</span>' + A.IC.chev + '</div>' +
-        '<div class="hint">التمدد والخلفية وشكل المؤقت ومقاطع أوقات الصلاة وفيديو الجمعة.</div>'
-      ) +
 
             '<div class="grp">تعديل البيانات الشخصية</div>' +
       App.ui.card(
@@ -9698,6 +9779,13 @@
         '<label class="ob-lbl" style="margin-top:12px">البلد</label>' +
         window.App.countryField('pf-country', (A.state().profile || {}).country) +
         '<button class="btn-teal" style="width:100%;margin-top:12px" data-act="saveProfile" data-arg="[]">حفظ</button>') +
+
+      '<div class="grp">الشاشة الرئيسية</div>' +
+      App.ui.card(
+        '<div class="rowlink" data-act="go" data-arg="[&quot;homecfg&quot;]"><span>إعدادات الشاشة الرئيسية</span>' + A.IC.chev + '</div>' +
+        '<div class="rowlink" data-act="go" data-arg="[&quot;homevid&quot;]"><span>إعدادات الفيديو</span>' + A.IC.chev + '</div>' +
+        '<div class="hint">التمدد والخلفية وشكل المؤقت ومقاطع أوقات الصلاة وفيديو الجمعة.</div>'
+      ) +
 
 '<div class="grp">الإشعارات</div>' +
       App.ui.card(
@@ -9823,9 +9911,8 @@
       })() +
         '<div class="muted" style="font-size:13px;line-height:1.9;margin-top:10px">' +
         '' + A.t('تُحفظ بياناتك على جهازك من دون حساب أو تتبّع. الأذكار من حصن المسلم، وتُحسب المواقيت على جهازك.') + '' 
-      ) +
-      '</div>' +
-      '<div style="height:18px"></div>';
+      );
+    moreBuild(ALL);
   };
 
   /* ---------- setters ---------- */
@@ -22413,19 +22500,6 @@
     var h = '<div class="hdr hc-hdr"><div><div class="sub">تتحكم في كارت الصلاة</div><h1>إعدادات الشاشة الرئيسية</h1></div>' +
       '<button class="round-btn" data-act="go" data-arg="[&quot;more&quot;]" aria-label="رجوع للإعدادات">' + A.IC.chev + '</button></div>';
     h += '<div class="card">' + previewHTML() + '</div>';
-
-    /* ٠) أيقونة رفيق: رفع صورة من الجهاز + الحجم */
-    var lu = logoURL(), lp = logoScale();
-    h += '<div class="card"><div class="card-h"><h3>أيقونة رفيق</h3><span class="pill" id="hc-logo-pct">' + A.arNum(lp) + '٪</span></div>' +
-      '<div class="hc-logo-prev">' + (lu
-        ? '<img src="' + lu + '" alt="أيقونة رفيق" style="width:' + Math.round(lp * 0.6) + 'px;height:auto;display:block;margin:0 auto">'
-        : '<img src="icons/icon-192.png" alt="أيقونة رفيق" style="width:' + Math.round(lp * 0.6) + 'px;height:auto;display:block;margin:0 auto">') + '</div>' +
-      '<label class="hc-up"><input type="file" accept="image/*" onchange="App.hcLogoUp(this)"><span>ارفع صورة من جهازك</span></label>' +
-      (lu ? '<button class="hc-go" style="width:100%;margin-top:8px" data-act="hcLogoClear" data-arg="[]">إرجاع أيقونة رفيق</button>' : '') +
-      '<div class="hc-sub">حجم الأيقونة</div>' +
-      '<input class="hc-range" dir="rtl" type="range" min="50" max="120" step="5" value="' + lp + '" ' +
-      'oninput="App.hcLogoScale(this.value,0)" onchange="App.hcLogoScale(this.value,1)" aria-label="حجم أيقونة رفيق">' +
-      '<div class="hc-note">علم فلسطين تحت الأيقونة ما بيتغيّرش.</div></div>';
 
     /* ١) التمدد */
     h += '<div class="card"><div class="card-h"><h3>التمدد</h3><span class="pill">' + A.arNum(c.px) + ' بكسل</span></div>' +
