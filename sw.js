@@ -1,4 +1,4 @@
-const CACHE = 'atr-athar-v280';
+const CACHE = 'atr-athar-v281';
 /* كاش تنزيلات التلاوة على الويب (p36-downloads.js) — بيتحفظ بين التحديثات */
 const OFFLINE_AUDIO = 'atr-offline-audio';
 /* كاش خطوط المصحف الـ٦٠٤ (p57-offline.js) — بيانات المستخدم نزّلها بنفسه (٩٣ ميجا)،
@@ -366,7 +366,49 @@ self.addEventListener('push', function (event) {
   }));
 });
 
+/* ---------- إشعار الصوت (أذان/تذكير) ----------
+   إشعار عادي فيه زرار إيقاف. أزرار الإشعارات مش متاحة في Notification العادي،
+   فلازم showNotification من الـworker. الصفحة بتبعت {type:'soundNotify'}،
+   وضغط الزرار أو سحب الإشعار بيرجّع {type:'soundStop'} للصفحة توقف الصوت. */
+function tellClientsStop() {
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {
+    for (var i = 0; i < cs.length; i++) {
+      try { cs[i].postMessage({ type: 'soundStop' }); } catch (e) {}
+    }
+  });
+}
+
+self.addEventListener('message', function (event) {
+  var d = (event.data && typeof event.data === 'object') ? event.data : null;
+  if (!d || d.type !== 'soundNotify') return;
+  event.waitUntil(self.registration.showNotification(d.title || 'رفيق', {
+    body: d.body || '',
+    tag: 'rafiq-sound',
+    dir: 'rtl',
+    lang: 'ar',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
+    silent: true,
+    requireInteraction: true,
+    renotify: true,
+    actions: [{ action: 'stop', title: d.stopLabel || 'إيقاف الصوت' }],
+    data: { sound: true }
+  }));
+});
+
+self.addEventListener('notificationclose', function (event) {
+  var d = event.notification && event.notification.data;
+  if (d && d.sound) event.waitUntil(tellClientsStop());
+});
+
 self.addEventListener('notificationclick', function (event) {
+  var sd = event.notification && event.notification.data;
+  if (sd && sd.sound) {
+    /* زرار «إيقاف الأذان» أو أي ضغطة على إشعار الصوت: اقفل الصوت واقفل الإشعار */
+    event.notification.close();
+    event.waitUntil(tellClientsStop());
+    return;
+  }
   event.notification.close();
   var url = (event.notification.data && event.notification.data.url) || '/';
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cs) {

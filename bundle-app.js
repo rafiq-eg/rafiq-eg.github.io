@@ -9281,7 +9281,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.99';
+  var VERSION = '1.13.100';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -12462,36 +12462,62 @@
       try { el.crossOrigin = null; } catch (e) {}
       /* لو الصوت اتوقف من بره التطبيق (زرار إيقاف الوسائط أو سحب الإشعار)
          بنعتبر الأذان خلص، فمافيش استئناف تلقائي */
-      el.addEventListener('pause', function () {
-        if (manual) { manual = false; mediaClear(); }
-      });
-      el.addEventListener('ended', function () { manual = false; mediaClear(); });
+      el.addEventListener('pause', function () { if (manual) manual = false; });
+      el.addEventListener('ended', function () { manual = false; });
     }
     return el;
   }
 
-  /* ---------- إيقاف تلقائي ----------
-     الأذان بيقف لوحده لو المستخدم سحب إشعار الأذان، أو وقّفه من إشعار
-     الوسائط اللي أندرويد بيعمله (سحب أو زرار إيقاف). */
-  function mediaArm() {
+  /* ---------- تشغيل بصوت الويب ----------
+     الأذان بيتشغّل بـAudioContext بدل عنصر <audio>، لأن كروم على أندرويد بيعمل
+     إشعار «مشغل وسائط» لأي <audio> شغال في الخلفية، وده اللي كان بيطلع لخالد
+     ومش بيتحكم فيه. الصوت من Web Audio مالوش إشعار وسائط، فالإشعار الوحيد
+     اللي بيظهر هو إشعارنا العادي اللي فيه زرار «إيقاف الأذان». */
+  var actx = null, srcNode = null, bufs = {};
+
+  function ctxGet() {
+    if (actx) return actx;
     try {
-      if (!navigator.mediaSession) return;
-      if (window.MediaMetadata) {
-        try { navigator.mediaSession.metadata = new window.MediaMetadata({ title: 'رفيق · الأذان', artist: 'رفيق' }); } catch (e) {}
-      }
-      navigator.mediaSession.setActionHandler('pause', function () { stop(); });
-      navigator.mediaSession.setActionHandler('stop', function () { stop(); });
-      navigator.mediaSession.playbackState = 'playing';
-    } catch (e) {}
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      try { actx = new C({ sampleRate: 22050, latencyHint: 'playback' }); }
+      catch (e) { actx = new C(); }
+    } catch (e) { actx = null; }
+    return actx;
   }
-  function mediaClear() {
+
+  /* بيرجّع true = شغّل، false = مفيش Web Audio، null = الملف لسه بيتحمّل */
+  function playBuf(src) {
+    var ctx = ctxGet();
+    if (!ctx) return false;
+    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+    if (!bufs[src]) return null;
     try {
-      if (!navigator.mediaSession) return;
-      navigator.mediaSession.playbackState = 'none';
-      try { navigator.mediaSession.metadata = null; } catch (e) {}
-      navigator.mediaSession.setActionHandler('pause', null);
-      navigator.mediaSession.setActionHandler('stop', null);
-    } catch (e) {}
+      if (srcNode) { try { srcNode.stop(); } catch (e) {} srcNode = null; }
+      var node = ctx.createBufferSource();
+      node.buffer = bufs[src];
+      node.connect(ctx.destination);
+      node.onended = function () { if (srcNode === node) { srcNode = null; manual = false; } };
+      srcNode = node;
+      node.start(0);
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function loadBuf(src, cb) {
+    var ctx = ctxGet();
+    if (!ctx) { cb(false); return; }
+    if (bufs[src]) { cb(true); return; }
+    try {
+      fetch(src, { cache: 'force-cache' }).then(function (r) { return r.arrayBuffer(); })
+        .then(function (ab) {
+          return new Promise(function (res, rej) {
+            try { ctx.decodeAudioData(ab, res, rej); } catch (e) { rej(e); }
+          });
+        })
+        .then(function (b) { bufs[src] = b; cb(true); })
+        .catch(function () { cb(false); });
+    } catch (e) { cb(false); }
   }
 
   /* ---------- فتح قفل الصوت ----------
@@ -12500,6 +12526,15 @@
      التلقائي في نفس العنصر. بنعيد المحاولة مع كل لمسة لحد ما تنجح. */
   function unlock() {
     if (unlocked) return;
+    /* Web Audio: أول لمسة بتفتح الـAudioContext، وبعدها التشغيل التلقائي مسموح */
+    var ctx = ctxGet();
+    if (ctx) {
+      try {
+        if (ctx.state === 'suspended') ctx.resume();
+        unlocked = true;
+        return;
+      } catch (e) {}
+    }
     var a = audio();
     var want = srcFor(settings().adhanSound);
     if (!a.src || a.src.indexOf(want) < 0) a.src = want;
@@ -12535,21 +12570,46 @@
     } catch (e) {}
   }
 
-  function notify(title, body) {
+  /* إشعار عادي فيه زرار إيقاف. أزرار الإشعارات في الويب بتشتغل من الـService
+     Worker بس (Notification العادي مابيدعمهاش)، فبنبعت الطلب للـworker وهو
+     اللي بيعرضه. سحب الإشعار أو ضغط الزرار بيرجّع رسالة للصفحة توقف الصوت. */
+  function notify(title, body, stopLabel) {
     try {
       if (!window.Notification || Notification.permission !== 'granted') return;
       if (!document.hidden) return;   /* الشاشة مفتوحة: الصوت كفاية */
-      var n = new Notification(title, { body: body, icon: 'icons/icon-192.png', tag: 'adhan' });
-      /* سحب/قفل إشعار الأذان بيوقف الصوت فورًا */
+      var ctrl = navigator.serviceWorker && navigator.serviceWorker.controller;
+      if (ctrl && ctrl.postMessage) {
+        ctrl.postMessage({ type: 'soundNotify', title: title, body: body, stopLabel: stopLabel || 'إيقاف الصوت' });
+        return;
+      }
+      var n = new Notification(title, { body: body, icon: 'icons/icon-192.png', tag: 'rafiq-sound' });
       n.onclose = function () { try { stop(); } catch (e) {} };
       setTimeout(function () { try { n.close(); } catch (e) {} }, 60000);
     } catch (e) {}
   }
+  /* الـworker بيقولنا إن المستخدم داس «إيقاف» أو سحب الإشعار */
+  try {
+    if (navigator.serviceWorker) {
+      navigator.serviceWorker.addEventListener('message', function (ev) {
+        var d = ev.data || {};
+        if (d.type === 'soundStop') { try { stop(); } catch (e) {} }
+      });
+    }
+  } catch (e) {}
 
   /* ---------- التشغيل ---------- */
   function playSrc(src, why) {
-    var a = audio();
     manual = true;
+    var started = playBuf(src);
+    if (started !== false) {
+      if (started === null) {
+        /* أول مرة: الملف بيتحمّل ويتفكّ، وبعدها بيشتغل لو المستخدم ما وقفش */
+        loadBuf(src, function (ok) { if (ok && manual) playBuf(src); });
+      }
+      if (why === 'time' || why === 'remind') unlocked = true;
+      return true;
+    }
+    var a = audio();
     if (!a.src || a.src.indexOf(src) < 0) a.src = src;
     a.muted = false;
     try { a.currentTime = 0; } catch (e) {}
@@ -12562,14 +12622,13 @@
       });
     }
     if (why === 'time' || why === 'remind') unlocked = true;
-    mediaArm();
     return true;
   }
   function play(id, why) { return playSrc(srcFor(id), why); }
 
   function stop() {
     manual = false;
-    mediaClear();
+    if (srcNode) { try { srcNode.stop(); } catch (e) {} srcNode = null; }
     if (!el) return;
     try { el.pause(); el.currentTime = 0; } catch (e) {}
   }
@@ -12606,7 +12665,7 @@
       var on = !st.adhanPer || st.adhanPer[i.prev.k] !== false;
       if (on) {
         play(st.adhanSound, 'time');
-        notify('الأذان · ' + i.prev.n, 'حان الآن وقت صلاة ' + i.prev.n);
+        notify('الأذان · ' + i.prev.n, 'حان الآن وقت صلاة ' + i.prev.n, 'إيقاف الأذان');
       }
     }
   }
@@ -12643,7 +12702,7 @@
     var body = 'فاضل ' + A.arNum(mins) + ' دقيقة على صلاة ' + n;
     var src = remSrc();
     if (src) playSrc(src, 'remind');
-    if (document.hidden) notify('تذكير · ' + n, body);
+    if (document.hidden) notify('تذكير · ' + n, body, 'إيقاف التذكير');
     else A.toast(body);
   }
 
@@ -12736,7 +12795,8 @@
   /* اختبار/تشخيص من الكونسول */
   App.adhanWeb = {
     state: function () {
-      return { unlocked: unlocked, src: el ? el.src : '', playing: !!(el && !el.paused), lastKey: lastKey };
+      return { unlocked: unlocked, src: el ? el.src : '', playing: !!(el && !el.paused),
+               web: !!srcNode, ctx: actx ? actx.state : 'none', lastKey: lastKey };
     },
     play: function (id) { return play(id == null ? settings().adhanSound : id, 'test'); },
     tick: tick,
