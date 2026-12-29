@@ -2298,6 +2298,7 @@
       { k: 'notes', h: tile('notes', 'المفكرة', A.arNum(s.notes.length) + ' تسجيلات', A.IC.icNotes, 'tint-teal') },
       { k: 'board', h: tile('board', 'لوحة المحتوى', A.arNum(s.board.length) + ' أفكار', A.IC.icBoard, 'tint-gold') },
       { k: 'quran', h: tile('quran', 'ورد القرآن', A.arNum(w.pages) + ' من ' + A.arNum(w.target), A.IC.icWird, 'tint-teal') },
+      { k: 'ramadan', h: tile('ramadan', 'شهر رمضان', 'إمساكية وختمة', A.IC.moon, 'tint-gold') },
       { k: 'library', h: tile('library', 'المكتبة', A.arNum((s.books || []).length) + ' كتب', A.IC.icLibrary, 'tint-teal') },
       { k: 'seerah', h: tile('seerah', 'السيرة النبوية', (window.SEERAH && window.SEERAH.length) ? A.arNum(window.SEERAH.length) + ' فصل' : 'قسم جديد', A.IC.icSeerah, 'tint-gold') },
       { k: 'expenses', h: tile('expenses', 'المصروفات', A.arNum((s.expenses || []).length) + ' عملية', A.IC.icExpenses, 'tint-gold') },
@@ -2321,7 +2322,7 @@
       { k: 'tasks', label: 'مهامي' }, { k: 'prayer', label: 'مواقيت الصلاة' }, { k: 'adhkar', label: 'أذكاري' },
       { k: 'mushaf', label: 'المصحف' }, { k: 'tasbih', label: 'المسبحة' }, { k: 'goals', label: 'أهدافي' },
       { k: 'habits', label: 'العادات' }, { k: 'notes', label: 'المفكرة' },
-      { k: 'board', label: 'لوحة المحتوى' }, { k: 'quran', label: 'ورد القرآن' }, { k: 'library', label: 'المكتبة' },
+      { k: 'board', label: 'لوحة المحتوى' }, { k: 'quran', label: 'ورد القرآن' }, { k: 'ramadan', label: 'شهر رمضان' }, { k: 'library', label: 'المكتبة' },
       { k: 'seerah', label: 'السيرة النبوية' }, { k: 'expenses', label: 'المصروفات' }, { k: 'stats', label: 'الإحصاءات' },
       { k: 'asma', label: 'أسماء الله الحسنى' }
     ];
@@ -3227,7 +3228,6 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
-
 
 ;
 /* ==== p5-mushaf.js ==== */
@@ -9291,7 +9291,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.53';
+  var VERSION = '1.13.54';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -10151,6 +10151,7 @@
     A.toast('اتحفظ');
   };
 })();
+
 ;
 /* ==== p13-life.js ==== */
 /* Khaled Yousry — إضافات المهام (ألوان، تذكير، ملاحظات، تكرار، مجموعات جاهزة)
@@ -23599,6 +23600,43 @@
   });
 
   /* ---------- الشاشة ---------- */
+  /* جدول ختم القرآن — نفس الجدول في ورد القرآن ورمضان، النص التوضيحي بيتغير */
+  function khatmaCardHTML(note) {
+    var st = H(), today = dayKey(), h = '';
+    var kk = st.khatma, krow = khatmaRow(), kpages = +kk.log[today] || 0, ktarget = krow ? krow.total : 0;
+    var kpct = ktarget ? Math.min(1, kpages / ktarget) : 0;
+    h += '<div class="card"><div class="card-h"><h3>جدول ختم القرآن</h3>' +
+      (krow ? '<span class="pill p-low">' + khatmaName(krow) + '</span>' : '<span class="pill p-mid">' + an(KHATMA.length) + ' صفوف</span>') + '</div>' +
+      '<div class="hz-tbl-wrap"><table class="hz-tbl"><thead><tr><th>الختمات</th>' +
+      SALAT.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '<th>اليوم</th><th>الأجزاء</th></tr></thead><tbody>';
+    for (var q = 0; q < KHATMA.length; q++) {
+      var r = KHATMA[q];
+      h += '<tr class="' + (kk.row === q ? 'on' : '') + '" data-act="hifzKhatma" data-arg="' + A.esc(JSON.stringify([q])) + '">' +
+        '<td class="hz-tbl-n">' + khatmaName(r) + '</td>' +
+        SALAT.map(function () { return '<td>' + an(r.per) + '</td>'; }).join('') +
+        '<td class="hz-tbl-t">' + an(r.total) + '</td>' +
+        '<td class="hz-tbl-j">' + an(r.total / 20) + '</td></tr>';
+    }
+    h += '</tbody></table></div>';
+    if (!krow) {
+      h += '<div class="hz-empty" style="margin-top:10px">دوس على أي صف في الجدول عشان يبقى خطتك، وبعدها تتابع قراءتك اليومية هنا.</div>';
+    } else {
+      h += '<div class="hz-kh"><div class="hz-kh-h"><b>قراءة النهاردة</b><span>' + an(kpages) + ' / ' + an(ktarget) + ' صفحة</span></div>' +
+        '<div class="bar" style="margin:8px 0 10px"><i style="width:' + (kpct * 100).toFixed(0) + '%"></i></div>' +
+        '<div class="hz-kh-btns">' +
+        '<button class="btn-line" data-act="hifzKhatmaStep" data-arg="[-1]">− صفحة</button>' +
+        '<button class="btn-teal" data-act="hifzKhatmaStep" data-arg="[1]">+ صفحة</button>' +
+        '<button class="btn-line" data-act="hifzKhatmaDone" data-arg="[]">خلصت اليوم</button></div>' +
+        '<div class="muted" style="font-size:11.5px;margin-top:8px">' +
+        (kpages >= ktarget ? 'أتممت إجمالي اليوم لخطتك، بارك الله فيك.'
+          : 'باقي ' + an(Math.max(0, ktarget - kpages)) + ' صفحة على إجمالي اليوم (' + an(krow.per) + ' صفحة بعد كل صلاة).') +
+        '</div></div>';
+    }
+    h += note + '</div>';
+    return h;
+  }
+  App.khatmaCardHTML = khatmaCardHTML;
+
   App.screens.hifz = function () {
     var el = document.getElementById('s-hifz');
     if (!el) return;
@@ -23680,37 +23718,7 @@
       out += '</div>';
     }
 
-    /* جدول ختم القرآن */
-    var kk = h.khatma, krow = khatmaRow(), kpages = +kk.log[today] || 0, ktarget = krow ? krow.total : 0;
-    var kpct = ktarget ? Math.min(1, kpages / ktarget) : 0;
-    out += '<div class="card"><div class="card-h"><h3>جدول ختم القرآن</h3>' +
-      (krow ? '<span class="pill p-low">' + khatmaName(krow) + '</span>' : '<span class="pill p-mid">' + an(KHATMA.length) + ' صفوف</span>') + '</div>' +
-      '<div class="hz-tbl-wrap"><table class="hz-tbl"><thead><tr><th>الختمات</th>' +
-      SALAT.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '<th>اليوم</th><th>الأجزاء</th></tr></thead><tbody>';
-    for (var q = 0; q < KHATMA.length; q++) {
-      var r = KHATMA[q];
-      out += '<tr class="' + (kk.row === q ? 'on' : '') + '" data-act="hifzKhatma" data-arg="' + A.esc(JSON.stringify([q])) + '">' +
-        '<td class="hz-tbl-n">' + khatmaName(r) + '</td>' +
-        SALAT.map(function () { return '<td>' + an(r.per) + '</td>'; }).join('') +
-        '<td class="hz-tbl-t">' + an(r.total) + '</td>' +
-        '<td class="hz-tbl-j">' + an(r.total / 20) + '</td></tr>';
-    }
-    out += '</tbody></table></div>';
-    if (!krow) {
-      out += '<div class="hz-empty" style="margin-top:10px">دوس على أي صف في الجدول عشان يبقى خطتك، وبعدها تتابع قراءتك اليومية هنا.</div>';
-    } else {
-      out += '<div class="hz-kh"><div class="hz-kh-h"><b>قراءة النهاردة</b><span>' + an(kpages) + ' / ' + an(ktarget) + ' صفحة</span></div>' +
-        '<div class="bar" style="margin:8px 0 10px"><i style="width:' + (kpct * 100).toFixed(0) + '%"></i></div>' +
-        '<div class="hz-kh-btns">' +
-        '<button class="btn-line" data-act="hifzKhatmaStep" data-arg="[-1]">− صفحة</button>' +
-        '<button class="btn-teal" data-act="hifzKhatmaStep" data-arg="[1]">+ صفحة</button>' +
-        '<button class="btn-line" data-act="hifzKhatmaDone" data-arg="[]">خلصت اليوم</button></div>' +
-        '<div class="muted" style="font-size:11.5px;margin-top:8px">' +
-        (kpages >= ktarget ? 'أتممت إجمالي اليوم لخطتك، بارك الله فيك.'
-          : 'باقي ' + an(Math.max(0, ktarget - kpages)) + ' صفحة على إجمالي اليوم (' + an(krow.per) + ' صفحة بعد كل صلاة).') +
-        '</div></div>';
-    }
-    out += '<div class="muted" style="font-size:11.5px;margin-top:10px;line-height:1.9">الجدول ده للختم والقراءة، وخطط الحفظ فوق حاجة تانية.</div></div>';
+    out += khatmaCardHTML('<div class="muted" style="font-size:11.5px;margin-top:10px;line-height:1.9">الجدول ده للختم والقراءة، وخطط الحفظ فوق حاجة تانية.</div>');
 
     /* الربط بالورد */
     var wd = S().wird || {};
@@ -23774,3 +23782,140 @@
     return out;
   };
 })();
+
+;
+/* ==== p72-ramadan.js ==== */
+/* Khaled Yousry — شاشة «شهر رمضان»: آية الشهر + إمساكية رمضان ١٤٤٨ + جدول ختم القرآن.
+   نص الآية بيتقرأ من بيانات القرآن اللي في الموقع نفسه (window.QURAN) — مش مكتوب باليد.
+   مواقيت الإمساكية بتتحسب بنفس محرك مواقيت الصلاة بتاع الموقع (App._.timesFor) لنفس المدينة والإعدادات. */
+(function () {
+  'use strict';
+  var App = window.App;
+  if (!App || !App.screens) return;
+  var A = App._;
+  function S() { return A.state(); }
+  function an(n) { return A.arNum(n); }
+  function esc(x) { return A.esc(x == null ? '' : String(x)); }
+
+  var HIJRI_Y = 1448, HIJRI_M = 9;   /* رمضان ١٤٤٨ */
+  var AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+  /* ---------- تحويل التاريخ ---------- */
+  function jdnOf(y, m, d) {
+    var a = Math.floor((14 - m) / 12), yy = y + 4800 - a, mm = m + 12 * a - 3;
+    return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) -
+      Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+  }
+  function fromJdn(j) {
+    var a = j + 32044, b = Math.floor((4 * a + 3) / 146097), c = a - Math.floor(146097 * b / 4);
+    var d = Math.floor((4 * c + 3) / 1461), e = c - Math.floor(1461 * d / 4), m = Math.floor((5 * e + 2) / 153);
+    var day = e - Math.floor((153 * m + 2) / 5) + 1;
+    var month = m + 3 - 12 * Math.floor(m / 10);
+    var year = 100 * b + d - 4800 + Math.floor(m / 10);
+    return { y: year, m: month, d: day };
+  }
+  /* أيام رمضان من جدول أم القرى اللي في الموقع (data/hijri-uaq.js) */
+  function ramadanDays() {
+    var T = window.HIJRI_UAQ;
+    if (!T || !T.m || !T.m.length) return [];
+    var idx = (HIJRI_Y - T.y0) * 12 + (HIJRI_M - 1);
+    if (idx < 0 || idx + 1 >= T.m.length) return [];
+    var start = T.m[idx], end = T.m[idx + 1], out = [];
+    for (var j = start; j < end; j++) {
+      var g = fromJdn(j);
+      out.push({ hd: j - start + 1, y: g.y, m: g.m, d: g.d, date: new Date(g.y, g.m - 1, g.d, 12, 0, 0) });
+    }
+    return out;
+  }
+
+  /* ---------- الآية ---------- */
+  function ayahCard() {
+    var Q = window.QURAN;
+    if (!Q || !Q.a || !Q.a[1] || !Q.a[1][184]) {
+      return '<div class="card"><div class="hz-empty">نص الآية مش محمّل على الجهاز دلوقتي. افتح قسم المصحف مرة عشان بيانات القرآن تتحمّل.</div></div>';
+    }
+    var txt = String(Q.a[1][184]);
+    var sname = (Q.s && Q.s[1] && Q.s[1][0]) ? String(Q.s[1][0]) : 'سورة البقرة';
+    return '<div class="card" style="padding:0;overflow:hidden;border:1px solid var(--line)">' +
+      '<div style="background:linear-gradient(135deg,var(--teal-tint,#E8F3EF),var(--card));padding:18px 16px 16px">' +
+        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">' +
+          '<span style="display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--teal)">' + A.IC.moon + '</span>' +
+          '<div style="font-size:12.5px;color:var(--muted)">' + esc(sname) + ' · آية ١٨٥</div>' +
+        '</div>' +
+        '<div style="font-family:\'Amiri Quran\',\'Scheherazade New\',serif;font-size:19px;line-height:2.15;text-align:center;color:var(--ink)">' +
+          esc(txt) +
+        '</div>' +
+        '<div style="text-align:center;margin-top:10px;font-size:12px;color:var(--muted)">﴿ شهر رمضان الذي أُنزل فيه القرآن ﴾</div>' +
+      '</div></div>';
+  }
+
+  /* ---------- الإمساكية ---------- */
+  function imsakiyaCard(days) {
+    var c = A.city();
+    var st = S();
+    var method = (st.settings && st.settings.method) ? String(st.settings.method) : 'Egypt';
+    var madhab = (st.settings && st.settings.madhab === 'hanafi') ? 'الحنفي' : 'الجمهور';
+    var todayKey = A.ymd(new Date());
+    var h = '<div class="card"><div class="card-h"><h3>إمساكية رمضان ' + an(HIJRI_Y) + '</h3>' +
+      '<span class="pill p-low">' + an(days.length) + ' يوم</span></div>' +
+      '<div class="muted" style="font-size:12px;line-height:1.9;margin-bottom:8px">' + esc(c.n) + ' · طريقة الحساب: ' + esc(method) + ' · العصر: مذهب ' + madhab + '</div>' +
+      '<div class="hz-tbl-wrap"><table class="hz-tbl" style="font-size:12px"><thead><tr>' +
+      '<th>اليوم</th><th>هجري</th><th>ميلادي</th><th>الفجر</th><th>الشروق</th><th>الظهر</th><th>العصر</th><th>المغرب</th><th>العشاء</th>' +
+      '</tr></thead><tbody>';
+    for (var i = 0; i < days.length; i++) {
+      var d = days[i], t = null;
+      try { t = A.timesFor(d.date); } catch (e) { t = null; }
+      var isToday = A.ymd(d.date) === todayKey;
+      h += '<tr class="' + (isToday ? 'on' : '') + '">' +
+        '<td class="hz-tbl-n">' + an(d.hd) + '</td>' +
+        '<td>' + an(d.hd) + ' رمضان</td>' +
+        '<td dir="ltr" style="white-space:nowrap">' + an(d.d) + ' ' + AR_MONTHS[d.m - 1] + '</td>' +
+        (t ? ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].map(function (k) {
+          return '<td dir="ltr">' + (t[k] == null ? '—' : A.fmtT(t[k])) + '</td>';
+        }).join('') : '<td colspan="6">—</td>') +
+        '</tr>';
+    }
+    h += '</tbody></table></div>' +
+      '<div class="muted" style="font-size:11.5px;margin-top:10px;line-height:1.9">' +
+      'المواقيت محسوبة لـ ' + esc(c.n) + ' بنفس محرك مواقيت الصلاة في الموقع. بداية الشهر بتتأكد بالرؤية، فممكن تفرق يوم قبل أو بعد.' +
+      '</div></div>';
+    return h;
+  }
+
+  /* ---------- الشاشة ---------- */
+  App.screens.ramadan = function () {
+    var el = document.getElementById('s-ramadan');
+    if (!el) return;
+    var out = '<div class="rd-hdr"><div class="rd-hd"><div class="rd-sub">رمضان ' + an(HIJRI_Y) + '</div><h1>شهر رمضان</h1></div>' +
+      '<button class="round-btn" data-act="go" data-arg="[&quot;home&quot;]" aria-label="رجوع">' + A.IC.chev + '</button>' +
+      '<div class="rd-ic">' + A.IC.moon + '</div></div>';
+
+    out += ayahCard();
+    var days = ramadanDays();
+    if (days.length) {
+      out += imsakiyaCard(days);
+    } else {
+      out += '<div class="card"><div class="hz-empty">جدول أم القرى مش محمّل، فمش قادر أحسب أيام رمضان.</div></div>';
+    }
+    try {
+      if (App.khatmaCardHTML) {
+        out += App.khatmaCardHTML('<div class="muted" style="font-size:11.5px;margin-top:10px;line-height:1.9">' +
+          'في رمضان الجدول ده للختم خلال الشهر: اختار عدد الختمات اللي تناسبك، وعلّم قراءة كل يوم.' +
+          (days.length ? ' الشهر ' + an(days.length) + ' يوم — يعني الختمة الواحدة بتاخد ' + an(Math.round(200 / days.length)) + ' صفحة في اليوم تقريبًا على ٥ صلوات.' : '') +
+          '</div>');
+      }
+    } catch (e) {
+      try { window.__ramadanErr = String(e && e.message || e); } catch (e2) {}
+    }
+    out += '<div style="height:14px"></div>';
+    el.innerHTML = out;
+  };
+
+  /* للتشخيص */
+  App.ramadanData = function () {
+    var d = ramadanDays();
+    return { hijri: HIJRI_Y + '/' + HIJRI_M, days: d.length, first: d.length ? A.ymd(d[0].date) : '', last: d.length ? A.ymd(d[d.length - 1].date) : '' };
+  };
+})();
+
+;
