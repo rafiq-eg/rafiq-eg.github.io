@@ -473,7 +473,7 @@
       var fin = addDaysIso(st, totalDays(p) - 1);
       h += '<div class="hz-note">بدأت ' + esc(fullDate(st)) + ' · آخر يوم في الخطة ' + esc(fullDate(fin)) + '</div>';
     } else {
-      h += '<div class="hz-note">لسه مابدأتش — حدّد تاريخ البداية من الخيارات تحت، أو ابدأ من النهاردة.</div>';
+      h += '<div class="hz-note">لسه مابدأتش</div>';
     }
     h += '</div>';
     return h;
@@ -509,7 +509,7 @@
     /* كام يوم فات من غير تعليم */
     var bk = behindCount(pid, ts);
     if (bk > 0) {
-      h += '<div class="hz-note">فاكس ' + an(bk) + ' يوم حفظ من غير تعليم — علّمهم من التقسيم تحت، والخطة بتمشي بتواريخها.</div>';
+      h += '<div class="hz-note">فاكس ' + an(bk) + ' يوم حفظ من غير تعليم</div>';
     }
     /* الجاي */
     var nxt = [];
@@ -557,19 +557,19 @@
       'onchange="App.hzStartSet(\'' + pid + '\', this.value)" aria-label="تاريخ بداية الخطة">' +
       '<button class="btn-line hz-mini" data-act="hzStart" data-arg="' + A.esc(JSON.stringify([pid])) + '">النهاردة</button>' +
       '<button class="btn-line hz-mini" onclick="App.hzStartClear(\'' + pid + '\')">مسح</button></div>' +
-      '<div class="muted hz-hint">التواريخ بتتحسب من يوم البداية، والخطة بتمشي يوم بيوم. لو فاتك يوم بيفضل ظاهر إنه مش متعلّم.</div></div>';
+      '</div>';
     /* طريقة العرض */
-    out += '<div class="hz-opt"><div class="hz-opt-h"><b>طريقة عرض التقسيم</b><span>شهور / أسابيع / أيام</span></div>' +
+    out += '<div class="hz-opt"><div class="hz-opt-h"><b>طريقة العرض</b></div>' +
       segHTML(pid, 'view', [['m', 'شهور'], ['w', 'أسابيع'], ['d', 'أيام الشهر']]) + '</div>';
     /* الفلتر */
-    out += '<div class="hz-opt"><div class="hz-opt-h"><b>إظهار</b><span>الكل / الحالي / فاضل / خلص</span></div>' +
+    out += '<div class="hz-opt"><div class="hz-opt-h"><b>إظهار</b></div>' +
       segHTML(pid, 'filter', [['all', 'الكل'], ['now', 'الحالي'], ['left', 'فاضل'], ['done', 'خلص']]) + '</div>';
     /* المراجعة والراحة */
     out += '<div class="hz-opt"><div class="hz-opt-h"><b>أيام التسميع والراحة</b><span>' + (h.showRest ? 'ظاهرة' : 'مخفية') + '</span></div>' +
       '<button class="btn-line hz-mini" style="width:100%" data-act="hzRest" data-arg="[]">' +
       (h.showRest ? 'إخفاء أيام التسميع والراحة' : 'إظهار أيام التسميع والراحة') + '</button></div>';
     /* التصفير */
-    out += '<div class="hz-opt" style="border-bottom:0;padding-bottom:0"><div class="hz-opt-h"><b>تصفير التقدم</b><span>يمسح تعليم أيام الخطة دي بس</span></div>' +
+    out += '<div class="hz-opt" style="border-bottom:0;padding-bottom:0"><div class="hz-opt-h"><b>تصفير التقدم</b></div>' +
       '<button class="btn-line hz-mini" style="width:100%" data-act="hzReset" data-arg="' + A.esc(JSON.stringify([pid])) + '">تصفير تقدم ' + esc(PLANS[pid].name) + '</button></div>';
     out += '</div>';
     return out;
@@ -701,8 +701,7 @@
         if (!h.showRest && dy3.kind === 'rest') continue;
         out += dayRowHTML(pid, mm, d3, dy3, dn3);
       }
-      out += '</div>' +
-        '<div class="muted hz-hint">عرض أيام الشهر اللي إنت فيه. غيّر الشهر من عرض «شهور»، أو ارجع للفلتر «الكل».</div>';
+      out += '</div>';
     }
     out += '</div>';
     return out;
@@ -718,13 +717,11 @@
     out += heroHTML(pid);
     out += todayHTML(pid);
     out += optionsHTML(pid);
-    out += rulesHTML(pid);
     out += structureHTML(pid);
-    out += khatmaCardHTML('<div class="muted" style="font-size:11.5px;margin-top:10px;line-height:1.9">الجدول ده للختم والقراءة، وخطط الحفظ فوق حاجة تانية.</div>');
+    out += khatmaCardHTML('');
     var wd = S().wird || {};
     out += '<div class="card"><div class="card-h"><h3>ورد القرآن</h3>' +
       (wd.amount ? '<span class="pill p-low">' + an(wd.pages || 0) + ' / ' + an(wd.amount) + '</span>' : '') + '</div>' +
-      '<div class="hz-empty" style="margin-bottom:10px">الورد اليومي في قسم القرآن، والتقدم هنا بيتابع الحفظ والخطة لوحدهم.</div>' +
       '<button class="btn-teal" style="width:100%" data-act="go" data-arg="[&quot;quran&quot;]">افتح ورد القرآن</button></div>';
     return out;
   }
@@ -760,9 +757,8 @@
         card.className = 'card hz-entry';
         card.innerHTML = '<div class="card-h"><h3>خطط حفظ القرآن</h3>' +
           '<span class="pill p-low">' + esc(p.name) + '</span></div>' +
-          '<div class="muted" style="font-size:13px;line-height:1.9">تلات خطط، كل خطة تبويب لوحدها: سنة، سنتين، ٣ سنين — ٦٠٤ صفحة، كل شهر ٢٨ يوم. ومعاها جدول ختم القرآن.</div>' +
           '<div class="hz-entry-st">' + an(pd) + ' / ٦٠٤ صفحة · ' + an(doneCount(id)) + ' يوم متعلّم</div>' +
-          '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="go" data-arg="[&quot;hz' + id + '&quot;]">افتح ' + esc(p.name) + '</button>';
+          '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="go" data-arg="[&quot;hz' + id + '&quot;]">افتح الخطط</button>';
         var anchor = el.children[1] || null;
         if (anchor && anchor.parentNode === el) el.insertBefore(card, anchor);
         else el.insertBefore(card, el.firstChild);

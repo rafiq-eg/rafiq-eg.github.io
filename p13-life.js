@@ -131,10 +131,23 @@
     var tg = (document.getElementById('ntag').value || '').trim();
     var note = (document.getElementById('nnote').value || '').trim();
     var s = S();
+    /* الاختيار بيتقري من الأزرار المعلّمة في الشيت نفسه، لأن draft وdraft2
+       بيتمسكوا في مكانين مختلفين والضغط كان بيحدّث واحد بس — فالمهمة كانت
+       دايمًا بتتحفظ «النهاردة» مهما اختار المستخدم. */
+    function picked(sel, attr) {
+      var e = document.querySelector(sel + ' .opt.on');
+      return e ? e.getAttribute(attr) : null;
+    }
+    var dVal = picked('#dOpts', 'data-d') || draft2.d || 'today';
+    var pVal = picked('#pOpts', 'data-p') || draft2.p || 'mid';
+    var rVal = picked('#rOpts', 'data-r') || draft2.rep || 'none';
+    var date = dVal === 'tomorrow' ? A.ymd(A.addDays(new Date(), 1)) : (dVal === 'week' ? '' : A.today());
+    var kind = rVal;
+    var wdays = kind === 'weekly' ? draft2.wd.slice() : [];
     s.tasks.push({
-      id: A.id(), t: txt, d: draft2.d, done: false, p: draft2.p, time: time, tag: tg,
-      rep: draft2.rep || 'none', col: draft2.col || '', rem: draft2.rem || 0,
-      wd: draft2.rep === 'weekly' ? draft2.wd.slice() : [], note: note
+      id: A.id(), t: txt, d: dVal, date: date, done: false, p: pVal, time: time, tag: tg,
+      rep: { kind: kind, days: wdays, n: 1, until: '' }, col: draft2.col || '', rem: draft2.rem || 0,
+      wd: wdays, note: note, notes: note, starred: false, attachments: [], categoryId: '', due: ''
     });
     A.save(); A.closeSheet(); A.render(); A.toast('أُضيفت');
   };
@@ -150,7 +163,7 @@
         '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="addPreset" data-arg="' + App._.esc(JSON.stringify([i])) + '">أضف مهام المجموعة</button>' +
         '</div>';
     }).join('');
-    A.openSheet('<h3>مجموعات جاهزة</h3><div class="muted" style="font-size:12.5px;margin-bottom:10px">الاقتباسات من نص المصحف داخل التطبيق.</div>' + rows +
+    A.openSheet('<h3>مجموعات جاهزة</h3>' + rows +
       '<button class="go ghost" data-act="closeSheet" data-arg="[]">إغلاق</button>');
   };
 

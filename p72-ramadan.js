@@ -185,7 +185,7 @@
         var on = cur && cur.cc === sel && cur.ar === c[0];
         return '<button class="' + (on ? 'on' : '') + '" data-act="pickCity" data-arg="' + A.esc(JSON.stringify([sel, i])) + '">' + c[0] + '</button>';
       }).join('') + '</div>' +
-      '<div class="muted pick-n">مواقيت كل مدينة بتتحسب بموقعها وطريقة الحساب المعتمدة في بلدها. المواقيت الرسمية بترجع لدار الإفتاء في بلدك.</div>' +
+      '<div class="muted pick-n">المواقيت الرسمية بترجع لدار الإفتاء في بلدك.</div>' +
       '</div>';
     wrap.classList.add('on');
     var selEl = wrap.querySelector('#rd-pick-cc');
@@ -238,10 +238,7 @@
     var days = ramadanDays();
     try {
       if (App.khatmaCardHTML) {
-        out += App.khatmaCardHTML('<div class="muted" style="font-size:11.5px;margin-top:10px;line-height:1.9">' +
-          'في رمضان الجدول ده للختم خلال الشهر: اختار عدد الختمات اللي تناسبك، وعلّم قراءة كل يوم.' +
-          (days.length ? ' الشهر ' + an(days.length) + ' يوم — يعني الختمة الواحدة بتاخد ' + an(Math.round(200 / days.length)) + ' صفحة في اليوم تقريبًا على ٥ صلوات.' : '') +
-          '</div>');
+        out += App.khatmaCardHTML('');
       }
     } catch (e) {
       try { window.__ramadanErr = String(e && e.message || e); } catch (e2) {}
@@ -323,7 +320,7 @@
       '</div>';
 
     out += '<div class="card" style="margin-top:12px"><div class="muted" style="font-size:11.5px;line-height:1.9">' +
-      'المواقيت محسوبة لـ ' + esc(city.ar) + ' بنفس محرك مواقيت الصلاة في الموقع. بداية الشهر بتتأكد بالرؤية، فممكن تفرق يوم قبل أو بعد.' +
+      'بداية الشهر بتتأكد بالرؤية، فممكن تفرق يوم قبل أو بعد.' +
       '</div></div><div style="height:14px"></div>';
     el.innerHTML = out;
   };

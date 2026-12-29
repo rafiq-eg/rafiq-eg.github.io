@@ -77,6 +77,9 @@
     var w = S().wird;
     if (!w.plan) w.plan = { unit: 'page', total: 60, days: 30, start: A.today(), amount: 2 };
     var p = w.plan;
+    if (!p || typeof p !== 'object' || Array.isArray(p)) {
+      p = w.plan = { unit: 'page', total: 60, days: 30, start: A.today(), amount: 2 };
+    }
     if (!UNITS[p.unit]) p.unit = 'page';
     if (!(p.days > 0)) p.days = 30;
     if (!(p.total > 0)) p.total = 60;
@@ -115,8 +118,9 @@
 
   /* ---------- سجل القراءة الفعلي ---------- */
   function logOf() {
-    var w = S().wird;
-    if (!w.log) w.log = [];
+    var st = S(), w = st.wird;
+    if (!w || typeof w !== 'object' || Array.isArray(w)) w = st.wird = {};
+    if (!Array.isArray(w.log)) w.log = [];
     return w.log;
   }
   function addLog(v, unit) {
@@ -128,6 +132,11 @@
   /* ---------- الشاشة ---------- */
   App.screens.quran = function () {
     var s = S(), w = s.wird;
+    /* بيانات قديمة أو ناقصة ما تمنعش رسم الشاشة */
+    if (!w || typeof w !== 'object' || Array.isArray(w)) {
+      w = { date: '', pages: 0, target: 5, streak: 0, lastDone: '', days: {}, pos: 0, auto: true };
+      s.wird = w;
+    }
     var days = wirdDays();
     var p = planOf();
     if (w.date !== A.today()) { w.date = A.today(); w.pages = days[A.today()] || 0; A.save(); }
@@ -188,7 +197,7 @@
     } else {
       var shown = log.slice(-8).reverse();
       for (var i = 0; i < shown.length; i++) {
-        var e = shown[i];
+        var e = (shown[i] && typeof shown[i] === 'object') ? shown[i] : {};
         h += '<div class="srow" style="align-items:center"><span>' + esc(A.arDigits(e.d)) + ' <span class="muted" dir="ltr">' + esc(A.arDigits(e.at || '')) + '</span>' +
           (e.n ? '<div class="muted" style="font-size:11.5px">' + esc(e.n) + '</div>' : '') + '</span>' +
           '<b>' + UP(e.u || p.unit, e.v) + '</b></div>';
@@ -197,14 +206,14 @@
     }
     h += '</div>';
 
-    if (last && window.QURAN && window.QURAN.s) {
+    if (last && last.s != null && window.QURAN && window.QURAN.s && window.QURAN.s[last.s]) {
       h += '<div class="card" style="background:var(--teal-tint);cursor:pointer" data-act="mushafOpenAt" data-arg="' + App._.esc(JSON.stringify([last.s,last.a])) + '">' +
         '<div class="card-h" style="margin-bottom:2px"><h3 style="font-size:15px">' + T('آخر موضع قراءة') + '</h3><span class="pill p-low">' + T('علامة') + '</span></div>' +
         '<div style="font-size:13.5px;font-weight:700">' + A.esc(window.QURAN.s[last.s][0]) + ' · آية ' + A.arNum(last.a + 1) + '</div></div>';
     }
 
     /* مؤقت المراجعة هنا كمان مش في صفحة المصحف بس (طلب خالد) */
-    if (App.reviewCardHTML) h += App.reviewCardHTML('rvWird');
+    try { if (App.reviewCardHTML) h += App.reviewCardHTML('rvWird'); } catch (eRV) {}
 
     h += '<div class="card"><div class="card-h"><h3>' + T('نصيحة') + '</h3></div>' +
       '<div class="muted" style="font-size:13.5px;line-height:1.9">' + T('ورد قليل دائم خير من ورد كثير منقطع. تكفي صفحة يوميًا، وقد قال النبي ﷺ قال: «أحب الأعمال إلى الله أدومها وإن قل».') +
@@ -270,7 +279,6 @@
       '<input class="ob-in" id="wpD" type="number" inputmode="numeric" min="1" value="' + p.days + '">' +
       '<label class="ob-lbl" style="margin-top:10px">' + T('تاريخ البداية') + '</label>' +
       '<input class="ob-in" id="wpS" type="text" dir="ltr" value="' + esc(p.start) + '" placeholder="٢٠٢٦-١٢-٢٤">' +
-      '<div class="muted" style="font-size:11.5px;margin-top:8px">' + T('المقدار اليومي بيتحسب من الإجمالي ÷ المدة، وتقدر تعدّله بعد كده بالسحب من الفايت.') + '</div>' +
       '<button class="go" style="margin-top:12px" data-act="wirdPlanSave">' + T('حفظ الخطة') + '</button>');
   });
   App.action('wirdPlanSave', function () {
