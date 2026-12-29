@@ -4,7 +4,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.90';
+  var VERSION = '1.13.91';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -54,6 +54,44 @@
       text: 'تقبّل الله منا ومنكم 🐏 عيد أضحى مبارك، أعاده الله علينا وعليكم بالخير واليمن والبركات، ونسأل الله أن يبلّغنا هذه الأيام أعوامًا عديدة وأزمنة مديدة. كل عام وأنتم بخير ❤️' }
   ];
   var AR_M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+  /* ---------- تذكيرات متكررة: صيام الاثنين والخميس + الأيام البيض ----------
+     مش مواعيد ثابتة: الاثنين/الخميس بيتحسبوا من أيام الأسبوع، والأيام البيض من
+     اليوم الهجري (١٣/١٤/١٥). الإشعار بيطلع بعد مغرب الليلة اللي قبل الصيام. */
+  var RPT = [
+    { key: 'fastwd', name: 'صيام الاثنين والخميس', title: 'صيام الاثنين والخميس' },
+    { key: 'white', name: 'الأيام البيض', title: 'الأيام البيض' }
+  ];
+  var RPT_TXT = {
+    mon: '🌙 غدًا يوم الاثنين، ويُستحب صيامه. كان رسول الله ﷺ يصوم الاثنين والخميس، وقال: «من صام يومًا في سبيل الله باعد الله وجهه عن النار سبعين خريفًا» رواه البخاري ومسلم. لا تنسَ الصيام، نسأل الله أن يتقبّل منا ومنكم.',
+    thu: '🌙 غدًا يوم الخميس، ويُستحب صيامه. كان رسول الله ﷺ يصوم الاثنين والخميس، وقال: «من صام يومًا في سبيل الله باعد الله وجهه عن النار سبعين خريفًا» رواه البخاري ومسلم. لا تنسَ الصيام، نسأل الله أن يتقبّل منا ومنكم.',
+    d13: '🌙 غدًا ١٣ من الشهر، وهي أول الأيام البيض. كان رسول الله ﷺ يصوم من كل شهر ثلاثة أيام، وقال: «من صام يومًا في سبيل الله باعد الله وجهه عن النار سبعين خريفًا» رواه البخاري ومسلم. لا تنسَ صيام ١٣ و١٤ و١٥، نسأل الله أن يتقبّل منا ومنكم.',
+    d14: '🌙 غدًا ١٤ من الشهر، وهي ثاني الأيام البيض. كان رسول الله ﷺ يصوم من كل شهر ثلاثة أيام، وقال: «من صام يومًا في سبيل الله باعد الله وجهه عن النار سبعين خريفًا» رواه البخاري ومسلم. لا تنسَ صيام ١٣ و١٤ و١٥، نسأل الله أن يتقبّل منا ومنكم.',
+    d15: '🌙 غدًا ١٥ من الشهر، وهي آخر الأيام البيض. كان رسول الله ﷺ يصوم من كل شهر ثلاثة أيام، وقال: «من صام يومًا في سبيل الله باعد الله وجهه عن النار سبعين خريفًا» رواه البخاري ومسلم. لا تنسَ صيام ١٣ و١٤ و١٥، نسأل الله أن يتقبّل منا ومنكم.'
+  };
+  var WD_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  /* أقرب يوم صيام جاي (بما فيه النهاردة لو لسه ما عدّاش) — لعرض التاريخ تحت التذكير */
+  function rptNextDay(key) {
+    var base = new Date();
+    base.setHours(12, 0, 0, 0);
+    for (var i = 0; i < 70; i++) {
+      var d = new Date(base.getTime() + i * 86400000);
+      if (key === 'fastwd') {
+        var w = d.getDay();
+        if (w === 1 || w === 4) return d;
+      } else {
+        var h = null;
+        try { h = A.hijri(d); } catch (e) { h = null; }
+        if (h && h.d >= 13 && h.d <= 15) return d;
+      }
+    }
+    return null;
+  }
+  function rptLabel(key) {
+    var d = rptNextDay(key);
+    if (!d) return '';
+    return WD_AR[d.getDay()] + ' ' + A.arNum(d.getDate()) + ' ' + AR_M[d.getMonth()] + ' ' + A.arNum(d.getFullYear());
+  }
   /* أقرب موعد جاي لكل مناسبة — بيتحسب من تاريخ النهاردة وبيتخزن للجلسة */
   var occNextCache = null, occNextKey = '';
   function occNextMap() {
@@ -90,6 +128,7 @@
   }
   function occName(key) {
     for (var i = 0; i < OCC.length; i++) if (OCC[i].key === key) return OCC[i].name;
+    for (var j = 0; j < RPT.length; j++) if (RPT[j].key === key) return RPT[j].name;
     return '';
   }
   function occState() {
@@ -98,6 +137,7 @@
     var o = st.settings.occ;
     if (!o || typeof o !== 'object') o = st.settings.occ = {};
     for (var i = 0; i < OCC.length; i++) if (typeof o[OCC[i].key] !== 'boolean') o[OCC[i].key] = true;
+    for (var j = 0; j < RPT.length; j++) if (typeof o[RPT[j].key] !== 'boolean') o[RPT[j].key] = true;
     if (!st.settings.occDone || typeof st.settings.occDone !== 'object') st.settings.occDone = {};
     return o;
   }
@@ -130,6 +170,17 @@
       if (done[o.key] === tag) continue;
       out.push({ o: o, tag: tag });
     }
+    /* التذكيرات المتكررة: بكرة يوم اثنين/خميس، أو بكرة ١٣/١٤/١٥ هجري */
+    var wd = tmr.getDay(), wtxt = wd === 1 ? RPT_TXT.mon : (wd === 4 ? RPT_TXT.thu : null);
+    if (wtxt && occ.fastwd && done.fastwd !== tag) {
+      out.push({ o: { key: 'fastwd', name: 'صيام الاثنين والخميس', title: 'صيام الاثنين والخميس', text: wtxt, cta: 'تم' }, tag: tag });
+    }
+    if (occ.white) {
+      var wdtxt = h.d === 13 ? RPT_TXT.d13 : (h.d === 14 ? RPT_TXT.d14 : (h.d === 15 ? RPT_TXT.d15 : null));
+      if (wdtxt && done.white !== tag) {
+        out.push({ o: { key: 'white', name: 'الأيام البيض', title: 'الأيام البيض', text: wdtxt, cta: 'تم' }, tag: tag });
+      }
+    }
     return out;
   }
   App.occShow = function (o) {
@@ -138,7 +189,7 @@
       A.openSheet('<h3>' + (o.title || o.name) + '</h3>' +
         '<div class="card" style="background:var(--teal-tint);border:0;margin:10px 0 12px">' +
         '<div style="font-size:14px;line-height:2.05;font-weight:600">' + A.esc(o.text) + '</div></div>' +
-        '<button class="go" data-act="closeSheet" data-arg="[]">كل عام وأنتم بخير</button>');
+        '<button class="go" data-act="closeSheet" data-arg="[]">' + A.esc(o.cta || 'كل عام وأنتم بخير') + '</button>');
     } catch (e) {}
   };
   function occNotify(o) {
@@ -393,6 +444,18 @@
             var dl = occDateLabel(o.key);
             return '<div class="srow"><span>' + o.name + (dl ? '<span class="muted" style="font-size:11.5px;display:block">' + dl + '</span>' : '') + '</span>' +
               sw(occ[o.key], 'occToggle', [o.key]) + '</div>';
+          }).join('')
+        );
+      })() +
+      '<div class="grp">تذكير الصيام</div>' +
+      (function () {
+        var oc = occState();
+        return App.ui.card(
+          '<div class="hint" style="margin:0 0 8px">إشعار بعد مغرب الليلة اللي قبل الصيام بمواقيت مدينتك. تحت كل تذكير أقرب يوم جاي.</div>' +
+          RPT.map(function (r) {
+            var dl = rptLabel(r.key);
+            return '<div class="srow"><span>' + r.name + (dl ? '<span class="muted" style="font-size:11.5px;display:block">' + dl + '</span>' : '') + '</span>' +
+              sw(oc[r.key], 'occToggle', [r.key]) + '</div>';
           }).join('')
         );
       })() +
