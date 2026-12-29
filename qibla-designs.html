@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>أشكال شاشة القبلة</title>
+<link rel="stylesheet" href="style.css?v=209">
+<style>
+  body{background:#EEF1EE;margin:0;padding:18px 0 40px;font-family:Tajawal,system-ui,sans-serif}
+  .wrap{max-width:430px;margin:0 auto}
+  .opt{margin:0 10px 26px;background:#fff;border:1px solid #E2E6E2;border-radius:18px;padding:14px 12px 18px}
+  .opt h2{font-size:14px;margin:0 0 4px;color:#0F2A24}
+  .opt .nm{font-size:11.5px;color:#6C7A73;margin:0 0 12px}
+  .stage{display:flex;justify-content:center}
+  /* ---------- ١: بوصلة كلاسيكية ---------- */
+  .qA{width:300px;border-radius:22px;background:linear-gradient(180deg,#F7FAF8,#FFFFFF);border:1px solid #E4EAE6;padding:18px 16px 16px;text-align:center;box-shadow:0 6px 18px rgba(15,42,36,.06)}
+  .qA .dial{position:relative;width:220px;height:220px;margin:0 auto}
+  .qA .deg{font-size:34px;font-weight:800;color:#0F2A24;line-height:1;margin-top:12px}
+  .qA .deg small{font-size:13px;font-weight:700;color:#8C9A93}
+  .qA .pill{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:#E7F3EE;color:#0F7B5F;font-size:12px;font-weight:800;padding:7px 12px;border-radius:999px}
+  /* ---------- ٢: قوس ---------- */
+  .qB{width:300px;border-radius:22px;background:#0F2A24;color:#EAF3EF;padding:20px 16px 18px;text-align:center}
+  .qB .arc{position:relative;width:230px;margin:0 auto 4px}
+  .qB .arc svg{display:block;width:100%;height:auto}
+  .qB .big{font-size:38px;font-weight:800;line-height:1;margin-top:2px}
+  .qB .big small{font-size:14px;font-weight:700;opacity:.7}
+  .qB .row{display:flex;justify-content:space-between;font-size:11.5px;opacity:.75;margin-top:14px;border-top:1px solid rgba(255,255,255,.12);padding-top:10px}
+  .qB .ok{margin-top:12px;font-size:12px;font-weight:800;color:#8FE0C4}
+  /* ---------- ٣: مينيمال ---------- */
+  .qC{width:300px;border-radius:26px;background:#FFFFFF;border:1px solid #E4EAE6;padding:26px 18px 20px;text-align:center}
+  .qC .ring{position:relative;width:210px;height:210px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 50% 50%,#F1F7F4 0%,#FFFFFF 70%);border:1px solid #E6EDE8}
+  .qC .num{font-size:46px;font-weight:800;color:#0F7B5F;line-height:1;margin-top:16px}
+  .qC .num small{font-size:14px;color:#8C9A93;font-weight:700}
+  .qC .cap{font-size:12px;color:#6C7A73;margin-top:6px}
+  .qC .bar{height:6px;border-radius:99px;background:#EDF1EE;margin:16px 8px 0;overflow:hidden}
+  .qC .bar i{display:block;height:100%;width:78%;background:linear-gradient(90deg,#0F7B5F,#41B08A)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ١ -->
+  <div class="opt">
+    <h2>التصميم ١ — «بوصلة الكعبة»</h2>
+    <p class="nm">دايرة كبيرة بعلامات كل ٥ درجات، الكعبة على حرف البوصلة، وإبرة من المركز. تحت: الدرجة + «أنت في اتجاه القبلة».</p>
+    <div class="stage">
+      <div class="qA">
+        <div class="dial">
+          <svg viewBox="0 0 220 220" width="220" height="220">
+            <circle cx="110" cy="110" r="104" fill="#FFFFFF" stroke="#DCE5DF" stroke-width="1.5"/>
+            <g id="t1"></g>
+            <g transform="rotate(136 110 110)">
+              <line x1="110" y1="110" x2="110" y2="42" stroke="#0F7B5F" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="110" cy="30" r="14" fill="#0F7B5F"/>
+              <rect x="103.5" y="23.5" width="13" height="13" rx="2" fill="#fff"/>
+              <rect x="103.5" y="28" width="13" height="2.4" fill="#0F7B5F"/>
+            </g>
+            <text x="110" y="26" font-size="13" font-weight="800" fill="#0F2A24" text-anchor="middle">ش</text>
+            <circle cx="110" cy="110" r="7" fill="#fff" stroke="#0F7B5F" stroke-width="3"/>
+            <path d="M110 12 L117 26 L103 26 Z" fill="#0F2A24"/>
+          </svg>
+        </div>
+        <div class="deg">١٣٦<small>°</small></div>
+        <div class="pill">✓ أنت في اتجاه القبلة</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ٢ -->
+  <div class="opt">
+    <h2>التصميم ٢ — «قوس القبلة»</h2>
+    <p class="nm">لوحة داكنة بقوس نص دايرة وإبرة بتميل، رقم كبير في النص، وتحت سطر المسافة إلى مكة.</p>
+    <div class="stage">
+      <div class="qB">
+        <div class="arc">
+          <svg viewBox="0 0 240 130" width="240" height="130">
+            <path d="M12 120 A108 108 0 0 1 228 120" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="10" stroke-linecap="round"/>
+            <path d="M12 120 A108 108 0 0 1 228 120" fill="none" stroke="#41B08A" stroke-width="10" stroke-linecap="round"
+                  stroke-dasharray="360" stroke-dashoffset="130"/>
+            <g transform="rotate(24 120 120)">
+              <line x1="120" y1="120" x2="120" y2="40" stroke="#8FE0C4" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="120" cy="34" r="7" fill="#8FE0C4"/>
+            </g>
+            <circle cx="120" cy="120" r="6" fill="#0F2A24" stroke="#8FE0C4" stroke-width="3"/>
+          </svg>
+        </div>
+        <div class="big">١٣٦<small>°</small></div>
+        <div class="row"><span>المسافة إلى مكة</span><b>١٬٣٤٥ كم</b></div>
+        <div class="ok">لفّ ١٢° يمين وتبقى في القبلة</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ٣ -->
+  <div class="opt">
+    <h2>التصميم ٣ — «مينيمال»</h2>
+    <p class="nm">حلقة رقيقة، رقم كبير بالنص، شريط تقدّم للميل، وإبرة صغيرة. أهدى شكل وأخف على العين.</p>
+    <div class="stage">
+      <div class="qC">
+        <div class="ring">
+          <svg viewBox="0 0 210 210" width="210" height="210">
+            <g id="t3"></g>
+            <g transform="rotate(136 105 105)">
+              <line x1="105" y1="105" x2="105" y2="55" stroke="#0F2A24" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="105" cy="48" r="9" fill="#0F7B5F"/>
+            </g>
+            <circle cx="105" cy="105" r="5" fill="#0F7B5F"/>
+          </svg>
+        </div>
+        <div class="num">١٣٦<small>°</small></div>
+        <div class="cap">القبلة من الشمال · القاهرة</div>
+        <div class="bar"><i></i></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+  (function(){
+    var g3=document.getElementById('t3'), h3='';
+    for(var j=0;j<60;j++){
+      var b3=j%15===0, m3=j%5===0, l3=b3?14:(m3?9:5);
+      h3+='<line x1="105" y1="12" x2="105" y2="'+(12+l3)+'" stroke="'+(b3?'#0F7B5F':'#C9D6CF')+'" stroke-width="'+(b3?2.6:(m3?1.8:1.2))+'" stroke-linecap="round" transform="rotate('+(j*6)+' 105 105)"/>';
+    }
+    if(g3) g3.innerHTML=h3;
+    var g=document.getElementById('t1'), h='';
+    for(var i=0;i<72;i++){
+      var big=i%18===0, mid=i%6===0, len=big?13:(mid?8:4);
+      h+='<line x1="110" y1="16" x2="110" y2="'+(16+len)+'" stroke="#9DB3A8" stroke-width="'+(big?2.4:(mid?1.5:1))+'" stroke-linecap="round" opacity="'+(big?'.9':(mid?'.55':'.3'))+'" transform="rotate('+(i*5)+' 110 110)"/>';
+    }
+    g.innerHTML=h;
+  })();
+</script>
+</body>
+</html>
