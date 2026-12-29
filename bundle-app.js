@@ -576,17 +576,23 @@
         var self = this;
         var resume = function () {
           if (v.__dead || !v.hasAttribute('data-active')) return;
+          if (document.hidden) return;   /* في الخلفية الفيديو واقف عن قصد */
           if (!v.paused) return;
           v.muted = !self.on;
           try { v.volume = self.on ? 1 : 0; } catch (e) {}
           try { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
         };
+        v.addEventListener('play', function () {
+          /* لو حاجة رجّعت التشغيل وأنا في الخلفية، بنوقفه فورًا: الإشعار
+             بيظهر من الفيديو الشغّال، مش من أي إعداد تاني */
+          if (document.hidden) { try { v.pause(); } catch (e) {} }
+        });
         v.addEventListener('ended', resume);
         v.addEventListener('pause', function () { if (!document.hidden) setTimeout(resume, 120); });
         v.addEventListener('stalled', resume);
         v.addEventListener('suspend', resume);
       }
-      if (v.paused) { try { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+      if (v.paused && !document.hidden) { try { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
     },
     set: function (on) {
       this.on = !!on;
@@ -647,8 +653,14 @@
     v.setAttribute('preload', 'auto');
     v.setAttribute('tabindex', '-1');
     v.setAttribute('controlslist', 'nodownload nofullscreen noplaybackrate');
-    v.loop = true; v.muted = true; v.autoplay = true;
+    v.loop = true; v.muted = true; v.autoplay = false;
     v.__keep = 1;
+    /* أي تشغيل وأنا في الخلفية بيتقفل في نفس اللحظة: إشعار المشغل في المتصفح
+       بيطلع من الفيديو الشغّال، وأي مسار في التطبيق ممكن يرجّع التشغيل بعد
+       إعادة الرسم — الحارس ده بيلقطه كله. الشكل ما بيتغيّرش. */
+    v.addEventListener('play', function () {
+      if (document.hidden) { try { v.pause(); } catch (e) {} }
+    });
     return v;
   }
   function setCardSrc(src) {
@@ -668,8 +680,9 @@
       document.body.appendChild(parkNode);
     }
     if (cardEl.parentNode !== parkNode) parkNode.appendChild(cardEl);
-    /* النقل نفسه ممكن يوقف التشغيل في كروم: بنرجّعه في نفس اللحظة */
-    if (cardEl.paused) { try { var pp = cardEl.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (e) {} }
+    /* النقل نفسه ممكن يوقف التشغيل في كروم: بنرجّعه في نفس اللحظة — إلا لو
+       الصفحة في الخلفية، ساعتها بيفضل واقف عشان المتصفح ما يعملش إشعار مشغل */
+    if (cardEl.paused && !document.hidden) { try { var pp = cardEl.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (e) {} }
   }
   function attachCardEl() {
     var host = document.querySelector('.screen.on .vid-band [data-cardhost]');
@@ -683,7 +696,7 @@
     cardEl.muted = !cardSound.on;
     try { cardEl.volume = cardSound.on ? 1 : 0; } catch (e) {}
     try { if (window.App && App.homeCfg && App.homeCfg.applyVideo) App.homeCfg.applyVideo(cardEl); } catch (e) {}
-    if (cardEl.paused && !(window.App && App.homeCfg && !App.homeCfg.autoplay())) {
+    if (cardEl.paused && !document.hidden && !(window.App && App.homeCfg && !App.homeCfg.autoplay())) {
       try { var p = cardEl.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
     }
   }
@@ -9290,7 +9303,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.110';
+  var VERSION = '1.13.111';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
