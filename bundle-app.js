@@ -1658,6 +1658,19 @@
   }
   App.netNote = netNote;
 
+  /* أي خطأ في رسم شاشة يبان على الشاشة نفسها بدل ما تطلع فاضية */
+  function renderError(err) {
+    try {
+      var msg = String(err && err.message || err);
+      var stk = String(err && err.stack || '').split('\n').slice(0, 3).join(' | ');
+      window.__screenErr = current + ': ' + msg + ' :: ' + stk;
+      var host = document.getElementById('s-' + current);
+      if (host) {
+        host.innerHTML = '<div class="card" style="border:1px solid #C0392B;background:#FDEDEC;color:#7B241C;font:600 13px/1.8 Tajawal,system-ui,sans-serif;direction:rtl;text-align:right;padding:14px">خطأ في الشاشة: ' + msg + '<div style="font-weight:400;font-size:11px;margin-top:6px;word-break:break-all">' + stk + '</div></div>';
+      }
+    } catch (e) {}
+  }
+
   function render() {
     if (STORE_MEM) storeWarn();
     var f = App.screens[current];
@@ -1665,7 +1678,9 @@
     /* العنصر الثابت بيتشال من الشجرة قبل إعادة بناء الشاشة وبيرجع بعدها،
        فمفيش عنصر جديد ومفيش رجوع لأول الكليب */
     park();
-    if (f) f();
+    if (f) {
+      try { f(); } catch (err) { renderError(err); }
+    }
     registrySync();
     sweepClips();
     /* العدّاد بيتظبط الأول: startCountdown بينادي stopCountdown اللي بيوقف
@@ -9276,7 +9291,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.52';
+  var VERSION = '1.13.53';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -14353,6 +14368,9 @@
     var w = S().wird;
     if (!w.plan) w.plan = { unit: 'page', total: 60, days: 30, start: A.today(), amount: 2 };
     var p = w.plan;
+    if (!p || typeof p !== 'object' || Array.isArray(p)) {
+      p = w.plan = { unit: 'page', total: 60, days: 30, start: A.today(), amount: 2 };
+    }
     if (!UNITS[p.unit]) p.unit = 'page';
     if (!(p.days > 0)) p.days = 30;
     if (!(p.total > 0)) p.total = 60;
@@ -14391,8 +14409,9 @@
 
   /* ---------- سجل القراءة الفعلي ---------- */
   function logOf() {
-    var w = S().wird;
-    if (!w.log) w.log = [];
+    var st = S(), w = st.wird;
+    if (!w || typeof w !== 'object' || Array.isArray(w)) w = st.wird = {};
+    if (!Array.isArray(w.log)) w.log = [];
     return w.log;
   }
   function addLog(v, unit) {
@@ -14404,6 +14423,11 @@
   /* ---------- الشاشة ---------- */
   App.screens.quran = function () {
     var s = S(), w = s.wird;
+    /* بيانات قديمة أو ناقصة ما تمنعش رسم الشاشة */
+    if (!w || typeof w !== 'object' || Array.isArray(w)) {
+      w = { date: '', pages: 0, target: 5, streak: 0, lastDone: '', days: {}, pos: 0, auto: true };
+      s.wird = w;
+    }
     var days = wirdDays();
     var p = planOf();
     if (w.date !== A.today()) { w.date = A.today(); w.pages = days[A.today()] || 0; A.save(); }
@@ -14464,7 +14488,7 @@
     } else {
       var shown = log.slice(-8).reverse();
       for (var i = 0; i < shown.length; i++) {
-        var e = shown[i];
+        var e = (shown[i] && typeof shown[i] === 'object') ? shown[i] : {};
         h += '<div class="srow" style="align-items:center"><span>' + esc(A.arDigits(e.d)) + ' <span class="muted" dir="ltr">' + esc(A.arDigits(e.at || '')) + '</span>' +
           (e.n ? '<div class="muted" style="font-size:11.5px">' + esc(e.n) + '</div>' : '') + '</span>' +
           '<b>' + UP(e.u || p.unit, e.v) + '</b></div>';
@@ -14473,14 +14497,14 @@
     }
     h += '</div>';
 
-    if (last && window.QURAN && window.QURAN.s) {
+    if (last && last.s != null && window.QURAN && window.QURAN.s && window.QURAN.s[last.s]) {
       h += '<div class="card" style="background:var(--teal-tint);cursor:pointer" data-act="mushafOpenAt" data-arg="' + App._.esc(JSON.stringify([last.s,last.a])) + '">' +
         '<div class="card-h" style="margin-bottom:2px"><h3 style="font-size:15px">' + T('آخر موضع قراءة') + '</h3><span class="pill p-low">' + T('علامة') + '</span></div>' +
         '<div style="font-size:13.5px;font-weight:700">' + A.esc(window.QURAN.s[last.s][0]) + ' · آية ' + A.arNum(last.a + 1) + '</div></div>';
     }
 
     /* مؤقت المراجعة هنا كمان مش في صفحة المصحف بس (طلب خالد) */
-    if (App.reviewCardHTML) h += App.reviewCardHTML('rvWird');
+    try { if (App.reviewCardHTML) h += App.reviewCardHTML('rvWird'); } catch (eRV) {}
 
     h += '<div class="card"><div class="card-h"><h3>' + T('نصيحة') + '</h3></div>' +
       '<div class="muted" style="font-size:13.5px;line-height:1.9">' + T('ورد قليل دائم خير من ورد كثير منقطع. تكفي صفحة يوميًا، وقد قال النبي ﷺ قال: «أحب الأعمال إلى الله أدومها وإن قل».') +
