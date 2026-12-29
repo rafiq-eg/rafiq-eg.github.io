@@ -734,6 +734,12 @@
     var y0 = new Date().getFullYear();
     return { lo: y0 - 1, hi: y0 + 1 };
   }
+  function dtInRange(iso, r) {
+    var p = dtParts(iso);
+    if (!p) return false;
+    var R = dtRange(r || '');
+    return p.y >= R.lo && p.y <= R.hi;
+  }
   function dtFix(iso, r) {
     var p = dtParts(iso) || dtParts(A.today());
     var R = dtRange(r || '');
@@ -753,10 +759,13 @@
     var fixed = dtFix(iso, range), p = dtParts(fixed);
     dtPick = fixed;
     var R = dtRange(range);
-    return '<div class="dt-chips">' +
-      '<button class="chip" data-act="wirdDatePick" data-arg="[-1]">أمس</button>' +
-      '<button class="chip" data-act="wirdDatePick" data-arg="[0]">النهاردة</button>' +
-      '<button class="chip" data-act="wirdDatePick" data-arg="[1]">غداً</button></div>' +
+    /* الشرائح اللي تاريخها بره النطاق مش بتظهر خالص — مش بتتحوّل لتاريخ تاني */
+    var chips = '', CD = [[-1, 'أمس'], [0, 'النهاردة'], [1, 'غداً']];
+    for (var ci = 0; ci < CD.length; ci++) {
+      var cis = A.ymd(A.addDays(new Date(), CD[ci][0]));
+      if (dtInRange(cis, range)) chips += '<button class="chip" data-act="wirdDatePick" data-arg="[' + CD[ci][0] + ']">' + CD[ci][1] + '</button>';
+    }
+    return (chips ? '<div class="dt-chips">' + chips + '</div>' : '') +
       '<div class="dt-sels">' +
         '<label class="dt-f"><span>يوم</span><select class="dt-sel" id="wkDd" onchange="App.wirdDateSel()">' + dtOpts(1, 31, p.d, an) + '</select></label>' +
         '<label class="dt-f"><span>شهر</span><select class="dt-sel" id="wkMm" onchange="App.wirdDateSel()">' + dtOpts(1, 12, p.m, function (i) { return DT_MONTHS[i - 1]; }) + '</select></label>' +
@@ -787,7 +796,9 @@
   });
   App.action('wirdDatePick', function (arg) {
     var n = +A.arg1(arg) || 0;
-    App.wirdDateShow(A.ymd(A.addDays(new Date(), n)));
+    var iso = A.ymd(A.addDays(new Date(), n));
+    if (!dtInRange(iso, dtRangeCur)) return;
+    App.wirdDateShow(iso);
   });
 
   /* ---------- خيارات السجل: حذف يوم أو حذف الكل ---------- */

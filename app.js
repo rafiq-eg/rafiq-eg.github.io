@@ -1056,6 +1056,7 @@
   }
   var IC = {
     dl: svg('<path d="M12 4v11"/><path d="m7.5 11 4.5 4.5 4.5-4.5"/><path d="M5 20h14"/>'),
+    down: svg('<path d="m6 9.5 6 6 6-6"/>'),
     trash: svg('<path d="M4 7h16"/><path d="M9 7V4.8h6V7"/><path d="M6.5 7l1 13h9l1-13"/>'),
     play: svg('<path d="M8 5.5v13l11-6.5z"/>'),
     plus: svg('<path d="M12 5v14"/><path d="M5 12h14"/>'),
