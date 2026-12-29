@@ -1,7 +1,10 @@
 /* Khaled Yousry — خطط حفظ القرآن (سنة / سنتين / ٣ سنين) + جدول ختم القرآن.
    مصدر خطط الحفظ: منشور «رِفقة إلى الختمة» (خطة سنتين) — ٢٤ شهر، كل شهر ٢٨ يوم، مصحف ٦٠٤ صفحة،
    ونفس الهيكل اتعمم على سنة و٣ سنين. جدول الختم: صورة الجدول اللي خالد بعتها (٤ صفحات لكل صلاة للختمة الواحدة).
-   مفيش سور/آيات غير الشهر الأول (ده اللي موجود في المصدر). */
+   مفيش سور/آيات غير الشهر الأول (ده اللي موجود في المصدر).
+
+   v1.13.63 — كل خطة بقت تبويب لوحده وليها صفحة كاملة:
+   تبويب سنة / سنتين / ٣ سنين → صفحة الخطة (نظرة عامة + ورد النهاردة + الجاي + خيارات + قاعدة الخطة + التقسيم الكامل). */
 (function () {
   'use strict';
   var App = window.App;
@@ -12,6 +15,11 @@
   function an(n) { return A.arNum(n); }
   function esc(x) { return A.esc(x == null ? '' : String(x)); }
   function dayKey(d) { return A.ymd(d || new Date()); }
+  /* رقم عشري بالعربي: ٢٫٥ */
+  function dec(x) {
+    var w = Math.floor(x + 1e-9), f = Math.round((x - w) * 10);
+    return an(w) + (f ? '٫' + an(f) : '');
+  }
 
   var TOTAL = 604;      /* صفحات المصحف المدني */
   var DAYS = 28;        /* أيام الشهر في الخطة */
@@ -31,27 +39,35 @@
     return out;
   }
 
-  /* توزيع الزيادة على الأيام بالتساوي (بدون كسر الترتيب) */
-  function spread(extra, slots) {
-    var out = [], acc = 0;
-    for (var i = 0; i < slots; i++) {
-      acc += extra;
-      if (acc >= slots) { out.push(1); acc -= slots; } else out.push(0);
-    }
+  /* ---------- بناء شهر: ٢٨ يوم (٥ حفظ + تسميع + بدون جديد) × ٤ أسابيع ----------
+     نمط المصدر: كل أسبوع ٦ أو ٧ صفحات.
+     أسبوع ٧ صفحات: ١ / ٢ / ١ / ٢ / ١   — أسبوع ٦ صفحات: ١ / ١ / ٢ / ١ / ١
+     (زي الشهر الأول في المصدر بالحرف: ١ ، ٢-٣ ، ٤ ، ٥-٦ ، ٧ | ٨ ، ٩ ، ١٠-١١ ، ١٢ ، ١٣ …) */
+  var WEEK_PAT = {
+    7: [1, 2, 1, 2, 1],
+    6: [1, 1, 2, 1, 1],
+    5: [1, 1, 1, 1, 1]
+  };
+  /* توزيع صفحات الأسبوع على ٥ أيام لما يكون غير ٦ أو ٧ */
+  function weekPattern(t) {
+    if (WEEK_PAT[t]) return WEEK_PAT[t].slice();
+    var q = Math.floor(t / 5), r = t - q * 5, out = [q, q, q, q, q];
+    var spots = { 1: [2], 2: [1, 3], 3: [1, 2, 3], 4: [0, 1, 2, 3] }[r] || [];
+    for (var i = 0; i < spots.length; i++) out[spots[i]] += 1;
     return out;
   }
-
-  /* ---------- بناء شهر: ٢٨ يوم (٥ حفظ + تسميع + بدون جديد) × ٤ أسابيع ---------- */
   function buildMonth(r) {
     var days = [], page = r.from;
-    var base = Math.floor(r.count / NEW_DAYS), rem = r.count - base * NEW_DAYS;
-    var extra = spread(rem, NEW_DAYS), k = 0;
+    var base = Math.floor(r.count / 4), rem = r.count - base * 4;
+    /* الزيادة تتوزع على الأسابيع ١ و٣ الأول (٧ ، ٦ ، ٧ ، ٦) زي المصدر */
+    var extra = [0, 0, 0, 0], order = [0, 2, 1, 3];
+    for (var e = 0; e < rem; e++) extra[order[e]] = 1;
     for (var w = 0; w < 4; w++) {
       var weekFrom = page, weekCount = 0;
+      var pat = weekPattern(base + extra[w]);
       for (var d = 0; d < 5; d++) {
-        var n = base + extra[k++];
+        var n = pat[d];
         if (n <= 0) {
-          /* شهر صفحاته أقل من ٢٠: اليوم يبقى «بدون جديد» بدل صفحة صفر */
           days.push({ kind: 'rest', week: w + 1, day: d + 1 });
           continue;
         }
@@ -79,6 +95,7 @@
     y3: { id: 'y3', name: 'خطة ٣ سنين', dur: 'ثلاث سنوات', months: splitRanges(TOTAL, 36).map(buildMonth) }
   };
   var PLAN_ORDER = ['y1', 'y2', 'y3'];
+  var PLAN_TAB = { y1: 'سنة', y2: 'سنتين', y3: '٣ سنين' };
 
   /* تفصيل الشهر الأول (سورة وآيات) — من المصدر، لخطة السنتين بس */
   var M1_DETAIL = [
@@ -109,9 +126,19 @@
     if (!h.planDone || typeof h.planDone !== 'object') h.planDone = {};
     if (!h.khatma || typeof h.khatma !== 'object') h.khatma = { row: -1, log: {} };
     if (!h.khatma.log || typeof h.khatma.log !== 'object') h.khatma.log = {};
+    if (!h.start || typeof h.start !== 'object') h.start = {};
+    if (!h.view || typeof h.view !== 'object') h.view = {};
+    if (!h.filter || typeof h.filter !== 'object') h.filter = {};
+    if (!h.open || typeof h.open !== 'object') h.open = {};
+    if (!h.openW || typeof h.openW !== 'object') h.openW = {};
+    if (h.showRest == null) h.showRest = 1;
     return h;
   }
-  function plan() { return PLANS[H().planId] || null; }
+  function plan(id) { return PLANS[id] || PLANS[H().planId] || null; }
+  function planId() {
+    var id = H().planId;
+    return PLANS[id] ? id : 'y2';
+  }
   function doneCount(pid) {
     var d = H().planDone, n = 0;
     for (var k in d) if (d[k] && k.indexOf(pid + ':') === 0) n++;
@@ -119,6 +146,18 @@
   }
   function isDone(pid, m, d) { return !!H().planDone[pid + ':' + m + ':' + d]; }
   function totalDays(p) { return p.months.length * DAYS; }
+  function newDayCount(p) { return p.months.length * NEW_DAYS; }
+  /* الصفحات المحفوظة فعلاً: مجموع صفحات الأيام اللي متعلّمة */
+  function pagesDone(pid) {
+    var p = PLANS[pid]; if (!p) return 0;
+    var n = 0;
+    for (var m = 0; m < p.months.length; m++)
+      for (var d = 0; d < p.months[m].days.length; d++) {
+        var dy = p.months[m].days[d];
+        if (dy.kind === 'new' && isDone(pid, m, d)) n += dy.count;
+      }
+    return n;
+  }
   function khatmaRow() {
     var k = H().khatma;
     return (k.row >= 0 && k.row < KHATMA.length) ? KHATMA[k.row] : null;
@@ -129,76 +168,217 @@
     return an(r.n) + ' مرات';
   }
 
-  /* اليوم الحالي في الخطة: من تاريخ البداية (يوم بيوم)، أو أول يوم لسه متعلمش */
-  function todaySlot() {
-    var h = H(), p = plan();
+  /* ---------- تواريخ ---------- */
+  function dnum(iso) {
+    var p = String(iso || '').split('-');
+    if (p.length !== 3) return NaN;
+    return new Date(+p[0], +p[1] - 1, +p[2]).getTime();
+  }
+  function diffDays(a, b) {
+    var x = dnum(a), y = dnum(b);
+    if (isNaN(x) || isNaN(y)) return NaN;
+    return Math.round((y - x) / 86400000);
+  }
+  function fullDate(iso) {
+    var d = new Date(dnum(iso));
+    if (isNaN(d.getTime())) return '';
+    var s = '';
+    try { s = A.dateLabel(d); } catch (e) { s = iso; }
+    return s + ' ' + an(d.getFullYear());
+  }
+  function addDaysIso(iso, n) {
+    var d = new Date(dnum(iso) + n * 86400000);
+    return dayKey(d);
+  }
+
+  /* ---------- بداية الخطة لكل خطة ---------- */
+  function planStart(pid) {
+    var h = H();
+    if (h.start[pid]) return h.start[pid];
+    if (h.startedAt && planId() === pid) return h.startedAt;
+    return '';
+  }
+  function setStart(pid, iso) {
+    var h = H();
+    if (iso) { h.start[pid] = iso; h.planId = pid; if (!h.startedAt) h.startedAt = iso; }
+    else { h.start[pid] = ''; if (planId() === pid) h.startedAt = ''; }
+    A.save();
+    try { App.render(); } catch (e) {}
+  }
+
+  /* ---------- موضع اليوم في الخطة ---------- */
+  function slotAt(pid, idx) {
+    var p = PLANS[pid];
+    if (!p || idx < 0) return null;
+    var total = p.months.length * DAYS;
+    if (idx >= total) return null;
+    var m = Math.floor(idx / DAYS), d = idx % DAYS;
+    return { m: m, d: d, idx: idx, day: p.months[m].days[d] };
+  }
+  function todaySlot(pid) {
+    var p = PLANS[pid];
     if (!p) return null;
-    var idx = -1;
-    if (h.startedAt) {
-      var d0 = new Date(h.startedAt + 'T00:00:00');
-      var now = new Date();
-      var diff = Math.floor((new Date(dayKey(now) + 'T00:00:00') - d0) / 86400000);
+    var st = planStart(pid), idx = -1;
+    if (st) {
+      var diff = diffDays(st, dayKey());
       if (diff >= 0) idx = diff;
     }
     if (idx < 0) {
-      /* مفيش بداية: أول يوم مش متعلّم */
       for (var m = 0; m < p.months.length && idx < 0; m++)
         for (var d = 0; d < p.months[m].days.length; d++)
-          if (!isDone(p.id, m, d)) { idx = m * DAYS + d; break; }
+          if (!isDone(pid, m, d)) { idx = m * DAYS + d; break; }
     }
-    if (idx < 0) return null;
-    var mi = Math.floor(idx / DAYS), di = idx % DAYS;
-    if (mi >= p.months.length) return null;
-    return { m: mi, d: di, day: p.months[mi].days[di] };
+    return slotAt(pid, idx);
+  }
+  /* كام يوم حفظ فات من غير ما يتعلّم */
+  function behindCount(pid, ts) {
+    var p = PLANS[pid];
+    if (!p || !ts || !planStart(pid)) return 0;
+    var n = 0;
+    for (var i = 0; i < ts.idx; i++) {
+      var m = Math.floor(i / DAYS), d = i % DAYS;
+      if (p.months[m].days[d].kind === 'new' && !isDone(pid, m, d)) n++;
+    }
+    return n;
+  }
+  function doneInMonth(pid, m) {
+    var p = PLANS[pid], n = 0;
+    if (!p || !p.months[m]) return 0;
+    for (var d = 0; d < p.months[m].days.length; d++) if (isDone(pid, m, d)) n++;
+    return n;
+  }
+  function weeksOf(mo) {
+    var out = [];
+    for (var w = 1; w <= 4; w++) {
+      var ds = [];
+      for (var i = 0; i < mo.days.length; i++) if (mo.days[i].week === w) ds.push({ dy: mo.days[i], i: i });
+      var nw = ds.filter(function (x) { return x.dy.kind === 'new'; });
+      if (!nw.length) continue;
+      var count = 0;
+      for (var j = 0; j < nw.length; j++) count += nw[j].dy.count;
+      out.push({ w: w, from: nw[0].dy.from, to: nw[nw.length - 1].dy.to, count: count, days: ds });
+    }
+    return out;
+  }
+  function weekDone(pid, m, days) {
+    var n = 0;
+    for (var i = 0; i < days.length; i++) if (days[i].dy.kind === 'new' && isDone(pid, m, days[i].i)) n++;
+    return n;
   }
 
-  function startLabel(iso) {
-    try { if (A.dateLabel) return A.dateLabel(new Date(iso + 'T00:00:00')); } catch (e) {}
-    return iso;
-  }
-
-  var openMonth = -1;
-
-  /* ---------- أحداث ---------- */
-  App.action('hifzPick', function (arg) {
-    var id = String(A.arg1(arg) || '');
-    if (!PLANS[id]) return;
-    H().planId = id;
-    openMonth = -1;
-    A.save(); App.render();
-  });
-
-  App.action('hifzStart', function () {
-    var h = H();
-    if (!h.planId) { try { A.toast('اختار الخطة الأول'); } catch (e) {} return; }
-    if (h.startedAt) { try { A.toast('الخطة شغالة بالفعل'); } catch (e) {} return; }
-    h.startedAt = dayKey();
-    A.save(); App.render();
-    try { A.toast('اتبدأت الخطة — بالتوفيق'); } catch (e) {}
-  });
-
-  App.action('hifzMonth', function (arg) {
-    var i = +A.arg1(arg);
-    openMonth = (openMonth === i) ? -1 : i;
-    App.render();
-  });
-
-  App.action('hifzDay', function (arg) {
-    /* الوسيط هنا مصفوفة [شهر, يوم] — arg1 بيرجع أول عنصر بس */
+  /* ---------- الأحداث ---------- */
+  function argArr(arg) {
     var a;
     try { a = (typeof arg === 'string') ? JSON.parse(arg || '[]') : arg; } catch (e) { a = null; }
     if (!a || typeof a !== 'object') a = [];
-    var m = +a[0], d = +a[1], h = H(), p = plan();
-    if (!p || isNaN(m) || isNaN(d)) return;
-    var k = p.id + ':' + m + ':' + d;
+    return a;
+  }
+
+  App.action('hzGo', function (arg) {
+    var id = String(A.arg1(arg) || '');
+    if (!PLANS[id]) return;
+    H().planId = id;
+    A.save();
+    try { App.go('hz' + id); } catch (e) {}
+  });
+
+  App.action('hzStart', function (arg) {
+    var id = String(A.arg1(arg) || planId());
+    if (!PLANS[id]) return;
+    setStart(id, dayKey());
+    try { A.toast('الخطة بدأت من النهاردة — بالتوفيق'); } catch (e) {}
+  });
+
+  App.hzStartSet = function (id, v) {
+    if (!PLANS[id]) return;
+    if (!v) { setStart(id, ''); return; }
+    setStart(id, String(v));
+    try { A.toast('تاريخ البداية اتظبط'); } catch (e) {}
+  };
+  App.hzStartClear = function (id) { setStart(id, ''); };
+
+  App.action('hzView', function (arg) {
+    var a = argArr(arg), id = String(a[0] || planId()), v = String(a[1] || 'm');
+    if (!PLANS[id]) return;
+    H().view[id] = v;
+    A.save(); App.render();
+  });
+
+  App.action('hzFilter', function (arg) {
+    var a = argArr(arg), id = String(a[0] || planId()), f = String(a[1] || 'all');
+    if (!PLANS[id]) return;
+    H().filter[id] = f;
+    A.save(); App.render();
+  });
+
+  App.action('hzRest', function () {
+    var h = H();
+    h.showRest = h.showRest ? 0 : 1;
+    A.save(); App.render();
+  });
+
+  App.action('hzMonth', function (arg) {
+    var a = argArr(arg), id = String(a[0] || planId()), m = +a[1];
+    var h = H();
+    h.open[id] = (h.open[id] === m) ? -1 : m;
+    A.save(); App.render();
+  });
+
+  App.action('hzWeek', function (arg) {
+    var a = argArr(arg), id = String(a[0] || planId()), k = String(a[1] || '');
+    var h = H();
+    h.openW[id] = (h.openW[id] === k) ? '' : k;
+    A.save(); App.render();
+  });
+
+  App.action('hzDay', function (arg) {
+    var a = argArr(arg), id = String(a[0] || planId()), m = +a[1], d = +a[2];
+    if (!PLANS[id] || isNaN(m) || isNaN(d)) return;
+    var k = id + ':' + m + ':' + d, h = H();
     if (h.planDone[k]) delete h.planDone[k]; else h.planDone[k] = 1;
     A.save(); App.render();
   });
 
-  App.action('hifzReset', function () {
-    if (!confirm('تصفّر تقدم الخطة؟ ده بيمسح كل الأيام اللي علّمتها.')) return;
+  App.action('hzReset', function (arg) {
+    var id = String(A.arg1(arg) || planId());
+    if (!PLANS[id]) return;
+    if (!confirm('تصفّر تقدم ' + PLANS[id].name + '؟ ده بيمسح كل الأيام اللي علّمتها فيها.')) return;
     var h = H();
-    h.planDone = {}; h.startedAt = '';
+    for (var k in h.planDone) if (k.indexOf(id + ':') === 0) delete h.planDone[k];
+    h.start[id] = ''; h.startedAt = '';
+    A.save(); App.render();
+    try { A.toast('اتصفّر تقدم الخطة'); } catch (e) {}
+  });
+
+  /* ---------- توافق مع الشاشة القديمة ---------- */
+  App.action('hifzPick', function (arg) {
+    var id = String(A.arg1(arg) || '');
+    if (!PLANS[id]) return;
+    H().planId = id;
+    A.save(); App.render();
+  });
+  App.action('hifzStart', function () {
+    var id = planId();
+    setStart(id, dayKey());
+    try { A.toast('اتبدأت الخطة — بالتوفيق'); } catch (e) {}
+  });
+  App.action('hifzDay', function (arg) {
+    var a = argArr(arg), id = planId(), m = +a[0], d = +a[1];
+    if (!PLANS[id] || isNaN(m) || isNaN(d)) return;
+    var k = id + ':' + m + ':' + d, h = H();
+    if (h.planDone[k]) delete h.planDone[k]; else h.planDone[k] = 1;
+    A.save(); App.render();
+  });
+  App.action('hifzMonth', function (arg) {
+    var m = +A.arg1(arg), id = planId(), h = H();
+    h.open[id] = (h.open[id] === m) ? -1 : m;
+    A.save(); App.render();
+  });
+  App.action('hifzReset', function () {
+    var id = planId(), h = H();
+    if (!confirm('تصفّر تقدم الخطة؟ ده بيمسح كل الأيام اللي علّمتها.')) return;
+    for (var k in h.planDone) if (k.indexOf(id + ':') === 0) delete h.planDone[k];
+    h.start[id] = ''; h.startedAt = '';
     A.save(); App.render();
     try { A.toast('اتصفّر تقدم الخطة'); } catch (e) {}
   });
@@ -210,7 +390,6 @@
     A.save(); App.render();
     try { A.toast('خطتك: ' + khatmaName(KHATMA[i]) + ' — ' + an(KHATMA[i].total) + ' صفحة في اليوم'); } catch (e) {}
   });
-
   App.action('hifzKhatmaStep', function (arg) {
     var k = H().khatma, row = khatmaRow();
     if (!row) { try { A.toast('اختار صف من الجدول الأول'); } catch (e) {} return; }
@@ -218,7 +397,6 @@
     k.log[t] = Math.max(0, (+k.log[t] || 0) + (+A.arg1(arg)));
     A.save(); App.render();
   });
-
   App.action('hifzKhatmaDone', function () {
     var k = H().khatma, row = khatmaRow();
     if (!row) return;
@@ -227,108 +405,28 @@
     try { A.toast('تسجّل إجمالي اليوم كامل'); } catch (e) {}
   });
 
-  /* ---------- الشاشة ---------- */
-  App.screens.hifz = function () {
-    var el = document.getElementById('s-hifz');
-    if (!el) return;
-    var h = H(), p = plan(), today = dayKey();
-    var out = '<div class="rd-hdr"><div class="rd-hd"><div class="rd-sub">حفظ القرآن</div><h1>خطط الحفظ</h1></div>' +
-      '<button class="round-btn" data-act="go" data-arg="[&quot;quran&quot;]" aria-label="رجوع">' + A.IC.chev + '</button>' +
-      '<div class="rd-ic">' + A.IC.book + '</div></div>';
-
-    /* اختيار الخطة */
-    out += '<div class="card"><div class="card-h"><h3>اختار خطتك</h3>' +
-      (p ? '<span class="pill p-low">' + esc(p.name) + '</span>' : '') + '</div>';
-    for (var i = 0; i < PLAN_ORDER.length; i++) {
-      var pl = PLANS[PLAN_ORDER[i]], on = h.planId === pl.id;
-      var dn = doneCount(pl.id), tt = totalDays(pl);
-      out += '<button class="hz-plan' + (on ? ' on' : '') + '" data-act="hifzPick" data-arg="' + A.esc(JSON.stringify([pl.id])) + '">' +
-        '<span class="hz-plan-tx"><b>' + esc(pl.name) + '</b><small>' + esc(pl.dur) + ' · ' + an(pl.months.length) + ' شهر · ٢٨ يوم/شهر</small></span>' +
-        '<span class="hz-plan-ck">' + (on ? (dn ? an(dn) + ' / ' + an(tt) : 'مختارة') : (dn ? an(dn) + ' / ' + an(tt) : '')) + '</span></button>';
-    }
-    out += '</div>';
-
-    if (p) {
-      /* ورد النهاردة */
-      var ts = todaySlot();
-      out += '<div class="card"><div class="card-h"><h3>ورد النهاردة</h3>' +
-        (h.startedAt ? '<span class="pill p-low">بدأت ' + esc(startLabel(h.startedAt)) + '</span>'
-                     : '<span class="pill p-mid">لسه ما بدأتش</span>') + '</div>';
-      if (ts) {
-        var dd = ts.day;
-        out += '<div class="hz-today2' + (isDone(p.id, ts.m, ts.d) ? ' on' : '') + '">' +
-          '<div class="hz-today2-h"><b>' + (dd.kind === 'new' ? ('صفحة ' + an(dd.from) + (dd.count > 1 ? ' إلى ' + an(dd.to) : ''))
-            : dd.kind === 'review' ? 'تسميع ورد الأسبوع' : 'بدون جديد') + '</b>' +
-          '<span>الشهر ' + an(ts.m + 1) + ' · الأسبوع ' + an(dd.week) + ' · اليوم ' + an(dd.day) + '</span></div>' +
-          (dd.kind === 'new' ? '<div class="muted" style="font-size:12px;margin-top:4px">' + an(dd.count) + ' صفحة جديدة' +
-            (p.id === 'y2' && ts.m === 0 ? ' · ' + M1_DETAIL[ts.d] : '') + '</div>'
-            : dd.kind === 'review' ? '<div class="muted" style="font-size:12px;margin-top:4px">صفحات ' + an(dd.from) + ' إلى ' + an(dd.to) + ' (' + an(dd.count) + ' صفحة)</div>'
-            : '<div class="muted" style="font-size:12px;margin-top:4px">تعويض ما فات أو تثبيت أصعب موضع</div>') +
-          '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="hifzDay" data-arg="' +
-            A.esc(JSON.stringify([ts.m, ts.d])) + '">' + (isDone(p.id, ts.m, ts.d) ? 'تم — دوس للإلغاء' : 'علّم «تم»') + '</button></div>';
-      } else {
-        out += '<div class="hz-empty">الخطة كاملة متعلّمة — بارك الله فيك. تقدر تصفّر التقدم من تحت.</div>';
-      }
-      if (!h.startedAt) {
-        out += '<button class="btn-line" style="width:100%;margin-top:10px" data-act="hifzStart" data-arg="[]">ابدأ الخطة من النهاردة</button>';
-      }
-      out += '</div>';
-
-      /* الشهور */
-      out += '<div class="card"><div class="card-h"><h3>شهور ' + esc(p.name) + '</h3>' +
-        '<span class="pill p-mid">' + an(doneCount(p.id)) + ' / ' + an(totalDays(p)) + ' يوم</span></div>';
-      var lastYear = 0;
-      for (var m = 0; m < p.months.length; m++) {
-        var mo = p.months[m], yr = Math.floor(m / 12) + 1;
-        if (yr !== lastYear) {
-          lastYear = yr;
-          if (p.months.length > 12) out += '<div class="hz-year">السنة ' + an(yr) + '</div>';
-        }
-        var md = 0;
-        for (var d0 = 0; d0 < mo.days.length; d0++) if (isDone(p.id, m, d0)) md++;
-        var isOpen = openMonth === m;
-        out += '<button class="hz-month' + (isOpen ? ' open' : '') + '" data-act="hifzMonth" data-arg="' + A.esc(JSON.stringify([m])) + '">' +
-          '<span class="hz-month-tx"><b>الشهر ' + an(m + 1) + '</b><small>ص ' + an(mo.from) + ' – ' + an(mo.to) + ' · ' + an(mo.count) + ' صفحة</small></span>' +
-          '<span class="hz-month-pr">' + an(md) + '/' + an(DAYS) + '</span>' +
-          '<span class="hz-month-ch">' + (isOpen ? '▴' : '▾') + '</span></button>';
-        if (isOpen) {
-          out += '<div class="hz-days">';
-          for (var d1 = 0; d1 < mo.days.length; d1++) {
-            var dy = mo.days[d1], done = isDone(p.id, m, d1);
-            var main = dy.kind === 'new' ? ('صفحة ' + an(dy.from) + (dy.count > 1 ? ' إلى ' + an(dy.to) : ''))
-              : dy.kind === 'review' ? 'تسميع ورد الأسبوع' : 'بدون جديد';
-            var sub = dy.kind === 'new' ? (an(dy.count) + ' صفحة' + (p.id === 'y2' && m === 0 ? ' · ' + M1_DETAIL[d1] : ''))
-              : dy.kind === 'review' ? ('صفحات ' + an(dy.from) + ' – ' + an(dy.to)) : 'تعويض أو تثبيت';
-            out += '<button class="hz-day' + (done ? ' done' : '') + '" data-act="hifzDay" data-arg="' + A.esc(JSON.stringify([m, d1])) + '">' +
-              '<span class="hz-day-n">' + (done ? '✓' : an(dy.day)) + '</span>' +
-              '<span class="hz-day-tx"><b>' + main + '</b><small>الأسبوع ' + an(dy.week) + ' · ' + sub + '</small></span></button>';
-          }
-          out += '</div>';
-        }
-      }
-      out += '</div>';
-    }
-
-    /* جدول ختم القرآن */
-    var kk = h.khatma, krow = khatmaRow(), kpages = +kk.log[today] || 0, ktarget = krow ? krow.total : 0;
+  /* ---------- جدول ختم القرآن ---------- */
+  function khatmaCardHTML(note) {
+    var st = H(), today = dayKey(), h = '';
+    var kk = st.khatma, krow = khatmaRow(), kpages = +kk.log[today] || 0, ktarget = krow ? krow.total : 0;
     var kpct = ktarget ? Math.min(1, kpages / ktarget) : 0;
-    out += '<div class="card"><div class="card-h"><h3>جدول ختم القرآن</h3>' +
+    h += '<div class="card"><div class="card-h"><h3>جدول ختم القرآن</h3>' +
       (krow ? '<span class="pill p-low">' + khatmaName(krow) + '</span>' : '<span class="pill p-mid">' + an(KHATMA.length) + ' صفوف</span>') + '</div>' +
       '<div class="hz-tbl-wrap"><table class="hz-tbl"><thead><tr><th>الختمات</th>' +
       SALAT.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '<th>اليوم</th><th>الأجزاء</th></tr></thead><tbody>';
     for (var q = 0; q < KHATMA.length; q++) {
       var r = KHATMA[q];
-      out += '<tr class="' + (kk.row === q ? 'on' : '') + '" data-act="hifzKhatma" data-arg="' + A.esc(JSON.stringify([q])) + '">' +
+      h += '<tr class="' + (kk.row === q ? 'on' : '') + '" data-act="hifzKhatma" data-arg="' + A.esc(JSON.stringify([q])) + '">' +
         '<td class="hz-tbl-n">' + khatmaName(r) + '</td>' +
         SALAT.map(function () { return '<td>' + an(r.per) + '</td>'; }).join('') +
         '<td class="hz-tbl-t">' + an(r.total) + '</td>' +
         '<td class="hz-tbl-j">' + an(r.total / 20) + '</td></tr>';
     }
-    out += '</tbody></table></div>';
+    h += '</tbody></table></div>';
     if (!krow) {
-      out += '<div class="hz-empty" style="margin-top:10px">دوس على أي صف في الجدول عشان يبقى خطتك، وبعدها تتابع قراءتك اليومية هنا.</div>';
+      h += '<div class="hz-empty" style="margin-top:10px">دوس على أي صف في الجدول عشان يبقى خطتك، وبعدها تتابع قراءتك اليومية هنا.</div>';
     } else {
-      out += '<div class="hz-kh"><div class="hz-kh-h"><b>قراءة النهاردة</b><span>' + an(kpages) + ' / ' + an(ktarget) + ' صفحة</span></div>' +
+      h += '<div class="hz-kh"><div class="hz-kh-h"><b>قراءة النهاردة</b><span>' + an(kpages) + ' / ' + an(ktarget) + ' صفحة</span></div>' +
         '<div class="bar" style="margin:8px 0 10px"><i style="width:' + (kpct * 100).toFixed(0) + '%"></i></div>' +
         '<div class="hz-kh-btns">' +
         '<button class="btn-line" data-act="hifzKhatmaStep" data-arg="[-1]">− صفحة</button>' +
@@ -339,36 +437,338 @@
           : 'باقي ' + an(Math.max(0, ktarget - kpages)) + ' صفحة على إجمالي اليوم (' + an(krow.per) + ' صفحة بعد كل صلاة).') +
         '</div></div>';
     }
-    out += '<div class="muted" style="font-size:11.5px;margin-top:10px;line-height:1.9">الجدول ده للختم والقراءة، وخطط الحفظ فوق حاجة تانية.</div></div>';
+    h += note + '</div>';
+    return h;
+  }
+  App.khatmaCardHTML = khatmaCardHTML;
 
-    /* الربط بالورد */
+  /* ---------- التبويبات ---------- */
+  function hzTabs(pid) {
+    var out = '<div class="rd-tabs">';
+    for (var i = 0; i < PLAN_ORDER.length; i++) {
+      var id = PLAN_ORDER[i];
+      out += '<button class="rd-tab' + (id === pid ? ' on' : '') + '" data-act="hzGo" data-arg="' +
+        A.esc(JSON.stringify([id])) + '">' + PLAN_TAB[id] + '</button>';
+    }
+    return out + '</div>';
+  }
+
+  /* ---------- كارت النظرة العامة ---------- */
+  function heroHTML(pid) {
+    var p = PLANS[pid], pd = pagesDone(pid), pct = Math.round(pd / TOTAL * 100);
+    var perDay = TOTAL / newDayCount(p);
+    var h = '<div class="card hz-hero">' +
+      '<div class="hz-hero-top"><div class="hz-hero-tx"><b>' + esc(p.name) + '</b>' +
+      '<small>' + esc(p.dur) + ' · ' + an(p.months.length) + ' شهر · ' + an(totalDays(p)) + ' يوم · ٦٠٤ صفحة</small></div>' +
+      '<div class="hz-hero-pct">' + an(pct) + '٪</div></div>' +
+      '<div class="bar hz-bar"><i style="width:' + Math.min(100, pct) + '%"></i></div>' +
+      '<div class="hz-stats">' +
+      '<div class="hz-stat"><b>' + an(pd) + '</b><span>صفحة محفوظة</span></div>' +
+      '<div class="hz-stat"><b>' + an(doneCount(pid)) + '</b><span>يوم متعلّم</span></div>' +
+      '<div class="hz-stat"><b>' + an(p.months.length * NEW_DAYS) + '</b><span>يوم حفظ في الخطة</span></div>' +
+      '<div class="hz-stat"><b>' + dec(perDay) + '</b><span>صفحة في يوم الحفظ</span></div>' +
+      '</div>';
+    var st = planStart(pid);
+    if (st) {
+      var fin = addDaysIso(st, totalDays(p) - 1);
+      h += '<div class="hz-note">بدأت ' + esc(fullDate(st)) + ' · آخر يوم في الخطة ' + esc(fullDate(fin)) + '</div>';
+    } else {
+      h += '<div class="hz-note">لسه مابدأتش — حدّد تاريخ البداية من الخيارات تحت، أو ابدأ من النهاردة.</div>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  /* ---------- كارت ورد النهاردة ---------- */
+  function dayTitle(dy) {
+    if (dy.kind === 'new') return 'صفحة ' + an(dy.from) + (dy.count > 1 ? ' إلى ' + an(dy.to) : '');
+    if (dy.kind === 'review') return 'تسميع ورد الأسبوع';
+    return 'بدون جديد';
+  }
+  function daySub(pid, m, dy, i) {
+    if (dy.kind === 'new') return an(dy.count) + ' صفحة جديدة' + (pid === 'y2' && m === 0 && M1_DETAIL[i] ? ' · ' + M1_DETAIL[i] : '');
+    if (dy.kind === 'review') return 'صفحات ' + an(dy.from) + ' إلى ' + an(dy.to) + ' (' + an(dy.count) + ' صفحة)';
+    return 'تعويض ما فات أو تثبيت أصعب موضع';
+  }
+
+  function todayHTML(pid) {
+    var p = PLANS[pid], ts = todaySlot(pid), st = planStart(pid), h = '';
+    h += '<div class="card"><div class="card-h"><h3>ورد النهاردة</h3>' +
+      (st ? '<span class="pill p-low">' + esc(fullDate(st)) + '</span>' : '<span class="pill p-mid">لسه ما بدأتش</span>') + '</div>';
+    if (!ts) {
+      h += '<div class="hz-empty">الخطة كاملة متعلّمة — بارك الله فيك. تقدر تصفّر التقدم من الخيارات تحت.</div></div>';
+      return h;
+    }
+    var dd = ts.day, done = isDone(pid, ts.m, ts.d);
+    h += '<div class="hz-today2' + (done ? ' on' : '') + '">' +
+      '<div class="hz-today2-h"><b>' + dayTitle(dd) + '</b>' +
+      '<span>الشهر ' + an(ts.m + 1) + ' · الأسبوع ' + an(dd.week) + ' · اليوم ' + an(dd.day) + '</span></div>' +
+      '<div class="muted" style="font-size:12px;margin-top:4px">' + daySub(pid, ts.m, dd, ts.d) + '</div>' +
+      '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="hzDay" data-arg="' +
+      A.esc(JSON.stringify([pid, ts.m, ts.d])) + '">' + (done ? 'تم — دوس للإلغاء' : 'علّم «تم»') + '</button></div>';
+    /* كام يوم فات من غير تعليم */
+    var bk = behindCount(pid, ts);
+    if (bk > 0) {
+      h += '<div class="hz-note">فاكس ' + an(bk) + ' يوم حفظ من غير تعليم — علّمهم من التقسيم تحت، والخطة بتمشي بتواريخها.</div>';
+    }
+    /* الجاي */
+    var nxt = [];
+    for (var i = 1; i <= 3; i++) {
+      var s2 = slotAt(pid, ts.idx + i);
+      if (!s2) break;
+      nxt.push(s2);
+    }
+    if (nxt.length) {
+      h += '<div class="hz-next"><div class="hz-next-h">الجاي</div>';
+      for (var j = 0; j < nxt.length; j++) {
+        var s3 = nxt[j], dd3 = s3.day;
+        h += '<div class="hz-next-r"><span class="hz-next-d">' + an(dd3.day) + '</span>' +
+          '<span class="hz-next-t"><b>' + dayTitle(dd3) + '</b><small>الشهر ' + an(s3.m + 1) + ' · الأسبوع ' + an(dd3.week) + '</small></span></div>';
+      }
+      h += '</div>';
+    }
+    if (!st) {
+      h += '<button class="btn-line" style="width:100%;margin-top:10px" data-act="hzStart" data-arg="' +
+        A.esc(JSON.stringify([pid])) + '">ابدأ الخطة من النهاردة</button>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  /* ---------- كارت الخيارات ---------- */
+  function segHTML(pid, kind, items) {
+    var cur = kind === 'view' ? (H().view[pid] || 'm') : (H().filter[pid] || 'all');
+    var act = kind === 'view' ? 'hzView' : 'hzFilter';
+    var out = '<div class="hz-seg">';
+    for (var i = 0; i < items.length; i++) {
+      out += '<button class="' + (items[i][0] === cur ? 'on' : '') + '" data-act="' + act + '" data-arg="' +
+        A.esc(JSON.stringify([pid, items[i][0]])) + '">' + items[i][1] + '</button>';
+    }
+    return out + '</div>';
+  }
+
+  function optionsHTML(pid) {
+    var h = H(), st = planStart(pid);
+    var out = '<div class="card"><div class="card-h"><h3>خيارات الخطة</h3><span class="pill p-mid">' + esc(PLANS[pid].name) + '</span></div>';
+    /* تاريخ البداية */
+    out += '<div class="hz-opt"><div class="hz-opt-h"><b>تاريخ البداية</b><span>' +
+      (st ? esc(fullDate(st)) : 'مش متحدد') + '</span></div>' +
+      '<div class="hz-opt-row"><input class="hz-date" type="date" lang="ar-EG" value="' + esc(st || dayKey()) + '" ' +
+      'onchange="App.hzStartSet(\'' + pid + '\', this.value)" aria-label="تاريخ بداية الخطة">' +
+      '<button class="btn-line hz-mini" data-act="hzStart" data-arg="' + A.esc(JSON.stringify([pid])) + '">النهاردة</button>' +
+      '<button class="btn-line hz-mini" onclick="App.hzStartClear(\'' + pid + '\')">مسح</button></div>' +
+      '<div class="muted hz-hint">التواريخ بتتحسب من يوم البداية، والخطة بتمشي يوم بيوم. لو فاتك يوم بيفضل ظاهر إنه مش متعلّم.</div></div>';
+    /* طريقة العرض */
+    out += '<div class="hz-opt"><div class="hz-opt-h"><b>طريقة عرض التقسيم</b><span>شهور / أسابيع / أيام</span></div>' +
+      segHTML(pid, 'view', [['m', 'شهور'], ['w', 'أسابيع'], ['d', 'أيام الشهر']]) + '</div>';
+    /* الفلتر */
+    out += '<div class="hz-opt"><div class="hz-opt-h"><b>إظهار</b><span>الكل / الحالي / فاضل / خلص</span></div>' +
+      segHTML(pid, 'filter', [['all', 'الكل'], ['now', 'الحالي'], ['left', 'فاضل'], ['done', 'خلص']]) + '</div>';
+    /* المراجعة والراحة */
+    out += '<div class="hz-opt"><div class="hz-opt-h"><b>أيام التسميع والراحة</b><span>' + (h.showRest ? 'ظاهرة' : 'مخفية') + '</span></div>' +
+      '<button class="btn-line hz-mini" style="width:100%" data-act="hzRest" data-arg="[]">' +
+      (h.showRest ? 'إخفاء أيام التسميع والراحة' : 'إظهار أيام التسميع والراحة') + '</button></div>';
+    /* التصفير */
+    out += '<div class="hz-opt" style="border-bottom:0;padding-bottom:0"><div class="hz-opt-h"><b>تصفير التقدم</b><span>يمسح تعليم أيام الخطة دي بس</span></div>' +
+      '<button class="btn-line hz-mini" style="width:100%" data-act="hzReset" data-arg="' + A.esc(JSON.stringify([pid])) + '">تصفير تقدم ' + esc(PLANS[pid].name) + '</button></div>';
+    out += '</div>';
+    return out;
+  }
+
+  /* ---------- كارت قاعدة الخطة ---------- */
+  function rulesHTML(pid) {
+    var p = PLANS[pid];
+    var out = '<div class="card"><div class="card-h"><h3>قاعدة الخطة</h3><span class="pill p-mid">ثابتة</span></div>' +
+      '<div class="hz-rule"><b>الشهر</b><span>' + an(DAYS) + ' يوم = ٤ أسابيع · ' + an(NEW_DAYS) + ' يوم حفظ + ٤ تسميع + ٤ بدون جديد</span></div>' +
+      '<div class="hz-rule"><b>الأسبوع ٧ صفحات</b><span>١ / ٢ / ١ / ٢ / ١</span></div>' +
+      '<div class="hz-rule"><b>الأسبوع ٦ صفحات</b><span>١ / ١ / ٢ / ١ / ١</span></div>' +
+      '<div class="hz-rule"><b>الترتيب</b><span>من البقرة إلى الناس، والفاتحة في أول ورد</span></div>' +
+      '<div class="hz-rule"><b>الختم</b><span>المصحف ٦٠٤ صفحة — الشهور كلها بتقفل على صفحة ٦٠٤ من غير فجوة ولا تكرار</span></div>' +
+      '<div class="hz-rule"><b>الخطة دي</b><span>' + an(p.months.length) + ' شهر · ' + an(totalDays(p)) + ' يوم · ' +
+      an(p.months[0].from) + '–' + an(p.months[p.months.length - 1].to) + '</span></div>';
+    /* نظرة عامة على السنوات */
+    if (p.months.length > 12) {
+      out += '<div class="hz-years">';
+      for (var y = 0; y * 12 < p.months.length; y++) {
+        var a = p.months[y * 12], b = p.months[Math.min(p.months.length - 1, y * 12 + 11)];
+        out += '<div class="hz-year-r"><b>السنة ' + an(y + 1) + '</b><span>الشهور ' + an(y * 12 + 1) + '–' + an(Math.min(p.months.length, y * 12 + 12)) +
+          ' · ص ' + an(a.from) + '–' + an(b.to) + '</span></div>';
+      }
+      out += '</div>';
+    }
+    out += '</div>';
+    return out;
+  }
+
+  /* ---------- التقسيم الكامل ---------- */
+  function dayRowHTML(pid, m, i, dy, done) {
+    return '<button class="hz-day' + (done ? ' done' : '') + '" data-act="hzDay" data-arg="' +
+      A.esc(JSON.stringify([pid, m, i])) + '">' +
+      '<span class="hz-day-n">' + (done ? '✓' : an(dy.day)) + '</span>' +
+      '<span class="hz-day-tx"><b>' + dayTitle(dy) + '</b><small>الأسبوع ' + an(dy.week) + ' · ' + daySub(pid, m, dy, i) + '</small></span></button>';
+  }
+
+  function structureHTML(pid) {
+    var p = PLANS[pid], h = H(), view = h.view[pid] || 'm', filter = h.filter[pid] || 'all';
+    var ts = todaySlot(pid), curM = ts ? ts.m : -1;
+    var openM = h.open[pid] == null ? -1 : h.open[pid];
+    var out = '<div class="card"><div class="card-h"><h3>تقسيم ' + esc(p.name) + '</h3>' +
+      '<span class="pill p-mid">' + an(doneCount(pid)) + ' / ' + an(totalDays(p)) + ' يوم</span></div>';
+
+    function passMonth(m) {
+      if (filter === 'now') return m === curM;
+      if (filter === 'left') return doneInMonth(pid, m) < DAYS;
+      if (filter === 'done') return doneInMonth(pid, m) >= DAYS;
+      return true;
+    }
+    function passWeek(m, days) {
+      var tot = 0, dn = weekDone(pid, m, days);
+      for (var i = 0; i < days.length; i++) if (days[i].dy.kind === 'new') tot++;
+      if (filter === 'now') return m === curM;
+      if (filter === 'left') return dn < tot;
+      if (filter === 'done') return dn >= tot;
+      return true;
+    }
+
+    if (view === 'm') {
+      var lastYear = 0, shown = 0;
+      for (var m = 0; m < p.months.length; m++) {
+        if (!passMonth(m)) continue;
+        var mo = p.months[m], yr = Math.floor(m / 12) + 1;
+        if (yr !== lastYear) {
+          lastYear = yr;
+          if (p.months.length > 12) out += '<div class="hz-year">السنة ' + an(yr) + '</div>';
+        }
+        var isOpen = openM === m, dcount = doneInMonth(pid, m);
+        out += '<button class="hz-month' + (isOpen ? ' open' : '') + (m === curM ? ' now' : '') + '" data-act="hzMonth" data-arg="' +
+          A.esc(JSON.stringify([pid, m])) + '">' +
+          '<span class="hz-month-tx"><b>الشهر ' + an(m + 1) + (m === curM ? ' · إنت هنا' : '') + '</b>' +
+          '<small>ص ' + an(mo.from) + ' – ' + an(mo.to) + ' · ' + an(mo.count) + ' صفحة · ٤ أسابيع</small></span>' +
+          '<span class="hz-month-pr">' + an(dcount) + '/' + an(DAYS) + '</span>' +
+          '<span class="hz-month-ch">' + (isOpen ? '▴' : '▾') + '</span></button>';
+        if (isOpen) {
+          var wks = weeksOf(mo);
+          out += '<div class="hz-wks">';
+          for (var q = 0; q < wks.length; q++)
+            out += '<span class="hz-wk">أسبوع ' + an(wks[q].w) + ' · ص ' + an(wks[q].from) + '–' + an(wks[q].to) + '</span>';
+          out += '</div><div class="hz-days">';
+          for (var d = 0; d < mo.days.length; d++) {
+            var dy = mo.days[d];
+            if (!h.showRest && dy.kind === 'rest') continue;
+            out += dayRowHTML(pid, m, d, dy, isDone(pid, m, d));
+          }
+          out += '</div>';
+        }
+        shown++;
+      }
+      if (!shown) out += '<div class="hz-empty">مفيش شهور مطابقة للفلتر ده.</div>';
+    } else if (view === 'w') {
+      var shownW = 0;
+      for (var m2 = 0; m2 < p.months.length; m2++) {
+        if (filter === 'now' && m2 !== curM) continue;
+        var wks2 = weeksOf(p.months[m2]);
+        for (var wi = 0; wi < wks2.length; wi++) {
+          var wk = wks2[wi];
+          if (!passWeek(m2, wk.days)) continue;
+          var key = m2 + ':' + wk.w, isOpenW = h.openW[pid] === key;
+          out += '<button class="hz-wrow' + (isOpenW ? ' open' : '') + (m2 === curM && ts && wk.w === ts.day.week ? ' now' : '') +
+            '" data-act="hzWeek" data-arg="' + A.esc(JSON.stringify([pid, key])) + '">' +
+            '<span class="hz-wrow-tx"><b>الشهر ' + an(m2 + 1) + ' · الأسبوع ' + an(wk.w) + '</b>' +
+            '<small>ص ' + an(wk.from) + ' – ' + an(wk.to) + ' · ' + an(wk.count) + ' صفحة</small></span>' +
+            '<span class="hz-month-pr">' + an(weekDone(pid, m2, wk.days)) + '/' + an(wk.days.filter(function (x) { return x.dy.kind === 'new'; }).length) + '</span>' +
+            '<span class="hz-month-ch">' + (isOpenW ? '▴' : '▾') + '</span></button>';
+          if (isOpenW) {
+            out += '<div class="hz-days">';
+            for (var k = 0; k < wk.days.length; k++) {
+              var it = wk.days[k];
+              if (!h.showRest && it.dy.kind === 'rest') continue;
+              out += dayRowHTML(pid, m2, it.i, it.dy, isDone(pid, m2, it.i));
+            }
+            out += '</div>';
+          }
+          shownW++;
+        }
+      }
+      if (!shownW) out += '<div class="hz-empty">مفيش أسابيع مطابقة للفلتر ده.</div>';
+    } else {
+      var mm = curM >= 0 ? curM : 0, mo3 = p.months[mm];
+      out += '<div class="hz-dhead">الشهر ' + an(mm + 1) + ' · ص ' + an(mo3.from) + ' – ' + an(mo3.to) + ' · ' + an(mo3.count) + ' صفحة</div>';
+      out += '<div class="hz-days" style="border-radius:12px">';
+      for (var d3 = 0; d3 < mo3.days.length; d3++) {
+        var dy3 = mo3.days[d3], dn3 = isDone(pid, mm, d3);
+        if (filter === 'left' && dn3) continue;
+        if (filter === 'done' && !dn3) continue;
+        if (!h.showRest && dy3.kind === 'rest') continue;
+        out += dayRowHTML(pid, mm, d3, dy3, dn3);
+      }
+      out += '</div>' +
+        '<div class="muted hz-hint">عرض أيام الشهر اللي إنت فيه. غيّر الشهر من عرض «شهور»، أو ارجع للفلتر «الكل».</div>';
+    }
+    out += '</div>';
+    return out;
+  }
+
+  /* ---------- الصفحة الكاملة لخطة ---------- */
+  function planPageHTML(pid) {
+    var p = PLANS[pid], h = H();
+    var out = '<div class="rd-hdr"><div class="rd-hd"><div class="rd-sub">حفظ القرآن · ' + esc(p.dur) + '</div><h1>' + esc(p.name) + '</h1></div>' +
+      '<button class="round-btn" data-act="go" data-arg="[&quot;quran&quot;]" aria-label="رجوع">' + A.IC.chev + '</button>' +
+      '<div class="rd-ic">' + A.IC.book + '</div></div>';
+    out += hzTabs(pid);
+    out += heroHTML(pid);
+    out += todayHTML(pid);
+    out += optionsHTML(pid);
+    out += rulesHTML(pid);
+    out += structureHTML(pid);
+    out += khatmaCardHTML('<div class="muted" style="font-size:11.5px;margin-top:10px;line-height:1.9">الجدول ده للختم والقراءة، وخطط الحفظ فوق حاجة تانية.</div>');
     var wd = S().wird || {};
     out += '<div class="card"><div class="card-h"><h3>ورد القرآن</h3>' +
       (wd.amount ? '<span class="pill p-low">' + an(wd.pages || 0) + ' / ' + an(wd.amount) + '</span>' : '') + '</div>' +
       '<div class="hz-empty" style="margin-bottom:10px">الورد اليومي في قسم القرآن، والتقدم هنا بيتابع الحفظ والخطة لوحدهم.</div>' +
       '<button class="btn-teal" style="width:100%" data-act="go" data-arg="[&quot;quran&quot;]">افتح ورد القرآن</button></div>';
+    return out;
+  }
 
-    out += '<div style="display:flex;justify-content:center;margin:6px 0 18px">' +
-      '<button class="hz-reset" data-act="hifzReset" data-arg="[]">تصفير تقدم الخطة</button></div>';
+  function renderPlan(elId, pid) {
+    var el = document.getElementById(elId);
+    if (!el) return;
+    try {
+      el.innerHTML = planPageHTML(pid);
+    } catch (e) {
+      try { window.__hzErr = String(e && e.stack || e); } catch (e2) {}
+      el.innerHTML = '<div class="hdr"><h1>خطط الحفظ</h1></div><div class="card"><div class="hz-empty">حصل خطأ في رسم الصفحة. جرّب تحديث الصفحة.</div></div>';
+    }
+  }
 
-    el.innerHTML = out;
-  };
+  /* ثلاث صفحات، واحدة لكل خطة */
+  ['y1', 'y2', 'y3'].forEach(function (id) {
+    App.screens['hz' + id] = function () { renderPlan('s-hz' + id, id); };
+  });
+  /* الشاشة القديمة تفضل شغالة: بتعرض الخطة الحالية */
+  App.screens.hifz = function () { renderPlan('s-hifz', planId()); };
 
   /* مدخل من قسم القرآن */
   var baseQuran = App.screens.quran;
   if (baseQuran) {
     App.screens.quran = function () {
       baseQuran.apply(this, arguments);
-      var el = document.getElementById('s-quran');
-      if (!el || el.querySelector('.hz-entry')) return;
-      var h = H(), p = plan();
-      var card = document.createElement('div');
-      card.className = 'card hz-entry';
-      card.innerHTML = '<div class="card-h"><h3>خطط حفظ القرآن</h3>' +
-        (p ? '<span class="pill p-low">' + esc(p.name) + '</span>' : '<span class="pill p-mid">٣ خطط</span>') + '</div>' +
-        '<div class="muted" style="font-size:13px;line-height:1.9">خطة سنة، سنتين، و٣ سنين — ٦٠٤ صفحة، كل شهر ٢٨ يوم. ومعاها جدول ختم القرآن.</div>' +
-        '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="go" data-arg="[&quot;hifz&quot;]">افتح الخطط</button>';
-      el.appendChild(card);
+      try {
+        var el = document.getElementById('s-quran');
+        if (!el || el.querySelector('.hz-entry')) return;
+        var id = planId(), p = PLANS[id], pd = pagesDone(id);
+        var card = document.createElement('div');
+        card.className = 'card hz-entry';
+        card.innerHTML = '<div class="card-h"><h3>خطط حفظ القرآن</h3>' +
+          '<span class="pill p-low">' + esc(p.name) + '</span></div>' +
+          '<div class="muted" style="font-size:13px;line-height:1.9">تلات خطط، كل خطة تبويب لوحدها: سنة، سنتين، ٣ سنين — ٦٠٤ صفحة، كل شهر ٢٨ يوم. ومعاها جدول ختم القرآن.</div>' +
+          '<div class="hz-entry-st">' + an(pd) + ' / ٦٠٤ صفحة · ' + an(doneCount(id)) + ' يوم متعلّم</div>' +
+          '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="go" data-arg="[&quot;hz' + id + '&quot;]">افتح ' + esc(p.name) + '</button>';
+        var anchor = el.children[1] || null;
+        if (anchor && anchor.parentNode === el) el.insertBefore(card, anchor);
+        else el.insertBefore(card, el.firstChild);
+      } catch (e) {
+        try { window.__hzEntryErr = String(e && e.stack || e); } catch (e2) {}
+      }
     };
   }
 
@@ -376,12 +776,20 @@
   App.hzData = function () {
     var out = {};
     PLAN_ORDER.forEach(function (k) {
-      var p = PLANS[k];
-      out[k] = p.months.map(function (m) {
+      var p = PLANS[k], total = 0, newDays = 0, newPages = 0, gaps = 0, prev = 0;
+      p.months.forEach(function (m) {
         var sum = 0;
-        m.days.forEach(function (d) { if (d.kind === 'new') sum += d.count; });
-        return { from: m.from, to: m.to, count: m.count, newPages: sum, days: m.days.length };
+        m.days.forEach(function (d) { if (d.kind === 'new') { sum += d.count; newDays++; } });
+        if (m.from !== prev + 1) gaps++;
+        prev = m.to;
+        total += m.count;
+        newPages += sum;
       });
+      out[k] = {
+        months: p.months.length, days: totalDays(p), daysPerMonth: DAYS,
+        newDays: newDays, newPages: newPages, pages: total, lastPage: prev,
+        gaps: gaps, closesAt604: prev === TOTAL && total === TOTAL
+      };
     });
     return out;
   };
