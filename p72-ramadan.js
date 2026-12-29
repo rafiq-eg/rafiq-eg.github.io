@@ -53,11 +53,26 @@
     st.ramadan.shift = n < -2 ? -2 : (n > 2 ? 2 : n);
     try { A.save(); } catch (e) {}
   }
+  /* طول الشهر: ٢٩ يوم افتراضيًا، والمستخدم يقدر يخليه ٣٠ بضغطة (لو رمضان طلع ٣٠) */
+  function monthLen() {
+    var st = null;
+    try { st = S(); } catch (e) { return 29; }
+    var r = st && st.ramadan;
+    var n = (r && typeof r.days === 'number') ? r.days : 29;
+    return n === 30 ? 30 : 29;
+  }
+  function setMonthLen(n) {
+    var st = S();
+    if (!st.ramadan || typeof st.ramadan !== 'object') st.ramadan = { shift: 0 };
+    st.ramadan.days = (n === 30) ? 30 : 29;
+    try { A.save(); } catch (e) {}
+  }
   function ramadanDays() {
     var b = baseStartJdn();
     if (!b) return [];
-    var sh = shiftDays(), out = [];
-    for (var i = 0; i < b.count; i++) {
+    var sh = shiftDays(), out = [], cnt = monthLen();
+    if (b.count > cnt) cnt = b.count;   /* جدول أم القرى ممكن يقول ٣٠ */
+    for (var i = 0; i < cnt; i++) {
       var g = fromJdn(b.jdn + sh + i);
       out.push({ hd: i + 1, y: g.y, m: g.m, d: g.d, date: new Date(g.y, g.m - 1, g.d, 12, 0, 0) });
     }
@@ -266,6 +281,10 @@
         '<button data-act="imsShift" data-arg="[-1]" aria-label="قدّم يوم">− يوم</button>' +
         '<button data-act="imsShift" data-arg="[1]" aria-label="أخّر يوم">+ يوم</button>' +
       '</div>' +
+      '<div class="rd-len"><span>طول الشهر</span>' +
+        '<button class="' + (monthLen() === 29 ? 'on' : '') + '" data-act="imsLen" data-arg="[29]">٢٩ يوم</button>' +
+        '<button class="' + (monthLen() === 30 ? 'on' : '') + '" data-act="imsLen" data-arg="[30]">٣٠ يوم</button>' +
+      '</div>' +
       (sh ? '<button class="rd-reset" data-act="imsShift" data-arg="[0]">رجّع البداية الافتراضية (٨ فبراير)</button>' : '') +
       '</div>';
 
@@ -309,6 +328,15 @@
     el.innerHTML = out;
   };
 
+  App.action('imsLen', function (arg) {
+    var a = null;
+    try { a = JSON.parse(arg); } catch (e) { a = null; }
+    var n = Array.isArray(a) ? Number(a[0]) : Number(arg);
+    if (!isFinite(n)) return;
+    setMonthLen(n);
+    try { App.render(); } catch (e) {}
+  });
+
   App.action('imsShift', function (arg) {
     var a = null;
     try { a = JSON.parse(arg); } catch (e) { a = null; }
@@ -322,6 +350,6 @@
   /* للتشخيص */
   App.ramadanData = function () {
     var d = ramadanDays();
-    return { hijri: HIJRI_Y + '/' + HIJRI_M, shift: shiftDays(), days: d.length, first: d.length ? A.ymd(d[0].date) : '', last: d.length ? A.ymd(d[d.length - 1].date) : '' };
+    return { hijri: HIJRI_Y + '/' + HIJRI_M, shift: shiftDays(), len: monthLen(), days: d.length, first: d.length ? A.ymd(d[0].date) : '', last: d.length ? A.ymd(d[d.length - 1].date) : '' };
   };
 })();
