@@ -12,7 +12,7 @@
 
   var HIJRI_Y = 1448, HIJRI_M = 9;   /* رمضان ١٤٤٨ */
   var AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-  var WD_S = ['أحد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة', 'سبت'];   /* أسماء الأيام مختصرة عشان الجدول يبان */
+  var WD_S = ['أحد', 'اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];   /* أسماء الأيام مختصرة عشان الجدول يدخل في الشاشة */
 
   /* ---------- تحويل التاريخ ---------- */
   function jdnOf(y, m, d) {
@@ -83,7 +83,7 @@
       var isToday = A.ymd(d.date) === todayKey;
       h += '<tr class="' + (isToday ? 'on' : '') + '">' +
         '<td class="hz-tbl-n">' + WD_S[d.date.getDay()] + '</td>' +
-        '<td style="white-space:nowrap">' + an(d.hd) + ' رمضان</td>' +
+        '<td style="white-space:nowrap">' + an(d.hd) + '</td>' +
         '<td style="white-space:nowrap">' + an(d.d) + ' ' + AR_MONTHS[d.m - 1] + '</td>' +
         (t ? ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].map(function (k) {
           return '<td dir="ltr" style="white-space:nowrap">' + (t[k] == null ? '—' : A.fmtT(t[k])) + '</td>';
