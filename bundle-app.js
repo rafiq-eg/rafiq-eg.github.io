@@ -607,6 +607,31 @@
   };
   App.cardSound = cardSound;
 
+  /* المتصفح بيعمل إشعار مشغل ميديا لأي فيديو شغّال، حتى وهو مكتوم. فالكليب
+     بيقف لما الصفحة تخرج من المقدمة — ساعتها الإشعار بيظهر — ويرجع يكمّل لما
+     ترجع. الشكل والمحتوى والترتيب زي ما هما بالحرف، مفيش أي لمسة على الشاشة. */
+  function cardVisChange() {
+    var vs = document.querySelectorAll('[data-cardvid]');
+    for (var i = 0; i < vs.length; i++) {
+      try {
+        if (document.hidden) vs[i].pause();
+        else if (vs[i].hasAttribute('data-active')) {
+          var pr = vs[i].play();
+          if (pr && pr.catch) pr.catch(function () {});
+        }
+      } catch (e) {}
+    }
+    if (document.hidden) {
+      try {
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.metadata = null;
+          navigator.mediaSession.playbackState = 'none';
+        }
+      } catch (e) {}
+    }
+  }
+  if (document.addEventListener) document.addEventListener('visibilitychange', cardVisChange);
+
   /* ---------- the one clip element, kept across re-renders ---------- */
   var cardEl = null, cardElSrc = '';
   function makeCardEl() {
@@ -9265,7 +9290,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.109';
+  var VERSION = '1.13.110';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
