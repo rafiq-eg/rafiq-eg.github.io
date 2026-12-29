@@ -9292,7 +9292,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.57';
+  var VERSION = '1.13.58';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -23845,9 +23845,8 @@
           '<div style="font-family:QuranPage,Tajawal,sans-serif;font-size:13px;color:var(--muted)">' + esc(sname) + ' · آية ١٨٥</div>' +
         '</div>' +
         '<div dir="rtl" style="font-family:QuranPage,Tajawal,sans-serif;font-size:20px;line-height:2.15;text-align:center;color:var(--ink)">' +
-          esc(txt) +
+          '﴿ ' + esc(txt) + ' ﴾' +
         '</div>' +
-        '<div dir="rtl" style="font-family:QuranPage,Tajawal,sans-serif;text-align:center;margin-top:10px;font-size:13px;color:var(--muted)">﴿ ' + esc(txt.split(/\s+/).slice(0, 4).join(' ')) + ' ﴾</div>' +
       '</div></div>';
   }
 
