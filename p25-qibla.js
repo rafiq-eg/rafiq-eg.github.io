@@ -41,9 +41,11 @@
       var mid = i % 6 === 0;           /* كل ٣٠ درجة */
       var len = big ? 13 : (mid ? 8 : 4);
       var w = big ? 2.4 : (mid ? 1.5 : 1);
+      var north = i === 0;
+      if (north) { len = 17; w = 2.8; }
       h += '<line x1="' + C + '" y1="' + (C - 94) + '" x2="' + C + '" y2="' + (C - 94 + len) + '" ' +
-        'stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" opacity="' +
-        (big ? '.9' : (mid ? '.55' : '.3')) + '" transform="rotate(' + (i * 5) + ' ' + C + ' ' + C + ')"/>';
+        'stroke="' + (north ? 'var(--ink)' : 'currentColor') + '" stroke-width="' + w + '" stroke-linecap="round" opacity="' +
+        (north ? '1' : (big ? '.9' : (mid ? '.55' : '.3'))) + '" transform="rotate(' + (i * 5) + ' ' + C + ' ' + C + ')"/>';
     }
     return h;
   }
@@ -57,7 +59,6 @@
           '<svg viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="بوصلة القبلة">' +
             '<circle cx="120" cy="120" r="104" fill="var(--card)" stroke="var(--line2)" stroke-width="1.5"/>' +
             '<g id="qrose" style="color:var(--muted)">' + ticks() +
-              '<path d="M120 9 L112.5 22 L127.5 22 Z" fill="var(--ink)"/>' +
               '<text id="qlab" x="120" y="58" font-size="11" font-weight="700" fill="var(--muted)" text-anchor="middle">ش</text>' +
               '<path id="qarc" d="' + arcPath(q) + '" fill="none" stroke="#C9A227" stroke-width="2.4" ' +
                 'stroke-linecap="round" stroke-dasharray="3 5" opacity=".6"/>' +
