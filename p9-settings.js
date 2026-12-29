@@ -4,7 +4,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.89';
+  var VERSION = '1.13.90';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -388,7 +388,7 @@
       (function () {
         var occ = occState();
         return App.ui.card(
-          '<div class="hint" style="margin:0 0 8px">الإشعار بيطلع بعد مغرب اليوم اللي قبل المناسبة (آخر يوم شعبان · آخر يوم رمضان · يوم عرفة) بمواقيت مدينتك، والنص جاهز. لو إشعارات المتصفح مقفولة، النص بيظهر جوه التطبيق أول ما تفتحه الليلة دي.</div>' +
+          '<div class="hint" style="margin:0 0 8px">الإشعار بيطلع بعد مغرب الليلة اللي قبل المناسبة بمواقيت مدينتك، والنص جاهز. تحت كل مناسبة أقرب موعد جاي ليها. لو إشعارات المتصفح مقفولة، النص بيظهر جوه التطبيق أول ما تفتحه الليلة دي.</div>' +
           occSorted().map(function (o) {
             var dl = occDateLabel(o.key);
             return '<div class="srow"><span>' + o.name + (dl ? '<span class="muted" style="font-size:11.5px;display:block">' + dl + '</span>' : '') + '</span>' +
