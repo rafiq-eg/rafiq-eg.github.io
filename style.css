@@ -2672,7 +2672,7 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .sad-flag svg{width:21px;height:14px;display:block}
 .sad-heart{display:inline-flex;width:15px;height:15px}
 .sad-heart svg{width:15px;height:15px}
-.sad-map{display:block;height:100px;width:37px;margin:2px auto 12px;color:var(--teal)}
+.sad-map{display:block;height:150px;width:55px;margin:4px auto 14px}
 .sad-text{font-size:13.5px;line-height:2;color:var(--ink)}
 .about-new-h{font-size:13px;font-weight:800;color:var(--ink);margin:14px 0 2px;padding-top:13px;border-top:1px solid var(--line)}
 
