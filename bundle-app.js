@@ -2146,12 +2146,34 @@
   App.applyState = function (n) { state = n; save(); };
   App.validState = validShape;
 
+  /* ---------- حفظ اختيارات الواجهة ----------
+     كل اختيار بيعمله المستخدم (عرض، فلتر، تبويب، تصنيف) بيتحفظ في state.ui
+     وبيفضل زي ما هو بعد قفل الصفحة وفتحها. */
+  function uiGet(k, d) {
+    try {
+      var u = state && state.ui;
+      if (u && typeof u === 'object' && Object.prototype.hasOwnProperty.call(u, k)) {
+        var v = u[k];
+        return (v === undefined) ? d : v;
+      }
+    } catch (e) {}
+    return d;
+  }
+  function uiSet(k, v) {
+    try {
+      if (!state.ui || typeof state.ui !== 'object') state.ui = {};
+      state.ui[k] = v;
+      save();
+    } catch (e) {}
+    return v;
+  }
+
   /* expose internals used by later parts */
   App._ = {
     emptyAct: emptyAct,
     state: function () { return state; }, setState: function (s) { state = s; },
     defaults: defaults, applyState: function (n) { state = n; save(); },
-    save: save, id: id, ymd: ymd, today: today, addDays: addDays, dateLabel: dateLabel, arNum: arNum, arDigits: arDigits, normName: normName,
+    save: save, uiGet: uiGet, uiSet: uiSet, id: id, ymd: ymd, today: today, addDays: addDays, dateLabel: dateLabel, arNum: arNum, arDigits: arDigits, normName: normName,
     esc: esc, IC: IC, ring: ring, fmtClock: fmtClock, city: city, capitalCity: capitalCity, profileCountry: profileCountry, CITIES: CITIES, timesFor: timesFor, fmtT: fmtT, duhaWindow: duhaWindow,
     prayerInfo: prayerInfo, qiblaDeg: qiblaDeg, FARD: FARD, PNAMES: PNAMES, pad: pad, go: go,
     t: t, lang: lang, isRtl: isRtl, dayLetter: dayLetter, zoneNow: zoneNow, countryTz: countryTz,
@@ -2848,7 +2870,7 @@
   var A = App._, S = function () { return A.state(); };
   var CATS = [['morning', 'الصباح'], ['evening', 'المساء'], ['night', 'النوم'], ['after', 'بعد الصلاة']];
   function catLabel(id) { return A.t(id === 'morning' ? 'الصباح' : id === 'evening' ? 'المساء' : id === 'night' ? 'النوم' : 'بعد الصلاة'); }
-  var cat = null, idx = 0;
+  var cat = A.uiGet('adhkar.cat', null), idx = A.uiGet('adhkar.idx', 0);
 
   function catNow() {
     if (!cat) cat = new Date().getHours() >= 16 ? 'evening' : 'morning';
@@ -3006,8 +3028,8 @@
     document.getElementById('s-adhkar').innerHTML = h + '<div style="height:14px"></div>';
   };
 
-  App.adhkarCat = function (c) { cat = c; idx = 0; A.render(); };
-  App.adhkarOpen = function (i) { idx = i; A.render(); };
+  App.adhkarCat = function (c) { cat = A.uiSet('adhkar.cat', c); idx = A.uiSet('adhkar.idx', 0); A.render(); };
+  App.adhkarOpen = function (i) { idx = A.uiSet('adhkar.idx', i); A.render(); };
   App.adhkarNext = function () {
     var items = listFor(catNow()), rec = dayRec();
     if (rec.done.indexOf(idx) < 0) { rec.done.push(idx); A.save(); }
@@ -3455,7 +3477,7 @@
   var view = 'index';       // index | page
   var page = 1;
   var query = '';
-  var tab = 'sor';          // sor | juz | page | ayat | khatma
+  var tab = A.uiGet('mushaf.tab', 'sor');   // sor | juz | page | ayat | khatma
   var hits = [];
   var player = null;
   var playing = false;
@@ -7408,7 +7430,7 @@
     App.openPage(n);
   };
 
-  App.mushafTab = function (t) { tab = t; view = 'index'; query = ''; hits = []; A.render(); warmSearch(); };
+  App.mushafTab = function (t) { tab = A.uiSet('mushaf.tab', t); view = 'index'; query = ''; hits = []; A.render(); warmSearch(); };
   /* حالة الفهرس/القارئ — بيستخدمها مكدّس التنقّل عشان الرجوع يرجّع نفس المكان */
   App.mushafState = function () { return { tab: tab, view: view, page: page }; };
   /* إضافات (صفحة السرعة وMediaSession): اللاعب الحالي، ومسح كاش فك الترميز
@@ -9120,8 +9142,8 @@
   /* ================= المصروفات ================= */
   var CATS = [['أكل', '#E06B5B'], ['مواصلات', '#2A8C70'], ['بيت', '#C99A34'], ['شغل', '#5C6F67'], ['تاني', '#8C9A93']];
   function catLabel(c) { return ({'أكل':'طعام','مواصلات':'تنقّل','بيت':'منزل','شغل':'عمل','تاني':'أخرى'})[c] || c; }
-  var exFilter = 'month';
-  var monthShift = 0;
+  var exFilter = A.uiGet('wallet.filter', 'month');
+  var monthShift = A.uiGet('wallet.shift', 0);
 
   function catColor(c) {
     for (var i = 0; i < CATS.length; i++) if (CATS[i][0] === c) return CATS[i][1];
@@ -9228,10 +9250,11 @@
       '<div style="height:14px"></div>';
   };
 
-  App.expFilter = function (f) { exFilter = f; A.render(); };
+  App.expFilter = function (f) { exFilter = A.uiSet('wallet.filter', f); A.render(); };
   App.expMonth = function (n) {
     monthShift += n;
     if (monthShift > 0) monthShift = 0;
+    A.uiSet('wallet.shift', monthShift);
     A.render();
   };
   App.setBudget = function (v) {
@@ -9292,7 +9315,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.63';
+  var VERSION = '1.13.64';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -10391,7 +10414,7 @@
   var A = App._, S = function () { return A.state(); };
   if (!A || !window.App || !App.screens) return;
 
-  var search = '', cat = '', tagSel = '', editing = -1, saveT = null;
+  var search = '', cat = A.uiGet('notes.cat', ''), tagSel = A.uiGet('notes.tag', ''), editing = -1, saveT = null;
 
   function nowStamp() {
     var d = new Date();
@@ -10510,8 +10533,8 @@
     var inp = el && el.querySelector('.search');
     if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (e) {} }
   };
-  App.noteCat = function (c) { cat = c; App.screens.notes(); };
-  App.noteTag = function (t) { tagSel = t; App.screens.notes(); };
+  App.noteCat = function (c) { cat = A.uiSet('notes.cat', c); App.screens.notes(); };
+  App.noteTag = function (t) { tagSel = A.uiSet('notes.tag', t); App.screens.notes(); };
   App.notePin = function (i) {
     var n = S().notes[i];
     if (!n) return;
@@ -15562,7 +15585,7 @@
   var App = window.App;
   var A = App._;
   function T(x) { return A.t(x); }
-  var q = '', kind = 'all';
+  var q = '', kind = A.uiGet('tasbih.kind', 'all');
 
   function apply() {
     var host = document.getElementById('s-tasbih');
@@ -15622,7 +15645,7 @@
   }
 
   App.action('msbFilterKind', function (arg) {
-    kind = String(App._.arg1(arg) || 'all');
+    kind = A.uiSet('tasbih.kind', String(App._.arg1(arg) || 'all'));
     var host = document.getElementById('s-tasbih');
     if (host) {
       var btns = host.querySelectorAll('#msbFilter [data-act="msbFilterKind"]');
@@ -15902,7 +15925,7 @@
     return { done: n, total: x.ids.length };
   }
 
-  var filter = 'الكل';
+  var filter = A.uiGet('duas.filter', 'الكل');
 
   /* ---------- الشاشة ---------- */
   App.screens.duas = function () {
@@ -15968,7 +15991,7 @@
 
   /* ---------- الأفعال ---------- */
   App.action('duaFilter', function (arg) {
-    filter = String(App._.arg1(arg) || 'الكل');
+    filter = A.uiSet('duas.filter', String(App._.arg1(arg) || 'الكل'));
     A.render();
   });
 
@@ -16224,7 +16247,7 @@
     for (var k in f.log) if (k > best) best = k;
     return best ? { d: best, v: f.log[best] } : null;
   }
-  var monthShift = 0;
+  var monthShift = A.uiGet('fast.shift', 0);
 
   function monthTitle(d) {
     var months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -16371,6 +16394,7 @@
     monthShift += (+App._.arg1(arg) || 0);
     if (monthShift > 6) monthShift = 6;
     if (monthShift < -24) monthShift = -24;
+    A.uiSet('fast.shift', monthShift);
     A.render();
   });
 
@@ -16442,7 +16466,7 @@
   function monthKey(d) { return String(d || '').slice(0, 7); }
   var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   function monthTitle(d) { return T(MONTHS[d.getMonth()]) + ' ' + A.arNum(d.getFullYear()); }
-  var shift = 0, filter = 'month';
+  var shift = A.uiGet('exp.shift', 0), filter = A.uiGet('exp.filter', 'month');
 
   function viewMonth() {
     var n = new Date();
@@ -16668,10 +16692,11 @@
     shift += (+App._.arg1(arg) || 0);
     if (shift > 0) shift = 0;
     if (shift < -24) shift = -24;
+    A.uiSet('exp.shift', shift);
     A.render();
   });
   App.action('expFilter', function (arg) {
-    filter = String(App._.arg1(arg) || 'month');
+    filter = A.uiSet('exp.filter', String(App._.arg1(arg) || 'month'));
     A.render();
   });
   App.action('expDelete', function (arg) {
@@ -17695,7 +17720,7 @@
 
   var TYPES = ['daily', 'weekly', 'monthly', 'secondary', 'life'];
   var LABEL = { daily: 'أهداف يومية', weekly: 'أهداف أسبوعية', monthly: 'أهداف شهرية', secondary: 'أهداف ثانوية', life: 'أهداف العمر' };
-  var open = null, tab = 'log', drill = null;
+  var open = null, tab = A.uiGet('goals.tab', 'log'), drill = null;
 
   function typeOf(g) {
     var t = g && g.type;
@@ -17896,7 +17921,7 @@
     if (f) f.style.display = 'flex';
     A.render();
   };
-  App.goalSectionTab = function (t) { tab = t; drill = null; A.render(); };
+  App.goalSectionTab = function (t) { tab = A.uiSet('goals.tab', t); drill = null; A.render(); };
   App.goalDrill = function (gid) { drill = gid; A.render(); };
   App.goalDrillClose = function () { drill = null; A.render(); };
   App.goalSectionSnap = function () {
@@ -18305,11 +18330,13 @@
   };
 
   /* ---------- شاشة المهام ---------- */
-  var view = 'list', filter = 'today', catFilter = '', sortBy = 'date', monthAnchor = null, pickedDay = '';
-  App.taskView = function (v) { view = v; A.render(); };
-  App.taskFilter = function (f) { filter = f; A.render(); };
-  App.taskCat = function (c) { catFilter = (catFilter === c ? '' : c); A.render(); };
-  App.taskSort = function (s2) { sortBy = s2; A.render(); };
+  var view = A.uiGet('tasks.view', 'list'), filter = A.uiGet('tasks.filter', 'today'),
+      catFilter = A.uiGet('tasks.catFilter', ''), sortBy = A.uiGet('tasks.sortBy', 'date'),
+      monthAnchor = null, pickedDay = '';
+  App.taskView = function (v) { view = A.uiSet('tasks.view', v); A.render(); };
+  App.taskFilter = function (f) { filter = A.uiSet('tasks.filter', f); A.render(); };
+  App.taskCat = function (c) { catFilter = A.uiSet('tasks.catFilter', catFilter === c ? '' : c); A.render(); };
+  App.taskSort = function (s2) { sortBy = A.uiSet('tasks.sortBy', s2); A.render(); };
   App.taskPickDay = function (d) { pickedDay = d; A.render(); };
   App.taskMonthStep = function (n) {
     var b = monthAnchor ? new Date(monthAnchor) : new Date();
