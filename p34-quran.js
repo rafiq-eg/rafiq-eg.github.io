@@ -162,61 +162,7 @@
     var h = '<div class="hdr"><div><div class="sub">' + A.dateLabel() + ' · متتابع ' + A.arNum(streak) + ' يوم</div><h1>' + T('ورد القرآن') + '</h1></div>' +
       '<div class="round-btn">' + A.IC.book + '</div></div>';
 
-    h += '<div class="card" style="text-align:center;padding:22px 16px">' +
-      '<div style="display:flex;justify-content:center">' +
-      A.ring(pct, 150, 11, 'var(--alt-accent,#2A8C70)', 'var(--line)', inner).replace('class="ring"', 'class="ring" style="width:150px;height:150px"') +
-      '</div>' +
-      '<div style="font-size:15px;font-weight:700;margin-top:14px">' +
-        (w.pages >= target ? T('أتممت ورد اليوم، بارك الله فيك') : TF('متبقٍّ {u} لإتمام الورد', { u: UP(p.unit, Math.max(0, target - w.pages)) })) + '</div>' +
-      '<div style="display:flex;gap:10px;margin-top:16px">' +
-        '<button class="btn-line" style="flex:1" data-act="wirdStep" data-arg="[-1]">− ' + T(uShort(p.unit)) + '</button>' +
-        '<button class="btn-teal" style="flex:1.4" data-act="wirdStep" data-arg="[1]">+ ' + T(uShort(p.unit)) + '</button>' +
-      '</div>' +
-      '<button class="btn-line" style="width:100%;margin-top:10px" data-act="wirdLogSheet">' + T('سجّل قراءة') + '</button>' +
-      '<button class="btn-line" style="width:100%;margin-top:10px" data-act="go" data-arg="[&quot;mushaf&quot;]">' + T('افتح المصحف للقراءة') + '</button>' +
-    '</div>';
-
-    /* الفايت + إعادة التوزيع */
-    /* المطلوب بيتظبط لوحده على الباقي من الخطة، فمفيش زرار إعادة توزيع */
-    h += '<div class="card" style="background:var(--teal-tint)">' +
-      '<div class="card-h" style="margin-bottom:4px"><h3 style="font-size:15px">' + T('المطلوب النهاردة') + '</h3>' +
-      '<span class="pill p-mid">' + UP(p.unit, st.required || p.amount) + '</span></div>' +
-      '<div style="font-size:13.5px;line-height:1.9">' +
-        TF('باقي {u} من الخطة على {d} يوم، فمطلوب النهاردة {r}.', { u: UP(p.unit, Math.max(0, p.total - st.done)), d: A.arNum(st.remain), r: UP(p.unit, st.required || p.amount) }) +
-        (st.deficit > 0 ? '<br>' + TF('فيه فايت {u} من أيام فاتت، ومحسوب فوق.', { u: UP(p.unit, st.deficit) }) : '') +
-      '</div>' +
-    '</div>';
-
-    /* الخطة */
-    h += '<div class="card"><div class="card-h"><h3>' + T('خطة الورد') + '</h3>' +
-      '<button class="pill p-low" data-act="wirdPlanSheet">' + T('تعديل') + '</button></div>' +
-      '<div class="srow"><span>' + T('الوحدة') + '</span><b>' + T(uName(p.unit)) + '</b></div>' +
-      '<div class="srow"><span>' + T('المقدار اليومي') + '</span><b>' + UP(p.unit, p.amount) + '</b></div>' +
-      '<div class="srow"><span>' + T('المطلوب النهاردة') + '</span><b style="color:var(--teal)">' + UP(p.unit, st.required || p.amount) + '</b></div>' +
-      '<div class="srow"><span>' + T('المدة') + '</span><b>' + TF('{n} يوم', { n: A.arNum(p.days) }) + '</b></div>' +
-      '<div class="srow"><span>' + T('البداية') + '</span><b dir="ltr">' + esc(A.arDigits(p.start)) + '</b></div>' +
-      '<div class="srow"><span>' + T('الإجمالي المخطط') + '</span><b>' + UP(p.unit, p.total) + '</b></div>' +
-      '<div class="srow"><span>' + T('خلصت من الخطة') + '</span><b style="color:var(--teal)">' + A.arNum(st.done) + ' / ' + A.arNum(p.total) + '</b></div>' +
-      '<div class="bar" style="margin-top:8px"><i style="width:' + (Math.min(1, st.done / Math.max(1, p.total)) * 100).toFixed(0) + '%"></i></div>' +
-      '<div class="muted" style="font-size:11.5px;margin-top:6px">' + TF('اليوم {a} من {b} · باقي {c} يوم', { a: A.arNum(Math.min(st.idx + 1, p.days)), b: A.arNum(p.days), c: A.arNum(Math.max(0, p.days - st.idx - 1)) }) + '</div>' +
-    '</div>';
-
-    /* سجل القراءة */
-    h += '<div class="card"><div class="card-h"><h3>' + T('سجل القراءة') + '</h3>' +
-      '<button class="pill p-low" data-act="wirdLogSheet">' + T('+ تسجيل') + '</button></div>';
-    if (!log.length) {
-      h += '<div class="muted" style="font-size:13px;line-height:1.9">' + T('لسه مفيش تسجيلات. كل قراءة بتتسجل بتاريخها ووقتها، عشان تشوف قراءتك الفعلية مش الهدف بس.') + '</div>';
-    } else {
-      var shown = log.slice(-8).reverse();
-      for (var i = 0; i < shown.length; i++) {
-        var e = (shown[i] && typeof shown[i] === 'object') ? shown[i] : {};
-        h += '<div class="srow" style="align-items:center"><span>' + esc(A.arDigits(e.d)) + ' <span class="muted" dir="ltr">' + esc(A.arDigits(e.at || '')) + '</span>' +
-          (e.n ? '<div class="muted" style="font-size:11.5px">' + esc(e.n) + '</div>' : '') + '</span>' +
-          '<b>' + UP(e.u || p.unit, e.v) + '</b></div>';
-      }
-      h += '<div class="muted" style="font-size:11.5px;margin-top:6px">' + TF('آخر {n} تسجيل من {m} · إجمالي {k} {u}', { n: A.arNum(shown.length), m: A.arNum(log.length), k: A.arNum(wirdTotal()), u: UP(p.unit, wirdTotal()) }) + '</div>';
-    }
-    h += '</div>';
+    /* كروت الورد القديمة اتشالت: الختمة والورد بقوا في قسم واحد تحت كارت الخطط (طلب خالد) */
 
     if (last && last.s != null && window.QURAN && window.QURAN.s && window.QURAN.s[last.s]) {
       h += '<div class="card" style="background:var(--teal-tint);cursor:pointer" data-act="mushafOpenAt" data-arg="' + App._.esc(JSON.stringify([last.s,last.a])) + '">' +

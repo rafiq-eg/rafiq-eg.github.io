@@ -225,6 +225,82 @@
     return '<div class="rd-tabs">' + t('ramadan', 'شهر رمضان') + t('imsakiya', 'الإمساكية') + '</div>';
   }
 
+
+  /* ---------- الختمة والورد فى رمضان: سجل مستقل تمامًا عن ورد القرآن ----------
+     الختمة والورد هنا ليهم حالتهم الخاصة (st.ramadan) — مش بيشاركوا ورد القرآن
+     لا فى السجل ولا فى التقدم. بنعمل كده بتبديل الحالة لحظة الرسم أو الضغط
+     وبعدين نرجّعها، فكل حسابات الورد بتشتغل زى ما هى من غير ما تتغيّر. */
+  var RD_ACTS = ['hifzKhatma', 'hifzKhatmaStep', 'hifzKhatmaDone', 'wirdLogOpts', 'wirdDayPick', 'wirdDayDel',
+    'wirdLogClearAsk', 'wirdLogClear', 'wirdNewKhatma', 'wirdNewKhatmaGo', 'wirdStartEdit', 'wirdStartSave',
+    'wirdDateOpen', 'wirdDatePick', 'closeSheet', 'backdrop'];
+  function rdSpace() {
+    var st = A.state();
+    if (!st.ramadan || typeof st.ramadan !== 'object' || Array.isArray(st.ramadan)) st.ramadan = {};
+    var r = st.ramadan;
+    if (!r.wird || typeof r.wird !== 'object' || Array.isArray(r.wird)) r.wird = {};
+    if (!r.khatma || typeof r.khatma !== 'object' || Array.isArray(r.khatma)) r.khatma = { row: null, log: {} };
+    if (!r.khatma.log || typeof r.khatma.log !== 'object') r.khatma.log = {};
+    if (!r.wird.days || typeof r.wird.days !== 'object') r.wird.days = {};
+    return r;
+  }
+  var rdMain = null;
+  function rdEnter() {
+    if (rdMain) return;
+    var st = A.state(), r = rdSpace();
+    if (!st.hifz || typeof st.hifz !== 'object') st.hifz = {};
+    rdMain = { w: st.wird, k: st.hifz.khatma, save: A.save, dirty: false };
+    st.wird = r.wird;
+    st.hifz.khatma = r.khatma;
+    try { App._rdOn = 1; } catch (e) {}
+    A.save = function () { if (rdMain) rdMain.dirty = true; };
+  }
+  function rdExit() {
+    if (!rdMain) return;
+    var st = A.state(), m = rdMain;
+    rdMain = null;
+    st.wird = m.w;
+    if (!st.hifz || typeof st.hifz !== 'object') st.hifz = {};
+    st.hifz.khatma = m.k;
+    A.save = m.save;
+    try { App._rdOn = 0; } catch (e) {}
+    if (m.dirty) { try { A.save(); } catch (e) {} }
+    var sh = document.querySelector('.sheet');
+    if (sh && sh.innerHTML) sh.setAttribute('data-rd', '1');
+  }
+  function withRd(fn) { rdEnter(); try { return fn(); } finally { rdExit(); } }
+  function rdHTML() {
+    return withRd(function () {
+      var h = '';
+      if (App.khatmaCardHTML) h += App.khatmaCardHTML('');
+      if (App.wirdCardHTML) h += App.wirdCardHTML();
+      /* المصحف بيسجّل فى ورد القرآن، فمفيش زرار قارئ هنا */
+      h = h.replace(/<button[^>]*data-act="wirdReaderOpen"[^>]*>[^<]*<\/button>/g, '');
+      return h;
+    });
+  }
+  /* كل ضغطة جوه رمضان (أو جوه شيت اتفتح منها) بتتنفّذ على حالة رمضان */
+  function rdCtx(el) {
+    return !!(el.closest('#s-ramadan') || el.closest('.sheet[data-rd="1"]'));
+  }
+  function rdCap(e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var el = t.closest('[data-act]');
+    var sh = document.querySelector('.sheet');
+    var inSheet = !!t.closest('.sheet[data-rd="1"]');
+    if (!el) {
+      if (inSheet) { rdEnter(); setTimeout(rdExit, 0); }
+      return;
+    }
+    if (!rdCtx(el)) { if (sh) sh.removeAttribute('data-rd'); return; }
+    if (RD_ACTS.indexOf(el.getAttribute('data-act')) < 0) return;
+    rdEnter();
+    setTimeout(rdExit, 0);
+  }
+  document.addEventListener('click', rdCap, true);
+  document.addEventListener('change', rdCap, true);
+  document.addEventListener('input', rdCap, true);
+
   /* ---------- الشاشة: شهر رمضان ---------- */
   App.screens.ramadan = function () {
     var el = document.getElementById('s-ramadan');
@@ -239,9 +315,7 @@
 
     var days = ramadanDays();
     try {
-      if (App.khatmaCardHTML) {
-        out += App.khatmaCardHTML('');
-      }
+      out += rdHTML();
     } catch (e) {
       try { window.__ramadanErr = String(e && e.message || e); } catch (e2) {}
     }

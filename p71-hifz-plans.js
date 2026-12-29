@@ -674,6 +674,7 @@
     return h;
   }
   App.khatmaCardHTML = khatmaCardHTML;
+  App.wirdCardHTML = wirdCardHTML;
 
   /* سجل الورد تحت الجدول: كل يوم بتاريخه والمطلوب فيه واللي اتقرأ */
   function hzWirdLogHTML(c) {
@@ -709,13 +710,14 @@
     var c = wirdCalc();
     return 'هيبدأ من ' + fullDate(iso) + ' · ' + an(c.D) + ' يوم · ' + an(c.total) + ' صفحة';
   }
-  function dateCardHTML(iso) {
+  function dateCardHTML(iso, range) {
+    iso = dtFix(iso, range);
     return '<div class="dt-card">' +
       '<div class="dt-row">' +
         '<div class="dt-row-l"><b>تاريخ البداية الجديد</b><span id="wkLbl">' + esc(dateShort(iso)) + '</span></div>' +
         '<button class="dt-chg" data-act="wirdDateOpen">تغيير</button>' +
       '</div>' +
-      '<div class="dt-more" id="wkMore">' + dateFieldHTML(iso, 1) + '</div>' +
+      '<div class="dt-more" id="wkMore">' + dateFieldHTML(iso, 1, range) + '</div>' +
       '<div class="dt-sum" id="wkSum">' + esc(dateSum(iso)) + '</div>' +
     '</div>';
   }
@@ -725,19 +727,32 @@
     var p = String(iso || '').split('-');
     return p.length === 3 ? { y: +p[0], m: +p[1], d: +p[2] } : null;
   }
-  function dtClamp(y, m, d) {
-    var mx = new Date(y, m, 0).getDate();
-    return A.ymd(new Date(y, m - 1, Math.min(d || 1, mx)));
+  /* نطاق السنين: شيت تصفير الختمة ٢٠٢٧–٢٠٥٠، وباقي الشيتات سنة قبل/بعد النهاردة */
+  var dtRangeCur = '';
+  function dtRange(r) {
+    if (r === 'new') return { lo: 2027, hi: 2050 };
+    var y0 = new Date().getFullYear();
+    return { lo: y0 - 1, hi: y0 + 1 };
+  }
+  function dtFix(iso, r) {
+    var p = dtParts(iso) || dtParts(A.today());
+    var R = dtRange(r || '');
+    var y = Math.min(Math.max(p.y, R.lo), R.hi);
+    if (y !== p.y) return A.ymd(new Date(y === R.lo ? y : y, y === R.lo ? 0 : 11, y === R.lo ? 1 : 31));
+    var m = Math.min(Math.max(p.m, 1), 12);
+    var d = Math.min(Math.max(p.d, 1), new Date(y, m, 0).getDate());
+    return A.ymd(new Date(y, m - 1, d));
   }
   function dtOpts(from, to, sel, fmt) {
     var h = '';
     for (var i = from; i <= to; i++) h += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + fmt(i) + '</option>';
     return h;
   }
-  function dateFieldHTML(iso, noLabel) {
-    var p = dtParts(iso) || dtParts(A.today());
-    dtPick = dtClamp(p.y, p.m, p.d);
-    var y0 = new Date().getFullYear(), yLo = Math.min(y0 - 1, p.y), yHi = Math.max(y0 + 1, p.y);
+  function dateFieldHTML(iso, noLabel, range) {
+    dtRangeCur = range || '';
+    var fixed = dtFix(iso, range), p = dtParts(fixed);
+    dtPick = fixed;
+    var R = dtRange(range);
     return '<div class="dt-chips">' +
       '<button class="chip" data-act="wirdDatePick" data-arg="[-1]">أمس</button>' +
       '<button class="chip" data-act="wirdDatePick" data-arg="[0]">النهاردة</button>' +
@@ -745,16 +760,17 @@
       '<div class="dt-sels">' +
         '<label class="dt-f"><span>يوم</span><select class="dt-sel" id="wkDd" onchange="App.wirdDateSel()">' + dtOpts(1, 31, p.d, an) + '</select></label>' +
         '<label class="dt-f"><span>شهر</span><select class="dt-sel" id="wkMm" onchange="App.wirdDateSel()">' + dtOpts(1, 12, p.m, function (i) { return DT_MONTHS[i - 1]; }) + '</select></label>' +
-        '<label class="dt-f"><span>سنة</span><select class="dt-sel" id="wkYy" onchange="App.wirdDateSel()">' + dtOpts(yLo, yHi, p.y, an) + '</select></label>' +
+        '<label class="dt-f"><span>سنة</span><select class="dt-sel" id="wkYy" onchange="App.wirdDateSel()">' + dtOpts(R.lo, R.hi, p.y, an) + '</select></label>' +
       '</div>' +
       (noLabel ? '' : '<div class="muted" id="wsDv" style="font-size:12px;font-weight:700;margin-top:8px">' + esc(fullDate(dtPick)) + '</div>');
   }
   App.wirdDateSel = function () {
     var d = document.getElementById('wkDd'), m = document.getElementById('wkMm'), y = document.getElementById('wkYy');
     if (!d || !m || !y) return;
-    App.wirdDateShow(dtClamp(+y.value, +m.value, +d.value));
+    App.wirdDateShow(A.ymd(new Date(+y.value, +m.value - 1, Math.min(+d.value, new Date(+y.value, +m.value, 0).getDate()))));
   };
   App.wirdDateShow = function (iso) {
+    iso = iso ? dtFix(iso, dtRangeCur) : '';
     dtPick = iso || '';
     var lb = document.getElementById('wkLbl');
     if (lb) lb.textContent = iso ? dateShort(iso) : 'اختار تاريخ';
@@ -776,7 +792,7 @@
 
   /* ---------- خيارات السجل: حذف يوم أو حذف الكل ---------- */
   App.action('wirdLogOpts', function () {
-    A.openSheet('<div class="sh-t">سجل ورد القرآن</div>' +
+    A.openSheet('<div class="sh-t">' + (App._rdOn ? 'سجل ورد رمضان' : 'سجل ورد القرآن') + '</div>' +
       '<div class="sh-list">' +
         '<button class="sh-row" data-act="wirdDayPick">' +
           '<span class="sh-row-ic">' + (A.IC && A.IC.trash ? A.IC.trash : '') + '</span>' +
@@ -827,7 +843,7 @@
   App.action('wirdNewKhatma', function () {
     A.openSheet('<h3>تصفير الختمة والبدء من جديد</h3>' +
       '<div class="muted" style="font-size:12.5px;line-height:1.9;margin-bottom:10px">بيبدأ من سورة الفاتحة (صفحة ١)، والسجل والتقدم بيتمسحوا. عدد الختمات بيفضل زى ما هو.</div>' +
-      dateCardHTML(A.today()) +
+      dateCardHTML(A.today(), 'new') +
       '<button class="go" style="margin-top:2px" data-act="wirdNewKhatmaGo">ابدأ ختمة جديدة</button>' +
       '<button class="sh-cancel" data-act="closeSheet" data-arg="[]">إلغاء</button>');
   });
@@ -847,7 +863,7 @@
     var p = wirdPlan(), row = khatmaRow(), c = wirdCalc();
     var n = row ? row.n : Math.max(1, Math.round(c.total / TOTAL));
     var pct = c.required ? Math.min(1, c.todayRead / c.required) : 0;
-    var h = '<div class="card"><div class="card-h"><h3>ورد القرآن</h3>' +
+    var h = '<div class="card"><div class="card-h"><h3>تفاصيل الورد</h3>' +
       '<span class="pill p-low">' + khatmaName({ n: n }) + '</span></div>' +
       '<div class="srow"><span>المطلوب النهاردة</span><b style="color:var(--teal)">' + an(c.required) + ' صفحة</b></div>' +
       (c.required !== p.amount ? '<div class="srow"><span>أساس الخطة</span><b>' + an(p.amount) + ' صفحة</b></div>' : '') +
@@ -861,7 +877,7 @@
       (row ? 'الورد ماشي على ' + khatmaName(row) + ': ' + an(p.amount) + ' صفحة في اليوم، وإجمالي ' + an(c.total) + ' صفحة على ' + an(c.D) + ' يوم. لو قصّرت يوم، بكرة بيزيد لوحده عشان يلحق الخطة.'
         : 'اختار صف من جدول الختمة فوق، والورد هيتظبط عليه لوحده: كل ختمة ٢٠ صفحة في اليوم.') +
       '</div>' +
-      '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="wirdReaderOpen">افتح ورد القرآن</button></div>';
+      '</div>';
     return h;
   }
 
@@ -1228,10 +1244,6 @@
     out += todayHTML(pid);
     out += optionsHTML(pid);
     out += structureHTML(pid);
-    /* قسم مستقل بره الخطة: جدول الختمة + الورد */
-    out += '<div class="hz-sep"><b>الختمة والورد</b><span>قسم مستقل عن خطة الحفظ</span><i></i></div>';
-    out += khatmaCardHTML('');
-    out += wirdCardHTML();
     return out;
   }
 
@@ -1271,6 +1283,11 @@
         var anchor = el.children[1] || null;
         if (anchor && anchor.parentNode === el) el.insertBefore(card, anchor);
         else el.insertBefore(card, el.firstChild);
+        /* الختمة والورد هنا بس (طلب خالد): جدول الختمة + كارت الورد + السجل */
+        var sec = document.createElement('div');
+        sec.className = 'wird-sec';
+        sec.innerHTML = khatmaCardHTML('') + wirdCardHTML();
+        if (card.parentNode) card.parentNode.insertBefore(sec, card.nextSibling);
       } catch (e) {
         try { window.__hzEntryErr = String(e && e.stack || e); } catch (e2) {}
       }
