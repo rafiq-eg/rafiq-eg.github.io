@@ -2654,12 +2654,6 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
   font-size:13.5px;line-height:2;color:var(--ink)}
 .about-note{margin:12px 18px 0;padding:12px 15px;border-radius:18px;background:var(--soft);border:1px solid var(--line);
   font-size:12.5px;line-height:1.85;color:var(--muted)}
-.about-new{display:flex;flex-direction:column}
-.an-row{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
-.an-row:last-child{border-bottom:0}
-.an-v{flex:none;font-size:11px;font-weight:700;color:var(--teal);background:var(--teal-tint);border-radius:8px;
-  padding:2px 7px;margin-top:3px;direction:ltr;unicode-bidi:embed}
-.an-t{flex:1;font-size:13.5px;line-height:1.85}
 .about-src{padding:11px 0;border-bottom:1px solid var(--line)}
 .about-src:last-child{border-bottom:0}
 .as-l{font-size:15px;font-weight:600}
@@ -2674,7 +2668,6 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .sad-heart svg{width:15px;height:15px}
 .sad-map{display:block;height:170px;width:63px;margin:4px auto 14px}
 .sad-text{font-size:13.5px;line-height:2;color:var(--ink)}
-.about-new-h{font-size:13px;font-weight:800;color:var(--ink);margin:14px 0 2px;padding-top:13px;border-top:1px solid var(--line)}
 
 .about-dev{padding:2px 0 4px;text-align:center}
 .ad-n{font-size:15px;font-weight:800}
