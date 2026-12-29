@@ -9274,7 +9274,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.85';
+  var VERSION = '1.13.86';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -9297,6 +9297,108 @@
       if (pr && pr.then) pr.then(function () { try { A.render(); } catch (e) {} }, function () { try { A.render(); } catch (e) {} });
     } catch (e) {}
   });
+
+
+  /* ---------- إشعارات المناسبات: رمضان + العيدين ----------
+     النصوص دي معتمدة من خالد بالحرف. الإشعار بيطلع الساعة ٨ الصبح يوم المناسبة،
+     ولو الإشعارات مقفولة في المتصفح بيظهر نفس النص في شيت جوه التطبيق عشان ما يضيعش. */
+  var OCC_HOUR = -1;   /* -1 = استخدم مغرب المدينة؛ رقم = تجاوز للتجربة بس */
+  var OCC = [
+    { key: 'ramadan', name: 'رمضان', m: 9, d: 1,
+      text: 'اللهم بلّغنا رمضان 🌙 بلّغنا الله وإياكم الشهر بالخير واليمن والبركات، ونسأل الله أن يبلّغنا هذه الأيام أعوامًا عديدة وأزمنة مديدة، وأن يعيننا فيه على الصيام والقيام وتلاوة القرآن. كل عام وأنتم بخير ❤️' },
+    { key: 'fitr', name: 'عيد الفطر', m: 10, d: 1,
+      text: 'تقبّل الله منا ومنكم صالح الأعمال 🌙 عيد فطر مبارك، أعاده الله علينا وعليكم بالخير واليمن والبركات، ونسأل الله أن يبلّغنا هذه الأيام أعوامًا عديدة وأزمنة مديدة. كل عام وأنتم بخير ❤️' },
+    { key: 'adha', name: 'عيد الأضحى', m: 12, d: 10,
+      text: 'تقبّل الله منا ومنكم 🐏 عيد أضحى مبارك، أعاده الله علينا وعليكم بالخير واليمن والبركات، ونسأل الله أن يبلّغنا هذه الأيام أعوامًا عديدة وأزمنة مديدة. كل عام وأنتم بخير ❤️' }
+  ];
+  function occName(key) {
+    for (var i = 0; i < OCC.length; i++) if (OCC[i].key === key) return OCC[i].name;
+    return '';
+  }
+  function occState() {
+    var st = S();
+    if (!st.settings || typeof st.settings !== 'object') st.settings = {};
+    var o = st.settings.occ;
+    if (!o || typeof o !== 'object') o = st.settings.occ = {};
+    for (var i = 0; i < OCC.length; i++) if (typeof o[OCC[i].key] !== 'boolean') o[OCC[i].key] = true;
+    if (!st.settings.occDone || typeof st.settings.occDone !== 'object') st.settings.occDone = {};
+    return o;
+  }
+  function nowHours() {
+    var n = new Date();
+    return n.getHours() + n.getMinutes() / 60;
+  }
+  /* مغرب النهاردة بمواقيت المدينة المختارة في التطبيق (نفس محرك المواقيت) */
+  function maghribHour() {
+    if (OCC_HOUR >= 0) return OCC_HOUR;
+    try {
+      var t = A.timesFor ? A.timesFor(new Date()) : null;
+      if (t && t.maghrib != null && isFinite(+t.maghrib)) return +t.maghrib;
+    } catch (e) {}
+    return 18.5;
+  }
+  /* الإشعار بيطلع بعد مغرب اليوم اللي قبل المناسبة: بنبص على تاريخ بكرة الهجري */
+  function occDue() {
+    if (nowHours() < maghribHour()) return [];
+    var n0 = new Date();
+    var tmr = new Date(n0.getFullYear(), n0.getMonth(), n0.getDate() + 1, 12, 0, 0);
+    var h = null;
+    try { h = A.hijri ? A.hijri(tmr) : null; } catch (e) { h = null; }
+    if (!h || !h.m || !h.d) return [];
+    var occ = occState(), done = S().settings.occDone, out = [], tag = h.y + '-' + h.m + '-' + h.d;
+    for (var i = 0; i < OCC.length; i++) {
+      var o = OCC[i];
+      if (!occ[o.key]) continue;
+      if (h.m !== o.m || h.d !== o.d) continue;
+      if (done[o.key] === tag) continue;
+      out.push({ o: o, tag: tag });
+    }
+    return out;
+  }
+  App.occShow = function (o) {
+    if (!o) return;
+    try {
+      A.openSheet('<h3>' + o.name + ' مبارك</h3>' +
+        '<div class="card" style="background:var(--teal-tint);border:0;margin:10px 0 12px">' +
+        '<div style="font-size:14px;line-height:2.05;font-weight:600">' + A.esc(o.text) + '</div></div>' +
+        '<button class="go" data-act="closeSheet" data-arg="[]">كل عام وأنتم بخير</button>');
+    } catch (e) {}
+  };
+  function occNotify(o) {
+    var sent = false;
+    try {
+      if (window.Notification && window.Notification.permission === 'granted') {
+        var n = new window.Notification('رفيق · ' + o.name, { body: o.text, dir: 'rtl', lang: 'ar', tag: 'rafiq-occ-' + o.key });
+        n.onclick = function () { try { window.focus(); } catch (e) {} try { n.close(); } catch (e) {} };
+        sent = true;
+      }
+    } catch (e) { sent = false; }
+    return sent;
+  }
+  function occRun() {
+    var list = occDue();
+    if (!list.length) return;
+    var st = S();
+    for (var i = 0; i < list.length; i++) {
+      st.settings.occDone[list[i].o.key] = list[i].tag;
+      occNotify(list[i].o);
+    }
+    try { A.save(); } catch (e) {}
+    App.occShow(list[0].o);
+  }
+  App.occRun = occRun;
+  App.occDebug = function (h) { if (typeof h === 'number') OCC_HOUR = h; return OCC_HOUR; };
+  App.action('occToggle', function (arg) {
+    var key = A.arg1 ? A.arg1(arg) : String(arg || '');
+    var occ = occState();
+    if (!key || !(key in occ)) return;
+    occ[key] = !occ[key];
+    try { A.save(); } catch (e) {}
+    try { A.render(); } catch (e) {}
+    try { A.toast(occ[key] ? 'إشعار ' + occName(key) + ' اتفتح' : 'إشعار ' + occName(key) + ' اتقفل'); } catch (e) {}
+  });
+  setTimeout(function () { try { occRun(); } catch (e) {} }, 2500);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { try { occRun(); } catch (e) {} } });
 
   /* خيار «عاصمة بلدي»: الافتراضي لما المستخدم ما يختارش مدينة بنفسه */
   function autoCityLabel() {
@@ -9505,6 +9607,16 @@
         (notifAskable() ? '<button class="btn-teal" style="width:100%;margin-top:8px" data-act="notifEnable" data-arg="[]">فعّل الإشعارات</button>' : '') +
         '<div class="hint" style="margin-top:6px">لو الإشعارات متوقفة من المتصفح: علامة القفل جنب العنوان ← الإشعارات ← سماح.</div>'
       ) +
+      '<div class="grp">إشعارات المناسبات</div>' +
+      (function () {
+        var occ = occState();
+        return App.ui.card(
+          '<div class="hint" style="margin:0 0 8px">الإشعار بيطلع بعد مغرب اليوم اللي قبل المناسبة (آخر يوم شعبان · آخر يوم رمضان · يوم عرفة) بمواقيت مدينتك، والنص جاهز. لو إشعارات المتصفح مقفولة، النص بيظهر جوه التطبيق أول ما تفتحه الليلة دي.</div>' +
+          OCC.map(function (o) {
+            return '<div class="srow"><span>' + o.name + '</span>' + sw(occ[o.key], 'occToggle', [o.key]) + '</div>';
+          }).join('')
+        );
+      })() +
       '<div class="grp">المظهر</div>' +
       App.ui.card(App.ui.btn(A.t('تخصيص الرئيسية'), 'homeCustomize', { ghost: true, style: 'width:100%' })) +
       App.ui.card(
