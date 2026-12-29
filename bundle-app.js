@@ -9273,7 +9273,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.81';
+  var VERSION = '1.13.82';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -24195,21 +24195,48 @@
     if (dt.getMonth() !== mo - 1) return '';
     return A.ymd(dt);
   }
-  function dateFieldHTML(iso) {
+  function dateShort(iso) {
+    var f = fullDate(iso), p = String(f || '').split(' ');
+    return p.length > 1 ? p.slice(1).join(' ') : f;
+  }
+  function dateSum(iso) {
+    var c = wirdCalc();
+    return 'هيبدأ من ' + fullDate(iso) + ' · ' + an(c.D) + ' يوم · ' + an(c.total) + ' صفحة';
+  }
+  function dateCardHTML(iso) {
+    return '<div class="dt-card">' +
+      '<div class="dt-row">' +
+        '<div class="dt-row-l"><b>تاريخ البداية الجديد</b><span id="wkLbl">' + esc(dateShort(iso)) + '</span></div>' +
+        '<button class="dt-chg" data-act="wirdDateOpen">تغيير</button>' +
+      '</div>' +
+      '<div class="dt-more" id="wkMore">' + dateFieldHTML(iso, 1) + '</div>' +
+      '<div class="dt-sum" id="wkSum">' + esc(dateSum(iso)) + '</div>' +
+    '</div>';
+  }
+  function dateFieldHTML(iso, noLabel) {
     return '<div class="dt-chips">' +
       '<button class="chip" data-act="wirdDatePick" data-arg="[-1]">أمس</button>' +
       '<button class="chip" data-act="wirdDatePick" data-arg="[0]">النهاردة</button>' +
       '<button class="chip" data-act="wirdDatePick" data-arg="[-7]">قبل ٧ أيام</button></div>' +
       '<input class="ob-in" id="wkD" type="text" dir="ltr" inputmode="numeric" value="' + esc(dInputValue(iso)) +
       '" placeholder="' + esc(dInputValue(A.today())) + '" oninput="App.wirdDateShow(this.value)">' +
-      '<div class="muted" id="wsDv" style="font-size:12px;font-weight:700;margin-top:8px">' + esc(fullDate(iso)) + '</div>';
+      (noLabel ? '' : '<div class="muted" id="wsDv" style="font-size:12px;font-weight:700;margin-top:8px">' + esc(fullDate(iso)) + '</div>');
   }
   App.wirdDateShow = function (v) {
-    var el = document.getElementById('wsDv');
-    if (!el) return;
     var iso = dParse(v);
-    el.textContent = iso ? fullDate(iso) : 'التاريخ بالشكل ٢٩-١٢-٢٠٢٦';
+    var el = document.getElementById('wsDv');
+    if (el) el.textContent = iso ? fullDate(iso) : 'التاريخ بالشكل ٢٩-١٢-٢٠٢٦';
+    var lb = document.getElementById('wkLbl');
+    if (lb) lb.textContent = iso ? dateShort(iso) : 'اختار تاريخ';
+    var sm = document.getElementById('wkSum');
+    if (sm) sm.textContent = iso ? dateSum(iso) : '';
   };
+  App.action('wirdDateOpen', function () {
+    var m = document.getElementById('wkMore');
+    if (m) m.classList.add('on');
+    var inp = document.getElementById('wkD');
+    if (inp) { try { inp.focus(); } catch (e) {} }
+  });
   App.action('wirdDatePick', function (arg) {
     var n = +A.arg1(arg) || 0;
     var iso = A.ymd(A.addDays(new Date(), n));
@@ -24220,10 +24247,18 @@
 
   /* ---------- خيارات السجل: حذف يوم أو حذف الكل ---------- */
   App.action('wirdLogOpts', function () {
-    A.openSheet('<h3>خيارات السجل</h3>' +
-      '<div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:10px">تقدر تشيل يوم واحد من السجل، أو تمسح السجل كله.</div>' +
-      '<button class="btn-line" style="width:100%" data-act="wirdDayPick">حذف يوم واحد</button>' +
-      '<button class="btn-line" style="width:100%;margin-top:8px" data-act="wirdLogClearAsk">حذف السجل كله</button>');
+    A.openSheet('<div class="sh-t">سجل ورد القرآن</div>' +
+      '<div class="sh-list">' +
+        '<button class="sh-row" data-act="wirdDayPick">' +
+          '<span class="sh-row-ic">' + (A.IC && A.IC.trash ? A.IC.trash : '') + '</span>' +
+          '<span class="sh-row-tx"><b>حذف يوم من السجل</b><span>تختار اليوم وتشيله من السجل</span></span>' +
+        '</button>' +
+        '<button class="sh-row danger" data-act="wirdLogClearAsk">' +
+          '<span class="sh-row-ic">' + (A.IC && A.IC.trash ? A.IC.trash : '') + '</span>' +
+          '<span class="sh-row-tx"><b>حذف السجل كله</b><span>بيمسح كل الأيام — التقدم والموضع بيفضلوا زي ما هما</span></span>' +
+        '</button>' +
+      '</div>' +
+      '<button class="sh-cancel" data-act="closeSheet" data-arg="[]">إلغاء</button>');
   });
   App.action('wirdDayPick', function () {
     var rows = wirdLogRows(), h = '<h3>حذف يوم من السجل</h3>' +
@@ -24261,12 +24296,11 @@
 
   /* ---------- تصفير الختمة والبدء من جديد ---------- */
   App.action('wirdNewKhatma', function () {
-    var c = wirdCalc();
     A.openSheet('<h3>تصفير الختمة والبدء من جديد</h3>' +
-      '<div class="muted" style="font-size:12.5px;line-height:1.9;margin-bottom:10px">هيتشال السجل والتقدم كله، وتبدأ ختمة جديدة من التاريخ اللى تختاره. عدد الختمات اللى اخترته بيفضل زى ما هو.</div>' +
-      '<label class="ob-lbl">تاريخ البداية الجديد</label>' +
-      dateFieldHTML(A.today()) +
-      '<button class="go" style="margin-top:12px" data-act="wirdNewKhatmaGo">ابدأ ختمة جديدة</button>');
+      '<div class="muted" style="font-size:12.5px;line-height:1.9;margin-bottom:10px">بيبدأ من سورة الفاتحة (صفحة ١)، والسجل والتقدم بيتمسحوا. عدد الختمات بيفضل زى ما هو.</div>' +
+      dateCardHTML(A.today()) +
+      '<button class="go" style="margin-top:2px" data-act="wirdNewKhatmaGo">ابدأ ختمة جديدة</button>' +
+      '<button class="sh-cancel" data-act="closeSheet" data-arg="[]">إلغاء</button>');
   });
   App.action('wirdNewKhatmaGo', function () {
     var v = dParse(document.getElementById('wkD').value);
@@ -24371,10 +24405,10 @@
   App.action('wirdStartEdit', function () {
     var c = wirdCalc();
     A.openSheet('<h3>بداية خطة الورد</h3>' +
-      '<div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:10px">من التاريخ ده بيبدأ حساب المطلوب اليومي والورد اللى عليك.</div>' +
-      '<label class="ob-lbl">تاريخ البداية</label>' +
-      dateFieldHTML(c.start) +
-      '<button class="go" style="margin-top:12px" data-act="wirdStartSave">حفظ التاريخ</button>');
+      '<div class="muted" style="font-size:12.5px;line-height:1.9;margin-bottom:10px">من التاريخ ده بيبدأ حساب المطلوب اليومى والورد اللى عليك.</div>' +
+      dateCardHTML(c.start) +
+      '<button class="go" style="margin-top:2px" data-act="wirdStartSave">حفظ التاريخ</button>' +
+      '<button class="sh-cancel" data-act="closeSheet" data-arg="[]">إلغاء</button>');
   });
   App.wirdStartShow = function (v) {
     var el = document.getElementById('wsDv');
