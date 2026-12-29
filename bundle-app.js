@@ -9315,7 +9315,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.70';
+  var VERSION = '1.13.71';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -23781,7 +23781,13 @@
   App.action('hzFilter', function (arg) {
     var a = argArr(arg), id = String(a[0] || planId()), f = String(a[1] || 'all');
     if (!PLANS[id]) return;
-    H().filter[id] = f;
+    var h = H();
+    h.filter[id] = f;
+    /* «الحالي» بيوديك على شهر النهاردة في العرض اللي فيه تنقّل بين الشهور */
+    if (f === 'now') {
+      var ts = todaySlot(id);
+      if (ts) h.dayM[id] = ts.m;
+    }
     A.save(); App.render();
   });
 
@@ -24081,7 +24087,7 @@
       '</div>';
     /* طريقة العرض */
     out += '<div class="hz-opt"><div class="hz-opt-h"><b>طريقة العرض</b></div>' +
-      segHTML(pid, 'view', [['m', 'شهور'], ['w', 'أسابيع'], ['d', 'أيام الشهر']]) + '</div>';
+      segHTML(pid, 'view', [['m', 'شهور'], ['w', 'أسابيع'], ['d', 'أيام']]) + '</div>';
     /* اتجاه الخطة */
     out += '<div class="hz-opt"><div class="hz-opt-h"><b>اتجاه الخطة</b><span>' +
       (revDir(pid) ? 'الناس → الفاتحة' : 'الفاتحة → الناس') + '</span></div>' +
@@ -24146,106 +24152,71 @@
   function structureHTML(pid) {
     var p = PLANS[pid], h = H(), view = h.view[pid] || 'm', filter = h.filter[pid] || 'all';
     var ts = todaySlot(pid), curM = ts ? ts.m : -1;
-    var openM = h.open[pid] == null ? -1 : h.open[pid];
     var out = '<div class="card"><div class="card-h"><h3>تقسيم ' + esc(p.name) + '</h3>' +
       '<span class="pill p-mid">' + an(doneCount(pid)) + ' / ' + an(totalDays(p)) + ' يوم</span></div>';
 
-    function passMonth(m) {
-      if (filter === 'now') return m === curM;
-      if (filter === 'left') return doneInMonth(pid, m) < DAYS;
-      if (filter === 'done') return doneInMonth(pid, m) >= DAYS;
-      return true;
-    }
-    function passWeek(m, days) {
-      var tot = 0, dn = weekDone(pid, m, days);
-      for (var i = 0; i < days.length; i++) if (days[i].dy.kind === 'new') tot++;
-      if (filter === 'now') return m === curM;
-      if (filter === 'left') return dn < tot;
-      if (filter === 'done') return dn >= tot;
-      return true;
-    }
+    /* الشهر الحالي للعرض — واحد للعرض التلاتة، ومحفوظ */
+    var mm = (h.dayM[pid] == null) ? (curM >= 0 ? curM : 0) : +h.dayM[pid];
+    if (isNaN(mm)) mm = 0;
+    mm = Math.max(0, Math.min(p.months.length - 1, mm));
+    var mo = p.months[mm], mr = mapR(pid, mo.from, mo.to), wks = weeksOf(mo);
 
-    if (view === 'm') {
-      var lastYear = 0, shown = 0;
-      for (var m = 0; m < p.months.length; m++) {
-        if (!passMonth(m)) continue;
-        var mo = p.months[m], yr = Math.floor(m / 12) + 1;
-        if (yr !== lastYear) {
-          lastYear = yr;
-          if (p.months.length > 12) out += '<div class="hz-year">السنة ' + an(yr) + '</div>';
-        }
-        var isOpen = openM === m, dcount = doneInMonth(pid, m);
-        out += '<button class="hz-month' + (isOpen ? ' open' : '') + (m === curM ? ' now' : '') + '" data-act="hzMonth" data-arg="' +
-          A.esc(JSON.stringify([pid, m])) + '">' +
-          '<span class="hz-month-tx"><b>الشهر ' + an(m + 1) + (m === curM ? ' · إنت هنا' : '') + '</b>' +
-          '<small>ص ' + an(mapR(pid, mo.from, mo.to).from) + ' – ' + an(mapR(pid, mo.from, mo.to).to) + ' · ' + an(mo.count) + ' صفحة · ٤ أسابيع</small></span>' +
-          '<span class="hz-month-pr">' + an(dcount) + '/' + an(DAYS) + '</span>' +
-          '<span class="hz-month-ch">' + (isOpen ? '▴' : '▾') + '</span></button>';
-        if (isOpen) {
-          var wks = weeksOf(mo);
-          out += '<div class="hz-wks">';
-          for (var q = 0; q < wks.length; q++)
-            out += '<span class="hz-wk">أسبوع ' + an(wks[q].w) + ' · ص ' + an(mapR(pid, wks[q].from, wks[q].to).from) + '–' + an(mapR(pid, wks[q].from, wks[q].to).to) + '</span>';
-          out += '</div><div class="hz-days">';
-          for (var d = 0; d < mo.days.length; d++) {
-            var dy = mo.days[d];
-            if (!h.showRest && dy.kind === 'rest') continue;
-            out += dayRowHTML(pid, m, d, dy, isDone(pid, m, d));
+    /* سطر التنقل بين الشهور */
+    out += '<div class="hz-mnav">' +
+      '<button class="hz-mnav-b" data-act="hzDayM" data-arg="' + A.esc(JSON.stringify([pid, mm - 1])) + '"' +
+      (mm <= 0 ? ' disabled' : '') + ' aria-label="الشهر السابق">‹</button>' +
+      '<div class="hz-mnav-tx"><b>الشهر ' + an(mm + 1) + ' من ' + an(p.months.length) + (mm === curM ? ' · إنت هنا' : '') + '</b>' +
+      '<small>ص ' + an(mr.from) + ' – ' + an(mr.to) + ' · ' + an(mo.count) + ' صفحة</small></div>' +
+      '<button class="hz-mnav-b" data-act="hzDayM" data-arg="' + A.esc(JSON.stringify([pid, mm + 1])) + '"' +
+      (mm >= p.months.length - 1 ? ' disabled' : '') + ' aria-label="الشهر التالي">›</button></div>';
+
+    if (view === 'w') {
+      /* أسابيع الشهر ده */
+      var shownW = 0;
+      for (var wi = 0; wi < wks.length; wi++) {
+        var wk = wks[wi], key = mm + ':' + wk.w, isOpenW = h.openW[pid] === key;
+        var totW = 0, doneW = weekDone(pid, mm, wk.days);
+        for (var z = 0; z < wk.days.length; z++) if (wk.days[z].dy.kind === 'new') totW++;
+        if (filter === 'left' && doneW >= totW) continue;
+        if (filter === 'done' && doneW < totW) continue;
+        out += '<button class="hz-wrow' + (isOpenW ? ' open' : '') + (mm === curM && ts && wk.w === ts.day.week ? ' now' : '') +
+          '" data-act="hzWeek" data-arg="' + A.esc(JSON.stringify([pid, key])) + '">' +
+          '<span class="hz-wrow-tx"><b>الأسبوع ' + an(wk.w) + '</b>' +
+          '<small>ص ' + an(mapR(pid, wk.from, wk.to).from) + ' – ' + an(mapR(pid, wk.from, wk.to).to) + ' · ' + an(wk.count) + ' صفحة</small></span>' +
+          '<span class="hz-month-pr">' + an(doneW) + '/' + an(totW) + '</span>' +
+          '<span class="hz-month-ch">' + (isOpenW ? '▴' : '▾') + '</span></button>';
+        if (isOpenW) {
+          out += '<div class="hz-days">';
+          for (var k = 0; k < wk.days.length; k++) {
+            var it = wk.days[k];
+            if (!h.showRest && it.dy.kind === 'rest') continue;
+            out += dayRowHTML(pid, mm, it.i, it.dy, isDone(pid, mm, it.i));
           }
           out += '</div>';
         }
-        shown++;
+        shownW++;
       }
-      if (!shown) out += '<div class="hz-empty">مفيش شهور مطابقة للفلتر ده.</div>';
-    } else if (view === 'w') {
-      var shownW = 0;
-      for (var m2 = 0; m2 < p.months.length; m2++) {
-        if (filter === 'now' && m2 !== curM) continue;
-        var wks2 = weeksOf(p.months[m2]);
-        for (var wi = 0; wi < wks2.length; wi++) {
-          var wk = wks2[wi];
-          if (!passWeek(m2, wk.days)) continue;
-          var key = m2 + ':' + wk.w, isOpenW = h.openW[pid] === key;
-          out += '<button class="hz-wrow' + (isOpenW ? ' open' : '') + (m2 === curM && ts && wk.w === ts.day.week ? ' now' : '') +
-            '" data-act="hzWeek" data-arg="' + A.esc(JSON.stringify([pid, key])) + '">' +
-            '<span class="hz-wrow-tx"><b>الشهر ' + an(m2 + 1) + ' · الأسبوع ' + an(wk.w) + '</b>' +
-            '<small>ص ' + an(mapR(pid, wk.from, wk.to).from) + ' – ' + an(mapR(pid, wk.from, wk.to).to) + ' · ' + an(wk.count) + ' صفحة</small></span>' +
-            '<span class="hz-month-pr">' + an(weekDone(pid, m2, wk.days)) + '/' + an(wk.days.filter(function (x) { return x.dy.kind === 'new'; }).length) + '</span>' +
-            '<span class="hz-month-ch">' + (isOpenW ? '▴' : '▾') + '</span></button>';
-          if (isOpenW) {
-            out += '<div class="hz-days">';
-            for (var k = 0; k < wk.days.length; k++) {
-              var it = wk.days[k];
-              if (!h.showRest && it.dy.kind === 'rest') continue;
-              out += dayRowHTML(pid, m2, it.i, it.dy, isDone(pid, m2, it.i));
-            }
-            out += '</div>';
-          }
-          shownW++;
-        }
-      }
-      if (!shownW) out += '<div class="hz-empty">مفيش أسابيع مطابقة للفلتر ده.</div>';
+      if (!shownW) out += '<div class="hz-empty">مفيش أسابيع مطابقة للفلتر ده في الشهر ده.</div>';
     } else {
-      var mm = (h.dayM[pid] == null) ? (curM >= 0 ? curM : 0) : +h.dayM[pid];
-      if (isNaN(mm)) mm = 0;
-      mm = Math.max(0, Math.min(p.months.length - 1, mm));
-      var mo3 = p.months[mm], mr3 = mapR(pid, mo3.from, mo3.to);
-      out += '<div class="hz-mnav">' +
-        '<button class="hz-mnav-b" data-act="hzDayM" data-arg="' + A.esc(JSON.stringify([pid, mm - 1])) + '"' +
-        (mm <= 0 ? ' disabled' : '') + ' aria-label="الشهر السابق">‹</button>' +
-        '<div class="hz-mnav-tx"><b>الشهر ' + an(mm + 1) + ' من ' + an(p.months.length) + '</b>' +
-        '<small>ص ' + an(mr3.from) + ' – ' + an(mr3.to) + ' · ' + an(mo3.count) + ' صفحة</small></div>' +
-        '<button class="hz-mnav-b" data-act="hzDayM" data-arg="' + A.esc(JSON.stringify([pid, mm + 1])) + '"' +
-        (mm >= p.months.length - 1 ? ' disabled' : '') + ' aria-label="الشهر التالي">›</button></div>';
+      /* شهور = أسابيع الشهر + أيامه، وأيام = أيام الشهر بس */
+      if (view === 'm') {
+        out += '<div class="hz-wks">';
+        for (var q = 0; q < wks.length; q++)
+          out += '<span class="hz-wk">أسبوع ' + an(wks[q].w) + ' · ص ' + an(mapR(pid, wks[q].from, wks[q].to).from) + '–' + an(mapR(pid, wks[q].from, wks[q].to).to) + '</span>';
+        out += '</div>';
+      }
       out += '<div class="hz-days" style="border-radius:12px">';
-      for (var d3 = 0; d3 < mo3.days.length; d3++) {
-        var dy3 = mo3.days[d3], dn3 = isDone(pid, mm, d3);
-        if (filter === 'left' && dn3) continue;
-        if (filter === 'done' && !dn3) continue;
-        if (!h.showRest && dy3.kind === 'rest') continue;
-        out += dayRowHTML(pid, mm, d3, dy3, dn3);
+      var shownD = 0;
+      for (var d = 0; d < mo.days.length; d++) {
+        var dy = mo.days[d], dn = isDone(pid, mm, d);
+        if (filter === 'left' && dn) continue;
+        if (filter === 'done' && !dn) continue;
+        if (!h.showRest && dy.kind === 'rest') continue;
+        out += dayRowHTML(pid, mm, d, dy, dn);
+        shownD++;
       }
       out += '</div>';
+      if (!shownD) out += '<div class="hz-empty">مفيش أيام مطابقة للفلتر ده في الشهر ده.</div>';
     }
     out += '</div>';
     return out;
