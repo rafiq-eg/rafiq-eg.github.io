@@ -2365,8 +2365,8 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .hz-today2-h b{font-size:15px;font-weight:800;color:var(--ink)}
 .hz-today2-h span{font-size:11.5px;font-weight:600;color:var(--muted)}
 .hz-tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.hz-tbl{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:4px}
-.hz-tbl th{font-size:9.5px;font-weight:800;color:var(--muted);padding:5px 1px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.hz-tbl{width:100%;border-collapse:collapse;font-size:10.5px;margin-top:4px;table-layout:fixed}
+.hz-tbl th{font-size:9px;font-weight:800;color:var(--muted);padding:5px 1px;border-bottom:1px solid var(--line);text-align:center;white-space:normal;line-height:1.25;overflow-wrap:anywhere}
 .hz-tbl td{padding:6px 1px;text-align:center;border-bottom:1px solid var(--line);color:var(--ink);font-weight:700}
 .hz-tbl .hz-tbl-n{text-align:start;font-size:10.5px;white-space:nowrap;padding-inline-start:4px}
 .hz-tbl .hz-tbl-t{font-weight:800;color:var(--teal)}
@@ -2537,3 +2537,9 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .qib-pill.warn{background:var(--gold-tint);color:var(--ink-soft)}
 [data-theme="dark"] .qib-pill.warn{color:var(--gold2,#D8B45B)}
 .qib-hint{font-size:12px;color:var(--muted);line-height:1.7;margin-top:8px}
+
+/* ---------- فاصل قسم الختمة والورد داخل صفحة الخطط ---------- */
+.hz-sep{display:flex;align-items:baseline;gap:8px;margin:22px 6px 10px;flex-wrap:wrap}
+.hz-sep b{font-size:15.5px;font-weight:800;color:var(--ink)}
+.hz-sep span{font-size:11.5px;color:var(--muted)}
+.hz-sep i{flex:1;height:1px;background:var(--line);align-self:center;min-width:24px}
