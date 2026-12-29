@@ -204,6 +204,7 @@
       '<div class="card" style="padding:12px 16px"><div class="muted" style="font-size:12px;line-height:1.7">' +
         A.t('اضغط على ✓ بجوار الصلاة لتسجيل أدائها اليوم.') +
       '</div></div>' +
+      (App.adhanSettingsCard ? App.adhanSettingsCard() : '') +
       '<div class="card"><div class="card-h"><h3>سنن الرواتب</h3>' +
         '<span class="pill p-low">' + A.arNum(sunDone) + ' من ' + A.arNum(SUNAN.length) + '</span></div>' +
         SUNAN.map(function (x) {

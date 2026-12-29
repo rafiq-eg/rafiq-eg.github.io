@@ -180,13 +180,15 @@
   function remTick(i) {
     var mins = remMin();
     if (!mins || !i || !i.next || !i.next.at) return;
-    var at = i.next.at.getTime() - mins * 60000;
+    var nx2 = i.next.at.getTime();
+    var at = nx2 - mins * 60000;
     var now = nowMs();
     var key = i.next.k + '|' + at;
-    /* نفس نافذة الأذان: المؤقّت في التاب المخفي بيتأخر، والتنبيه ما يتكررش */
-    if (now >= at && now - at < 120000 && key !== remKey) {
+    /* بنقبل التأخير طول ما الصلاة نفسها ما جاتش. المؤقّت في التاب المخفي
+       بيتأخر أو بيتوقف، وكانت نافذة الدقيقتين بتخلي التذكير يضيع خالص. */
+    if (now >= at && now < nx2 && key !== remKey) {
       remKey = key;
-      remFire(i, mins);
+      remFire(i, Math.max(1, Math.round((nx2 - now) / 60000)));
     }
   }
   function remFire(i, mins) {
@@ -208,7 +210,12 @@
     if (!i || !i.next || !i.next.at) return;
     var nx = i.next.at.getTime();
     var ms = nx - nowMs();
-    if (remMin()) ms = Math.min(ms, nx - remMin() * 60000 - nowMs());
+    if (remMin()) {
+      /* لو ميعاد التذكير عدّى خلاص، منستناهش تاني — كنا بنعمل حلقة مؤقّتات
+         كل ثانية تقريبًا لحد ما الصلاة تدخل */
+      var rms = nx - remMin() * 60000 - nowMs();
+      if (rms > 0) ms = Math.min(ms, rms);
+    }
     if (ms < 0) ms = 0;
     if (ms > 3600000) ms = 3600000;      /* نعيد الضبط كل ساعة كحد أقصى */
     fireTimer = setTimeout(tick, ms + 800);

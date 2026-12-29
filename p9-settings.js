@@ -4,7 +4,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.72';
+  var VERSION = '1.13.73';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -82,8 +82,8 @@
         '<span class="palette-name">' + p[1] + '</span><span class="palette-check" aria-hidden="true">' + (on ? '✓' : '') + '</span></button>';
     }).join('') + '</div>';
   }
-  var REMIND = [[0, 'متوقف'], [5, '٥ دقائق'], [10, '١٠ دقائق'], [15, '١٥ دقيقة'], [30, 'نصف ساعة']];
-  /* نغمة التذكير قبل الصلاة: آية «إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ
+  var REMIND = [[0, 'متوقف'], [5, '٥ دقائق'], [10, '١٠ دقائق'], [15, '١٥ دقيقة'], [30, 'نصف ساعة'], [45, '٤٥ دقيقة'], [60, 'ساعة']];
+  /* صوت التذكير قبل الصلاة: آية «إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ
      كِتَابًا مَوْقُوتًا» بصوت المنشاوي (اختيار خالد)، أو صوت الأذان نفسه */
   var REMSOUNDS = [
     ['ayah', 'آية التذكير — محمد صديق المنشاوي'],
@@ -110,6 +110,51 @@
     if (N && N.notificationsEnabled) { try { ok = N.notificationsEnabled(); } catch (e) {} }
     return ok;
   }
+
+  /* ---------- كارت الأذان والتذكير ----------
+     اتنقل من الإعدادات لشاشة مواقيت الصلاة (طلب خالد، ٢٩ ديسمبر). */
+  App.adhanSettingsCard = function () {
+    var st = S().settings;
+    var adhans = window.App.ADHANS || [];
+    var ok = notifOk();
+    var perPrayer = PRAYERS.map(function (p) {
+      return '<div class="srow"><span>' + p[1] + '</span>' + sw(!!st.adhanPer[p[0]], 'togglePer', [p[0]]) + '</div>';
+    }).join('');
+    var sounds = adhans.map(function (a) {
+      return '<div class="srow" style="border-bottom:1px solid var(--line)">' +
+        '<span style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600">' +
+          '<button class="radio' + (st.adhanSound === a.id ? ' on' : '') + '" data-act="setAdhan" data-arg="' + App._.esc(JSON.stringify([a.id])) + '"></button>' +
+          a.name + '</span>' +
+        '<button class="btn-line mini" data-act="testAdhan" data-arg="' + App._.esc(JSON.stringify([a.id])) + '">اسمع</button></div>';
+    }).join('');
+    var remSounds = REMSOUNDS.map(function (r) {
+      return '<div class="srow" style="border-bottom:1px solid var(--line)">' +
+        '<span style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600">' +
+          '<button class="radio' + ((st.reminderSound || 'ayah') === r[0] ? ' on' : '') + '" data-act="setReminderSound" data-arg="' + App._.esc(JSON.stringify([r[0]])) + '"></button>' +
+          r[1] + '</span>' +
+        (r[0] === 'silent' ? '' : '<button class="btn-line mini" data-act="testReminder" data-arg="' + App._.esc(JSON.stringify([r[0]])) + '">اسمع</button>') +
+        '</div>';
+    }).join('');
+    return '<div class="card"><div class="card-h"><h3>الأذان والتذكير</h3>' +
+      '<span class="pill ' + (st.adhanOn ? 'p-low' : 'p-mid') + '">' + (st.adhanOn ? 'الأذان مفعّل' : 'الأذان متوقف') + '</span></div>' +
+      '<div class="srow"><span>الأذان مفعّل</span>' + sw(!!st.adhanOn, 'toggleAdhan') + '</div>' +
+      '<div class="hint">' + A.t('يوقف هذا المفتاح الأذان لجميع الصلوات. يمكنك إيقافه لصلاة معيّنة من الخيارات أدناه.') + '</div>' +
+      '<div style="font-size:13px;font-weight:800;margin:12px 0 0">الصلوات التي يُفعّل لها الأذان؟</div>' +
+      perPrayer +
+      '<div style="font-size:13px;font-weight:800;margin:12px 0 6px">صوت الأذان</div>' +
+      sounds +
+      '<div class="srow"><span>تذكير قبل الصلاة</span>' +
+        '<select onchange="App.setReminder(this.value)">' +
+        REMIND.map(function (r) { return '<option value="' + r[0] + '"' + (st.reminderMin === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') +
+        '</select></div>' +
+      '<div style="font-size:13px;font-weight:800;margin:12px 0 6px">صوت التذكير</div>' +
+      remSounds +
+      '<div class="srow"><span>إشعارات التطبيق</span>' +
+        '<span class="dot-badge' + (ok ? '' : ' bad') + '"><i></i>' + (ok ? 'مفعّلة' : 'غير مفعّلة') + '</span></div>' +
+      (ok ? '' : '<button class="btn-teal" style="width:100%;margin-top:8px" data-act="askNotif" data-arg="[]">اسمح بالإشعارات</button>') +
+      '<button class="btn-line" style="width:100%;margin-top:8px" data-act="stopAdhan" data-arg="[]">إيقاف الأذان إذا كان جاريًا</button>' +
+      '</div>';
+  };
 
   /* ================= الإعدادات ================= */
   App.screens.more = function () {
@@ -237,26 +282,6 @@
           '</span></div>' +
         (hijriShiftNow() ? '<button class="btn-line" style="width:100%;margin-top:8px" data-act="hijriStep" data-arg="[0]">' + A.t('إرجاع لتقويم أم القرى') + '</button>' : '') +
         '<div class="hint">' + A.t('التقويم أم القرى. لو بلدك متقدم أو متأخر يوم، ظبّطه من هنا وبيتطبّق في كل التطبيق.') + '</div>' 
-      ) +
-
-      '<div class="grp">الأذان والتنبيهات</div>' +
-      App.ui.card(
-        '<div class="srow"><span>الأذان مفعّل</span>' + sw(!!st.adhanOn, 'toggleAdhan') + '</div>' +
-        '<div class="hint">' + A.t('يوقف هذا المفتاح الأذان لجميع الصلوات. يمكنك إيقافه لصلاة معيّنة من الخيارات أدناه.') + '</div>' +
-        '<div style="font-size:13px;font-weight:800;margin:12px 0 0">الصلوات التي يُفعّل لها الأذان؟</div>' +
-        perPrayer +
-        '<div style="font-size:13px;font-weight:800;margin:12px 0 6px">صوت الأذان</div>' +
-        sounds +
-        '<div class="srow"><span>تذكير قبل الصلاة</span>' +
-          '<select onchange="App.setReminder(this.value)">' +
-          REMIND.map(function (r) { return '<option value="' + r[0] + '"' + (st.reminderMin === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') +
-          '</select></div>' +
-        '<div style="font-size:13px;font-weight:800;margin:12px 0 6px">نغمة التذكير</div>' +
-        remSounds +
-        '<div class="srow"><span>إشعارات التطبيق</span>' +
-          '<span class="dot-badge' + (ok ? '' : ' bad') + '"><i></i>' + (ok ? 'مفعّلة' : 'غير مفعّلة') + '</span></div>' +
-        (ok ? '' : '<button class="btn-teal" style="width:100%;margin-top:8px" data-act="askNotif" data-arg="[]">اسمح بالإشعارات</button>') +
-        '<button class="btn-line" style="width:100%;margin-top:8px" data-act="stopAdhan" data-arg="[]">إيقاف الأذان إذا كان جاريًا</button>' 
       ) +
 
       '<div class="grp">المصحف والتلاوة</div>' +
