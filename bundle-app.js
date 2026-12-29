@@ -625,7 +625,8 @@
     var src = String(cardElSrc || (cardEl && cardEl.getAttribute && cardEl.getAttribute('src')) || '');
     if (!src) return '';
     if (!/\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(src)) return '';
-    return src.replace(/\.(mp4|webm|mov|m4v)(\?.*)?$/i, '.m4a');
+    /* MP3 لأن decodeAudioData في كروم مابيفكّش AAC جوه MP4 (بيرمي EncodingError) */
+    return src.replace(/\.(mp4|webm|mov|m4v)(\?.*)?$/i, '.mp3');
   }
   function stopSource() {
     if (!cardSrcNode) return;
@@ -9368,7 +9369,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.114';
+  var VERSION = '1.13.115';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
