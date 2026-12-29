@@ -9315,7 +9315,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.66';
+  var VERSION = '1.13.67';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -23557,6 +23557,57 @@
     return an(r.n) + ' مرات';
   }
 
+
+  /* ---------- تفاصيل الآيات: صفحة ← سورة وآية ----------
+     المصدر: بيانات صفحات المصحف في الموقع نفسه (window.PAGES2.p[page].l)،
+     فالنطاق المعروض هو نفس اللي هيتحفظ في المصحف بالظبط. */
+  var SURA_NAMES = null;
+  function cleanSura(x) {
+    return String(x || '')
+      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+      .replace(/\u0671/g, 'ا')
+      .replace(/^\s*سورة\s*/, '')
+      .trim();
+  }
+  function suraName(n) {
+    try {
+      if (!SURA_NAMES) {
+        SURA_NAMES = [];
+        var q = window.QURAN;
+        if (q && q.s) for (var i = 0; i < q.s.length; i++) SURA_NAMES.push(cleanSura(q.s[i][0]));
+      }
+      return SURA_NAMES[n - 1] || ('سورة ' + an(n));
+    } catch (e) { return 'سورة ' + an(n); }
+  }
+  function pageEnds(pn) {
+    try {
+      /* جدول مختصر جاهز (data/page-ayah.js) — أوفلاين ومش محتاج تحميل بيانات المصحف */
+      var T = window.PAGEAYAH;
+      if (T && T[pn - 1] && T[pn - 1][0]) {
+        var r = T[pn - 1];
+        return { s1: r[0], a1: r[1], s2: r[2], a2: r[3] };
+      }
+      var P = window.PAGES2 && window.PAGES2.p ? window.PAGES2.p[String(pn)] : null;
+      if (!P || !P.l) return null;
+      var first = null, last = null;
+      for (var i = 0; i < P.l.length; i++) {
+        var segs = P.l[i][1];
+        if (!segs || !segs.length) continue;
+        if (!first) first = segs[0];
+        last = segs[segs.length - 1];
+      }
+      if (!first || !last) return null;
+      return { s1: first[0], a1: first[1], s2: last[0], a2: last[1] };
+    } catch (e) { return null; }
+  }
+  /* «البقرة: ١ إلى ١٦» أو «العاديات: ٦ إلى آخر السورة · التكاثر: ١ إلى ٨» */
+  function ayahRange(from, to) {
+    var a = pageEnds(from), b = pageEnds(to || from);
+    if (!a || !b) return '';
+    if (a.s1 === b.s2) return suraName(a.s1) + ': ' + an(a.a1) + (b.a2 > a.a1 ? ' إلى ' + an(b.a2) : '');
+    return suraName(a.s1) + ': ' + an(a.a1) + ' إلى آخر السورة · ' + suraName(b.s2) + ': ١ إلى ' + an(b.a2);
+  }
+
   /* ---------- تواريخ ---------- */
   function dnum(iso) {
     var p = String(iso || '').split('-');
@@ -23857,6 +23908,8 @@
       '<div class="hz-stat"><b>' + an(p.months.length * NEW_DAYS) + '</b><span>يوم حفظ في الخطة</span></div>' +
       '<div class="hz-stat"><b>' + dec(perDay) + '</b><span>صفحة في يوم الحفظ</span></div>' +
       '</div>';
+    var rng = ayahRange(p.months[0].from, p.months[p.months.length - 1].to);
+    if (rng) h += '<div class="hz-range">' + rng + '</div>';
     var st = planStart(pid);
     if (st) {
       var fin = addDaysIso(st, totalDays(p) - 1);
@@ -23874,9 +23927,13 @@
     if (dy.kind === 'review') return 'تسميع ورد الأسبوع';
     return 'بدون جديد';
   }
-  function daySub(pid, m, dy, i) {
-    if (dy.kind === 'new') return an(dy.count) + ' صفحة جديدة' + (pid === 'y2' && m === 0 && M1_DETAIL[i] ? ' · ' + M1_DETAIL[i] : '');
-    if (dy.kind === 'review') return 'صفحات ' + an(dy.from) + ' إلى ' + an(dy.to) + ' (' + an(dy.count) + ' صفحة)';
+  function daySub(pid, m, dy, i, noAyah) {
+    var det = noAyah ? '' : ayahRange(dy.from, dy.to);
+    if (dy.kind === 'new') {
+      if (!det && pid === 'y2' && m === 0 && M1_DETAIL[i]) det = M1_DETAIL[i];
+      return an(dy.count) + ' صفحة جديدة' + (det ? ' · ' + det : '');
+    }
+    if (dy.kind === 'review') return 'صفحات ' + an(dy.from) + ' إلى ' + an(dy.to) + ' (' + an(dy.count) + ' صفحة)' + (det ? ' · ' + det : '');
     return 'تعويض ما فات أو تثبيت أصعب موضع';
   }
 
@@ -23892,7 +23949,8 @@
     h += '<div class="hz-today2' + (done ? ' on' : '') + '">' +
       '<div class="hz-today2-h"><b>' + dayTitle(dd) + '</b>' +
       '<span>الشهر ' + an(ts.m + 1) + ' · الأسبوع ' + an(dd.week) + ' · اليوم ' + an(dd.day) + '</span></div>' +
-      '<div class="muted" style="font-size:12px;margin-top:4px">' + daySub(pid, ts.m, dd, ts.d) + '</div>' +
+      (ayahRange(dd.from, dd.to) ? '<div class="hz-ayah">' + ayahRange(dd.from, dd.to) + '</div>' : '') +
+      '<div class="muted" style="font-size:12px;margin-top:4px">' + daySub(pid, ts.m, dd, ts.d, true) + '</div>' +
       '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="hzDay" data-arg="' +
       A.esc(JSON.stringify([pid, ts.m, ts.d])) + '">' + (done ? 'تم — دوس للإلغاء' : 'علّم «تم»') + '</button></div>';
     /* كام يوم فات من غير تعليم */
@@ -23912,7 +23970,9 @@
       for (var j = 0; j < nxt.length; j++) {
         var s3 = nxt[j], dd3 = s3.day;
         h += '<div class="hz-next-r"><span class="hz-next-d">' + an(dd3.day) + '</span>' +
-          '<span class="hz-next-t"><b>' + dayTitle(dd3) + '</b><small>الشهر ' + an(s3.m + 1) + ' · الأسبوع ' + an(dd3.week) + '</small></span></div>';
+          '<span class="hz-next-t"><b>' + dayTitle(dd3) + '</b>' +
+          (ayahRange(dd3.from, dd3.to) ? '<em class="hz-next-a">' + ayahRange(dd3.from, dd3.to) + '</em>' : '') +
+          '<small>الشهر ' + an(s3.m + 1) + ' · الأسبوع ' + an(dd3.week) + '</small></span></div>';
       }
       h += '</div>';
     }
