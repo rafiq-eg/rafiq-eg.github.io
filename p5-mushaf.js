@@ -409,6 +409,8 @@
   var posTimer = null;
   function saveReadPos() {
     if (view !== 'page') return;
+    /* وضع «القراءة من المصحف» بتاع الورد: موضع الورد لوحده، والمصحف الأساسى مالوش دعوة */
+    if (App.mushafInWird && App.mushafInWird()) return;
     if (posTimer) clearTimeout(posTimer);
     posTimer = setTimeout(function () {
       posTimer = null;
@@ -3573,7 +3575,7 @@
 
   function adoptPage(el, target) {
     var mp = document.getElementById('mpage');
-    if (!mp) { page = target; A.render(); return; }
+    if (!mp) { page = target; try { if (App.wirdOnPage) App.wirdOnPage(page); } catch (e) {} A.render(); return; }
     var host = mp, body;
     if (el && el !== mp && el.parentNode && el.classList && el.classList.contains('mghost')) {
       /* the page that comes in was built and laid out before the tap: move the
@@ -3607,6 +3609,7 @@
     }
     host.setAttribute('data-rows', el.getAttribute('data-rows') || host.getAttribute('data-rows') || '');
     page = target;
+    try { if (App.wirdOnPage) App.wirdOnPage(page); } catch (e) {}
     hideWordBubble();
     var sl = document.getElementById('msl');
     if (sl) sl.value = page;
@@ -4147,6 +4150,7 @@
     turn(dir);
     setTimeout(function () {
       page = next;
+      try { if (App.wirdOnPage) App.wirdOnPage(page); } catch (e) {}
       A.render();
       window.scrollTo(0, 0);
       requestAnimationFrame(function () {

@@ -678,7 +678,9 @@
   /* سجل الورد تحت الجدول: كل يوم بتاريخه والمطلوب فيه واللي اتقرأ */
   function hzWirdLogHTML(c) {
     var rows = wirdLogRows(), h = '', i, r, mark, cls;
-    h += '<div class="hz-log"><div class="hz-log-h"><b>سجل الورد</b><span>المطلوب بكرة ' + an(c.nextReq) + ' صفحة</span></div>';
+    h += '<div class="hz-log"><div class="hz-log-h"><b>سجل الورد</b>' +
+      '<span>المطلوب بكرة ' + an(c.nextReq) + ' صفحة</span>' +
+      '<button class="hz-log-o" data-act="wirdLogOpts">خيارات</button></div>';
     if (!rows.length) {
       h += '<div class="muted" style="font-size:11.5px">لسه مفيش أيام في الخطة.</div></div>';
       return h;
@@ -694,8 +696,112 @@
         '<em class="hz-log-m ' + cls + '">' + mark + '</em></div>';
     }
     h += '</div>';
+    h += '<button class="btn-line hz-log-new" data-act="wirdNewKhatma">تصفير الختمة والبدء من جديد</button>';
     return h;
   }
+
+  /* ---------- إدخال تاريخ بنمط التطبيق: أمس / النهاردة / قبل ٧ أيام + كتابة يدوية ---------- */
+  function dInputValue(iso) {
+    var p = String(iso || '').split('-');
+    if (p.length !== 3) return '';
+    return A.arDigits(p[2] + '-' + p[1] + '-' + p[0]);
+  }
+  function dParse(v) {
+    var s = String(v || '').trim()
+      .replace(/[\u0660-\u0669]/g, function (c) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)); })
+      .replace(/[\/\.]/g, '-');
+    var m = s.match(/^(\d{1,4})-(\d{1,2})-(\d{1,4})$/);
+    if (!m) return '';
+    var a = +m[1], b = +m[2], c = +m[3], y, mo, d;
+    if (m[1].length === 4) { y = a; mo = b; d = c; } else { d = a; mo = b; y = c; }
+    if (!(y > 1900 && y < 2200 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31)) return '';
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getMonth() !== mo - 1) return '';
+    return A.ymd(dt);
+  }
+  function dateFieldHTML(iso) {
+    return '<div class="dt-chips">' +
+      '<button class="chip" data-act="wirdDatePick" data-arg="[-1]">أمس</button>' +
+      '<button class="chip" data-act="wirdDatePick" data-arg="[0]">النهاردة</button>' +
+      '<button class="chip" data-act="wirdDatePick" data-arg="[-7]">قبل ٧ أيام</button></div>' +
+      '<input class="ob-in" id="wkD" type="text" dir="ltr" inputmode="numeric" value="' + esc(dInputValue(iso)) +
+      '" placeholder="' + esc(dInputValue(A.today())) + '" oninput="App.wirdDateShow(this.value)">' +
+      '<div class="muted" id="wsDv" style="font-size:12px;font-weight:700;margin-top:8px">' + esc(fullDate(iso)) + '</div>';
+  }
+  App.wirdDateShow = function (v) {
+    var el = document.getElementById('wsDv');
+    if (!el) return;
+    var iso = dParse(v);
+    el.textContent = iso ? fullDate(iso) : 'التاريخ بالشكل ٢٩-١٢-٢٠٢٦';
+  };
+  App.action('wirdDatePick', function (arg) {
+    var n = +A.arg1(arg) || 0;
+    var iso = A.ymd(A.addDays(new Date(), n));
+    var inp = document.getElementById('wkD');
+    if (inp) inp.value = dInputValue(iso);
+    App.wirdDateShow(dInputValue(iso));
+  });
+
+  /* ---------- خيارات السجل: حذف يوم أو حذف الكل ---------- */
+  App.action('wirdLogOpts', function () {
+    A.openSheet('<h3>خيارات السجل</h3>' +
+      '<div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:10px">تقدر تشيل يوم واحد من السجل، أو تمسح السجل كله.</div>' +
+      '<button class="btn-line" style="width:100%" data-act="wirdDayPick">حذف يوم واحد</button>' +
+      '<button class="btn-line" style="width:100%;margin-top:8px" data-act="wirdLogClearAsk">حذف السجل كله</button>');
+  });
+  App.action('wirdDayPick', function () {
+    var rows = wirdLogRows(), h = '<h3>حذف يوم من السجل</h3>' +
+      '<div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:8px">اختار اليوم اللى عايز تشيله.</div>';
+    if (!rows.length) { h += '<div class="muted" style="font-size:13px">مفيش أيام فى السجل.</div>'; }
+    for (var i = rows.length - 1; i >= 0; i--) {
+      var r = rows[i];
+      h += '<button class="btn-line" style="width:100%;margin-top:6px" data-act="wirdDayDel" data-arg="' +
+        A.esc(JSON.stringify([r.key])) + '">' + esc(fullDate(r.key)) + ' · ' + an(r.read) + ' / ' + an(r.req) + '</button>';
+    }
+    A.openSheet(h);
+  });
+  App.action('wirdDayDel', function (arg) {
+    var key = String(A.arg1(arg) || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return;
+    var wd = S().wird, days = wirdDays();
+    delete days[key];
+    if (wd.seen && wd.seen[key]) delete wd.seen[key];
+    if (Array.isArray(wd.log)) wd.log = wd.log.filter(function (e) { return !e || e.d !== key; });
+    A.save(); A.closeSheet(); A.render();
+    try { A.toast('اتشال يوم ' + fullDate(key)); } catch (e) {}
+  });
+  App.action('wirdLogClearAsk', function () {
+    A.openSheet('<h3>حذف السجل كله</h3>' +
+      '<div class="muted" style="font-size:12.5px;line-height:1.9;margin-bottom:10px">هيتشال كل اللى متسجل فى سجل الورد، وقراءة النهاردة ترجع صفر. الخطة والمدة والإجمالى ما بيتغيروش.</div>' +
+      '<button class="btn-line" style="width:100%" data-act="wirdLogClear">امسح السجل كله</button>');
+  });
+  App.action('wirdLogClear', function () {
+    var wd = S().wird;
+    wd.days = {}; wd.seen = {}; wd.log = [];
+    wd.pages = 0; wd.date = A.today();
+    A.save(); A.closeSheet(); A.render();
+    try { A.toast('اتمسح السجل كله'); } catch (e) {}
+  });
+
+  /* ---------- تصفير الختمة والبدء من جديد ---------- */
+  App.action('wirdNewKhatma', function () {
+    var c = wirdCalc();
+    A.openSheet('<h3>تصفير الختمة والبدء من جديد</h3>' +
+      '<div class="muted" style="font-size:12.5px;line-height:1.9;margin-bottom:10px">هيتشال السجل والتقدم كله، وتبدأ ختمة جديدة من التاريخ اللى تختاره. عدد الختمات اللى اخترته بيفضل زى ما هو.</div>' +
+      '<label class="ob-lbl">تاريخ البداية الجديد</label>' +
+      dateFieldHTML(A.today()) +
+      '<button class="go" style="margin-top:12px" data-act="wirdNewKhatmaGo">ابدأ ختمة جديدة</button>');
+  });
+  App.action('wirdNewKhatmaGo', function () {
+    var v = dParse(document.getElementById('wkD').value);
+    if (!v) { A.toast('التاريخ بالشكل ٢٩-١٢-٢٠٢٦'); return; }
+    var wd = S().wird, p = wirdPlan();
+    wd.days = {}; wd.seen = {}; wd.log = [];
+    wd.pages = 0; wd.date = A.today(); wd.pos = 1; wd.mushafMode = false;
+    p.start = v; p.since = v;
+    A.save(); A.closeSheet(); A.render();
+    try { A.toast('بدأت ختمة جديدة من ' + fullDate(v)); } catch (e) {}
+  });
 
   /* ---------- كارت ورد القرآن (بيتبع عدد الختمات) ---------- */
   function wirdCardHTML() {
@@ -720,75 +826,78 @@
     return h;
   }
 
-  /* ---------- مصحف الورد: قارئ مستقل ----------
-     بيفتح على الصفحة اللى عليه الدور فيها، وكل صفحة تفتح هنا بتتسجل على الورد. */
-  function wirdRPage() {
-    var wd = S().wird, n = +(wd && wd.rpage);
-    return (n >= 1 && n <= TOTAL) ? n : 0;
+  /* ---------- القراءة من المصحف ----------
+     بتفتح المصحف الأساسى على صفحة الورد، والورد له موضعه الخاص (pos) المنفصل
+     عن موضع المصحف الأساسى. كل صفحة تتقلب هنا بتتسجل على ورد اليوم. */
+  function wirdMushafOn() {
+    var wd = S().wird;
+    return !!(wd && wd.mushafMode);
   }
-  function wirdPageHTML(pn) {
-    var r = pageEnds(pn), Q = window.QURAN, h = '';
-    if (!r || !Q || !Q.a) return '<div class="muted">مش قادر أحمّل نص الصفحة دي.</div>';
-    for (var s2 = r.s1; s2 <= r.s2; s2++) {
-      var from = (s2 === r.s1) ? r.a1 : 1;
-      var to = (s2 === r.s2) ? r.a2 : ((Q.s[s2 - 1] && Q.s[s2 - 1][2]) | 0);
-      if (to < from) continue;
-      h += '<div class="wr-sura"><b>' + esc(suraName(s2)) + '</b><span>' + an(from) + (to > from ? ' – ' + an(to) : '') + '</span></div>';
-      h += '<div class="quran-text wr-body">';
-      for (var a = from; a <= to; a++) {
-        var txt = (Q.a[s2 - 1] || [])[a - 1];
-        if (!txt) continue;
-        h += '<span class="wr-a">' + esc(txt) + '</span> <span class="wr-n">' + an(a) + '</span> ';
-      }
-      h += '</div>';
-    }
-    return h;
-  }
+  App.mushafInWird = wirdMushafOn;
 
-  App.screens.wirdread = function () {
-    var el = document.getElementById('s-wirdread');
-    if (!el) return;
-    var c = wirdCalc();
-    var pn = wirdRPage() || wirdDuePage();
-    var pct = c.required ? Math.min(1, c.todayRead / c.required) : 0;
-    var h = '<div class="rd-hdr"><div class="rd-hd"><div class="rd-sub">قراءة الورد · صفحة ' + an(pn) + ' من ' + an(TOTAL) + '</div><h1>ورد القرآن</h1></div>' +
-      '<button class="round-btn" data-act="go" data-arg="[&quot;hzy2&quot;]" aria-label="رجوع">' + A.IC.chev + '</button>' +
-      '<div class="rd-ic">' + A.IC.book + '</div></div>';
-    h += '<div class="card wr-top"><div class="wr-top-h"><b>قراءة النهاردة</b><span>' + an(c.todayRead) + ' / ' + an(c.required) + ' صفحة</span></div>' +
-      '<div class="bar"><i style="width:' + (pct * 100).toFixed(0) + '%"></i></div>' +
-      '<div class="wr-hint">كل صفحة تفتحها هنا بتتسجل على وردك لوحدها، والصفحة اللى عليه الدور هى ' + an(wirdDuePage()) + '.</div></div>';
-    h += '<div class="card wr-page">' + wirdPageHTML(pn) + '</div>';
-    h += '<div class="wr-nav">' +
-      '<button class="btn-line" data-act="wirdPage" data-arg="[-1]">الصفحة السابقة</button>' +
-      '<button class="btn-teal" data-act="wirdPage" data-arg="[1]">الصفحة التالية</button></div>';
-    h += '<div style="height:84px"></div>';
-    el.innerHTML = h;
+  /* بناخد العدّاد القديم ونستبدله: جوه وضع الورد كل صفحة تتسجل، وبره الوضع
+     السلوك القديم زى ما هو. */
+  var baseWirdOnPage = App.wirdOnPage;
+  App.wirdOnPage = function (n) {
+    if (wirdMushafOn()) {
+      var wd = S().wird;
+      var p = Math.max(1, Math.min(TOTAL, n | 0));
+      wd.pos = p;
+      recordWirdPage(p);
+      A.save();
+      return;
+    }
+    if (baseWirdOnPage) { try { return baseWirdOnPage(n); } catch (e) {} }
   };
+
+  /* أى خروج من المصحف بيقفل وضع الورد، فالمصحف الأساسى مبيتأثرش.
+     ولو إحنا فى نص فتح المصحف من الورد (صفحة مستنية) الوضع بيفضل مفتوح. */
+  var baseGoWird = App.go;
+  App.go = function (name) {
+    try {
+      var wd0 = S().wird;
+      if (wd0) {
+        if (name !== 'mushaf') {
+          if (wd0.mushafMode || wd0.pendingPage) { wd0.mushafMode = false; wd0.pendingPage = 0; A.save(); }
+        } else if (!wd0.pendingPage && wd0.mushafMode) {
+          wd0.mushafMode = false; A.save();
+        }
+      }
+    } catch (e) {}
+    return baseGoWird.apply(this, arguments);
+  };
+
+  /* الصفحة المستنية بتتفتح بعد ما شاشة المصحف ترسم (بيانات المصحف ممكن تكون لسه بتتحمل) */
+  var baseMushafScreen = App.screens.mushaf;
+  if (baseMushafScreen) {
+    App.screens.mushaf = function () {
+      baseMushafScreen.apply(this, arguments);
+      var wd = S().wird;
+      if (wd && wd.pendingPage) {
+        var p = +wd.pendingPage;
+        wd.pendingPage = 0;
+        A.save();
+        try { App.openPage(p); } catch (e) {}
+      }
+    };
+  }
 
   App.action('wirdReaderOpen', function () {
     var wd = S().wird;
-    wd.rpage = wirdDuePage();
-    recordWirdPage(wd.rpage);
+    var p = (+wd.pos >= 1 && +wd.pos <= TOTAL) ? +wd.pos : wirdDuePage();
+    wd.pos = p;
+    wd.pendingPage = p;
+    wd.mushafMode = true;
     A.save();
-    App.go('wirdread');
-  });
-  App.action('wirdPage', function (arg) {
-    var wd = S().wird;
-    var d = +A.arg1(arg) || 1;
-    var pn = Math.max(1, Math.min(TOTAL, (wirdRPage() || wirdDuePage()) + d));
-    wd.rpage = pn;
-    var added = recordWirdPage(pn);
-    A.save();
-    App.render();
-    if (added) { try { A.toast('اتسجلت صفحة على وردك'); } catch (e) {} }
+    App.go('mushaf');
+    try { A.toast('بتقرأ وردك — الصفحة اللى تقلبها هنا بتتحسب'); } catch (e) {}
   });
   App.action('wirdStartEdit', function () {
     var c = wirdCalc();
     A.openSheet('<h3>بداية خطة الورد</h3>' +
       '<div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:10px">من التاريخ ده بيبدأ حساب المطلوب اليومي والورد اللى عليك.</div>' +
       '<label class="ob-lbl">تاريخ البداية</label>' +
-      '<input class="ob-in" id="wsD" type="date" value="' + esc(c.start) + '" onchange="App.wirdStartShow(this.value)">' +
-      '<div class="muted" id="wsDv" style="font-size:12px;font-weight:700;margin-top:8px">' + esc(fullDate(c.start)) + '</div>' +
+      dateFieldHTML(c.start) +
       '<button class="go" style="margin-top:12px" data-act="wirdStartSave">حفظ التاريخ</button>');
   });
   App.wirdStartShow = function (v) {
@@ -796,8 +905,8 @@
     if (el) el.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? fullDate(v) : 'اختار تاريخ';
   };
   App.action('wirdStartSave', function () {
-    var v = (document.getElementById('wsD').value || '').trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(new Date(v + 'T00:00:00'))) { A.toast('اختار تاريخ صحيح'); return; }
+    var v = dParse(document.getElementById('wkD').value);
+    if (!v) { A.toast('التاريخ بالشكل ٢٩-١٢-٢٠٢٦'); return; }
     var p = wirdPlan();
     p.start = v; p.since = v;
     A.save(); A.closeSheet(); A.render();
