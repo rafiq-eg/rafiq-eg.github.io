@@ -569,9 +569,8 @@
     one: function (v) {
       if (!v) return;
       v.loop = true;
-      /* الفيديو مكتوم دايمًا: صوته بيطلع من Web Audio، مش من عنصر الميديا */
-      v.muted = true;
-      try { v.volume = 0; } catch (e) {}
+      v.muted = !this.on;
+      try { v.volume = this.on ? 1 : 0; } catch (e) {}
       if (!v.__keep) {
         v.__keep = 1;
         var self = this;
@@ -579,8 +578,8 @@
           if (v.__dead || !v.hasAttribute('data-active')) return;
           if (document.hidden) return;   /* في الخلفية الفيديو واقف عن قصد */
           if (!v.paused) return;
-          v.muted = true;
-          try { v.volume = 0; } catch (e) {}
+          v.muted = !self.on;
+          try { v.volume = self.on ? 1 : 0; } catch (e) {}
           try { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
         };
         v.addEventListener('play', function () {
@@ -599,12 +598,12 @@
       this.on = !!on;
       this.paint();
       mediaMute(this.on);
-      var vs = this.vids();
-      for (var i = 0; i < vs.length; i++) {
-        try { vs[i].muted = true; vs[i].volume = 0; } catch (e) {}
-        if (this.on) { try { var pr = vs[i].play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+      if (this.on) {
+        var vs = this.vids();
+        for (var i = 0; i < vs.length; i++) {
+          try { var pr = vs[i].play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+        }
       }
-      if (this.on) cardAudioPlay(); else cardAudioStop();
     },
     tap: function () { this.set(!this.on); },
     pause: function () {
@@ -614,95 +613,6 @@
   };
   App.cardSound = cardSound;
 
-  /* ---------- صوت الكارت عبر Web Audio ----------
-     المتصفح بيعمل إشعار مشغل لأي عنصر ميديا مسموع، ومبيشيلهوش لما نكتمه.
-     فصوت الكارت مابيعديش على <video> خالص: بنجيب ملف الصوت لوحده، بنفكّه
-     بـdecodeAudioData، وبنشغّله من AudioBufferSourceNode. ولما الصوت يتقفل
-     بنوقف المصدر ونعلّق الـcontext، فمفيش أي أثر لمشغل. */
-  var cardAC = null, cardSrcNode = null, cardGain = null, cardBuf = {}, cardLoading = false, cardDead = false;
-
-  function cardAudioUrl() {
-    var src = String(cardElSrc || (cardEl && cardEl.getAttribute && cardEl.getAttribute('src')) || '');
-    if (!src) return '';
-    if (!/\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(src)) return '';
-    /* MP3 لأن decodeAudioData في كروم مابيفكّش AAC جوه MP4 (بيرمي EncodingError) */
-    return src.replace(/\.(mp4|webm|mov|m4v)(\?.*)?$/i, '.mp3');
-  }
-  /* الملف لازم يبقى صوت حقيقي: مش صفحة HTML راجعة من الـsw ولا ملف فاضي */
-  function looksLikeAudio(ab) {
-    if (!ab || ab.byteLength < 2048) return false;
-    var h = new Uint8Array(ab, 0, 3);
-    var tag = String.fromCharCode(h[0], h[1], h[2]);
-    if (tag === 'ID3') return true;                       /* MP3 بـID3 */
-    if (h[0] === 0xFF && (h[1] & 0xE0) === 0xE0) return true;  /* MP3 sync */
-    if (tag === 'Ogg') return true;
-    if (tag === 'RIF') return true;                       /* WAV */
-    return false;
-  }
-  function stopSource() {
-    if (!cardSrcNode) return;
-    try { cardSrcNode.onended = null; } catch (e) {}
-    try { cardSrcNode.stop(0); } catch (e) {}
-    try { cardSrcNode.disconnect(); } catch (e) {}
-    cardSrcNode = null;
-  }
-  function cardAudioStop() {
-    stopSource();
-    if (cardGain) { try { cardGain.disconnect(); } catch (e) {} cardGain = null; }
-    if (cardAC && cardAC.state === 'running') { try { cardAC.suspend(); } catch (e) {} }
-  }
-  /* التحميل والفك مرة واحدة بس، والـbuffer بيتخزن ويشتغل منه بلوب نضيف */
-  function cardAudioLoad() {
-    if (cardDead) return;
-    var url = cardAudioUrl();
-    if (!url || cardBuf[url] || cardLoading) return;
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) { cardDead = true; return; }
-    if (!cardAC) { try { cardAC = new AC(); } catch (e) { cardDead = true; return; } }
-    cardLoading = true;
-    var done = function () { cardLoading = false; };
-    try {
-      fetch(url, { credentials: 'same-origin' })
-        .then(function (r) {
-          var ct = (r.headers.get('content-type') || '');
-          if (!r.ok) throw new Error('status ' + r.status);
-          if (/text\/html/i.test(ct)) throw new Error('html');
-          return r.arrayBuffer();
-        })
-        .then(function (ab) {
-          if (!looksLikeAudio(ab)) throw new Error('not audio');
-          return cardAC.decodeAudioData(ab);
-        })
-        .then(function (buf) {
-          cardBuf[url] = buf;
-          done();
-          if (cardSound.on) cardAudioStart(buf);
-        })
-        .catch(function () { done(); cardDead = true; });
-    } catch (e) { done(); cardDead = true; }
-  }
-  function cardAudioStart(buf) {
-    /* مصدر واحد بس في أي وقت، وبيشتغل من buffer جاهز — مفيش فك ولا تحميل
-       في كل لفة، وده اللى كان بيعمل تقطيع */
-    if (!cardSound.on || !buf || !cardAC || cardSrcNode) return;
-    if (cardAC.state === 'suspended') { try { cardAC.resume(); } catch (e) {} }
-    if (!cardGain) { try { cardGain = cardAC.createGain(); cardGain.connect(cardAC.destination); } catch (e) { return; } }
-    try { cardGain.gain.value = 1; } catch (e) {}
-    var s2 = null;
-    try { s2 = cardAC.createBufferSource(); } catch (e) { return; }
-    s2.buffer = buf;
-    s2.loop = true;
-    try { s2.loopStart = 0; s2.loopEnd = buf.duration; } catch (e) {}
-    try { s2.connect(cardGain); s2.start(0); } catch (e) { return; }
-    cardSrcNode = s2;
-  }
-  function cardAudioPlay() {
-    if (!cardSound.on) return;
-    cardAudioLoad();
-    var url = cardAudioUrl();
-    if (url && cardBuf[url]) cardAudioStart(cardBuf[url]);
-  }
-  App.cardAudio = { play: cardAudioPlay, stop: cardAudioStop, state: function () { return { ac: cardAC ? cardAC.state : '-', src: !!cardSrcNode, buf: Object.keys(cardBuf).length, gain: cardGain ? cardGain.gain.value : null, t: cardAC ? Math.round(cardAC.currentTime * 10) / 10 : null, dead: cardDead, url: cardAudioUrl() }; } };
 
   /* المتصفح بيعمل إشعار مشغل ميديا لأي فيديو شغّال، حتى وهو مكتوم. فالكليب
      بيقف لما الصفحة تخرج من المقدمة — ساعتها الإشعار بيظهر — ويرجع يكمّل لما
@@ -787,10 +697,9 @@
     if (!cardEl) cardEl = makeCardEl();
     setCardSrc(host.getAttribute('data-src') || '');
     if (cardEl.parentNode !== host) host.appendChild(cardEl);
-    cardEl.muted = true;
-    try { cardEl.volume = 0; } catch (e) {}
+    cardEl.muted = !cardSound.on;
+    try { cardEl.volume = cardSound.on ? 1 : 0; } catch (e) {}
     try { if (window.App && App.homeCfg && App.homeCfg.applyVideo) App.homeCfg.applyVideo(cardEl); } catch (e) {}
-    try { cardAudioLoad(); } catch (e) {}   /* الصوت بيتحمّل ويتفكّ بدري، مش عند اللمسة */
     if (cardEl.paused && !document.hidden && !(window.App && App.homeCfg && !App.homeCfg.autoplay())) {
       try { var p = cardEl.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
     }
@@ -955,9 +864,8 @@
           if (host) host.setAttribute('data-src', vs);
           setCardSrc(vs);
           if (cardEl) {
-            cardEl.muted = true;
-            try { cardEl.volume = 0; } catch (e) {}
-            if (App.cardSound.on) { try { cardAudioPlay(); } catch (e) {} }
+            cardEl.muted = !App.cardSound.on;
+            try { cardEl.volume = App.cardSound.on ? 1 : 0; } catch (e) {}
             try { var pr2 = cardEl.play(); if (pr2 && pr2.catch) pr2.catch(function () {}); } catch (e) {}
           }
           if (hs[q] === document.querySelector('.screen.on .hero')) startClipLoop();
@@ -1011,13 +919,12 @@
   function applySound() {
     var vs = registrySync();
     for (var i = 0; i < vs.length; i++) {
-      /* عناصر الفيديو مكتومة على طول: المتصفح بيعمل إشعار مشغل لأي عنصر ميديا
-         مسموع ومبيشيلهوش لما نكتمه، فالصوت كله خارج عناصر الميديا */
-      vs[i].muted = true;
-      try { vs[i].volume = 0; } catch (e) {}
+      var v = vs[i];
+      var active = v.hasAttribute('data-active');
+      var want = (cardSound.on && active);
+      v.muted = !want;
+      try { v.volume = want ? 1 : 0; } catch (e) {}
     }
-    if (cardSound.on) { if (!cardSrcNode && !cardLoading) cardAudioPlay(); }
-    else if (cardSrcNode) cardAudioStop();
   }
   App.applySound = applySound;
 
@@ -1034,8 +941,9 @@
     for (var i = 0; i < vs.length; i++) {
       var m = vs[i];
       var isCard = m.hasAttribute && m.hasAttribute('data-cardvid');
-      if (isCard) { m.muted = true; try { m.volume = 0; } catch (e) {} }
-      else { m.muted = !keep; try { m.volume = keep ? 1 : 0; } catch (e) {} }
+      var active = isCard && m.hasAttribute('data-active');
+      m.muted = !keep || (isCard && !active);
+      try { m.volume = (keep && (!isCard || active)) ? 1 : 0; } catch (e) {}
       if (!keep) { try { m.pause(); } catch (e) {} }
     }
     /* the native side repeats this command in every live WebView; when the
@@ -1094,8 +1002,8 @@
     setActive(cardEl);
     if (cardEl) {
       cardEl.loop = true;
-      cardEl.muted = true;
-      try { cardEl.volume = 0; } catch (e) {}
+      cardEl.muted = !cardSound.on;
+      try { cardEl.volume = cardSound.on ? 1 : 0; } catch (e) {}
       if (cardEl.paused) { try { var pr = cardEl.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
     }
     startDrawing();
@@ -1116,7 +1024,8 @@
       v = vs[i];
       if (!v.hasAttribute('data-active')) {
         if (!v.paused) { try { v.pause(); } catch (e) {} }
-        v.muted = true; try { v.volume = 0; } catch (e) {}
+        if (!cardSound.on) { v.muted = true; try { v.volume = 0; } catch (e) {} }
+      else { v.muted = false; try { v.volume = 1; } catch (e) {} }
         continue;
       }
       v.muted = true; try { v.volume = 0; } catch (e) {}
@@ -9398,7 +9307,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.117';
+  var VERSION = '1.13.118';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
