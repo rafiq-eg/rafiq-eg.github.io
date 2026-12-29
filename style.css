@@ -2521,3 +2521,9 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .hz-mnav-tx{flex:1;text-align:center;line-height:1.35}
 .hz-mnav-tx b{display:block;font-size:14px;color:var(--ink)}
 .hz-mnav-tx small{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
+
+/* ---------- تأكيد تغيير اتجاه الخطة ---------- */
+.hz-ask{margin-top:8px;border:1px solid var(--line);background:var(--teal-tint);border-radius:12px;padding:10px}
+.hz-ask p{margin:0 0 9px;font-size:12.5px;line-height:1.65;color:var(--ink);font-weight:700}
+.hz-ask-b{display:flex;gap:8px}
+.hz-ask-b button{flex:1}

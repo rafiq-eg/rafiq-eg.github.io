@@ -133,6 +133,7 @@
     if (!h.openW || typeof h.openW !== 'object') h.openW = {};
     if (!h.dir || typeof h.dir !== 'object') h.dir = {};
     if (!h.dayM || typeof h.dayM !== 'object') h.dayM = {};
+    if (!h.dirAsk || typeof h.dirAsk !== 'object') h.dirAsk = {};
     if (h.showRest == null) h.showRest = 1;
     return h;
   }
@@ -171,11 +172,13 @@
     return revDir(pid) ? { from: TOTAL + 1 - to, to: TOTAL + 1 - from } : { from: from, to: to };
   }
   function doneCount(pid) {
-    var d = H().planDone, n = 0;
-    for (var k in d) if (d[k] && k.indexOf(pid + ':') === 0) n++;
+    var d = H().planDone, pre = dpref(pid), n = 0;
+    for (var k in d) if (d[k] && k.indexOf(pre) === 0) n++;
     return n;
   }
-  function isDone(pid, m, d) { return !!H().planDone[pid + ':' + m + ':' + d]; }
+  /* التقدم لكل اتجاه لوحده: العادي بالمفتاح القديم، والعكسي بمفتاح @r */
+  function dpref(pid) { return pid + (revDir(pid) ? '@r' : '') + ':'; }
+  function isDone(pid, m, d) { return !!H().planDone[dpref(pid) + m + ':' + d]; }
   function totalDays(p) { return p.months.length * DAYS; }
   function newDayCount(p) { return p.months.length * NEW_DAYS; }
   /* الصفحات المحفوظة فعلاً: مجموع صفحات الأيام اللي متعلّمة */
@@ -393,10 +396,28 @@
     A.save(); App.render();
   });
 
+  /* تغيير الاتجاه محتاج تأكيد: بنسأل الأول، والتغيير بيتم بعد «أيوه» */
   App.action('hzDir', function (arg) {
     var a = argArr(arg), id = String(a[0] || planId()), v = String(a[1] || 'f') === 'r' ? 'r' : 'f';
     if (!PLANS[id]) return;
-    H().dir[id] = v;
+    var h = H();
+    if (v === (revDir(id) ? 'r' : 'f')) { delete h.dirAsk[id]; A.save(); App.render(); return; }
+    h.dirAsk[id] = v;
+    A.save(); App.render();
+  });
+
+  App.action('hzDirOk', function (arg) {
+    var id = String(A.arg1(arg) || planId()), h = H();
+    if (!PLANS[id] || !h.dirAsk || !h.dirAsk[id]) return;
+    h.dir[id] = h.dirAsk[id] === 'r' ? 'r' : 'f';
+    delete h.dirAsk[id];
+    A.save(); App.render();
+    try { A.toast('اتغيّر اتجاه الخطة'); } catch (e) {}
+  });
+
+  App.action('hzDirCancel', function (arg) {
+    var id = String(A.arg1(arg) || planId()), h = H();
+    if (h.dirAsk) delete h.dirAsk[id];
     A.save(); App.render();
   });
 
@@ -432,7 +453,7 @@
   App.action('hzDay', function (arg) {
     var a = argArr(arg), id = String(a[0] || planId()), m = +a[1], d = +a[2];
     if (!PLANS[id] || isNaN(m) || isNaN(d)) return;
-    var k = id + ':' + m + ':' + d, h = H();
+    var k = dpref(id) + m + ':' + d, h = H();
     if (h.planDone[k]) delete h.planDone[k]; else h.planDone[k] = 1;
     A.save(); App.render();
   });
@@ -440,12 +461,12 @@
   App.action('hzReset', function (arg) {
     var id = String(A.arg1(arg) || planId());
     if (!PLANS[id]) return;
-    if (!confirm('تصفّر تقدم ' + PLANS[id].name + '؟ ده بيمسح كل الأيام اللي علّمتها فيها.')) return;
-    var h = H();
-    for (var k in h.planDone) if (k.indexOf(id + ':') === 0) delete h.planDone[k];
+    if (!confirm('تصفّر تقدم ' + PLANS[id].name + ' في الاتجاه الحالي؟ ده بيمسح الأيام اللي علّمتها فيه بس.')) return;
+    var h = H(), pre = dpref(id);
+    for (var k in h.planDone) if (k.indexOf(pre) === 0) delete h.planDone[k];
     h.start[id] = ''; h.startedAt = '';
     A.save(); App.render();
-    try { A.toast('اتصفّر تقدم الخطة'); } catch (e) {}
+    try { A.toast('اتصفّر تقدم الاتجاه ده'); } catch (e) {}
   });
 
   /* ---------- توافق مع الشاشة القديمة ---------- */
@@ -474,8 +495,9 @@
   });
   App.action('hifzReset', function () {
     var id = planId(), h = H();
-    if (!confirm('تصفّر تقدم الخطة؟ ده بيمسح كل الأيام اللي علّمتها.')) return;
-    for (var k in h.planDone) if (k.indexOf(id + ':') === 0) delete h.planDone[k];
+    if (!confirm('تصفّر تقدم الخطة في الاتجاه الحالي؟ ده بيمسح الأيام اللي علّمتها فيه بس.')) return;
+    var pre = dpref(id);
+    for (var k in h.planDone) if (k.indexOf(pre) === 0) delete h.planDone[k];
     h.start[id] = ''; h.startedAt = '';
     A.save(); App.render();
     try { A.toast('اتصفّر تقدم الخطة'); } catch (e) {}
@@ -674,7 +696,17 @@
     /* اتجاه الخطة */
     out += '<div class="hz-opt"><div class="hz-opt-h"><b>اتجاه الخطة</b><span>' +
       (revDir(pid) ? 'الناس → الفاتحة' : 'الفاتحة → الناس') + '</span></div>' +
-      segHTML(pid, 'dir', [['f', 'الفاتحة → الناس'], ['r', 'الناس → الفاتحة']]) + '</div>';
+      segHTML(pid, 'dir', [['f', 'الفاتحة → الناس'], ['r', 'الناس → الفاتحة']]);
+    var ask = h.dirAsk ? h.dirAsk[pid] : '';
+    if (ask && ask !== (revDir(pid) ? 'r' : 'f')) {
+      out += '<div class="hz-ask"><p>هتغيّر الاتجاه لـ «' + (ask === 'r' ? 'الناس → الفاتحة' : 'الفاتحة → الناس') +
+        '»؟ التقدم في كل اتجاه محفوظ لوحده، والاتجاه الجديد بيبدأ من الأول.</p>' +
+        '<div class="hz-ask-b">' +
+        '<button class="btn-teal hz-mini" data-act="hzDirOk" data-arg="' + A.esc(JSON.stringify([pid])) + '">أيوه، غيّر الاتجاه</button>' +
+        '<button class="btn-line hz-mini" data-act="hzDirCancel" data-arg="' + A.esc(JSON.stringify([pid])) + '">إلغاء</button>' +
+        '</div></div>';
+    }
+    out += '</div>';
     /* الفلتر */
     out += '<div class="hz-opt"><div class="hz-opt-h"><b>إظهار</b></div>' +
       segHTML(pid, 'filter', [['all', 'الكل'], ['now', 'الحالي'], ['left', 'فاضل'], ['done', 'خلص']]) + '</div>';
