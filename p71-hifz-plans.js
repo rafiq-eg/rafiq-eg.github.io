@@ -700,25 +700,7 @@
     return h;
   }
 
-  /* ---------- إدخال تاريخ بنمط التطبيق: أمس / النهاردة / قبل ٧ أيام + كتابة يدوية ---------- */
-  function dInputValue(iso) {
-    var p = String(iso || '').split('-');
-    if (p.length !== 3) return '';
-    return A.arDigits(p[2] + '-' + p[1] + '-' + p[0]);
-  }
-  function dParse(v) {
-    var s = String(v || '').trim()
-      .replace(/[\u0660-\u0669]/g, function (c) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)); })
-      .replace(/[\/\.]/g, '-');
-    var m = s.match(/^(\d{1,4})-(\d{1,2})-(\d{1,4})$/);
-    if (!m) return '';
-    var a = +m[1], b = +m[2], c = +m[3], y, mo, d;
-    if (m[1].length === 4) { y = a; mo = b; d = c; } else { d = a; mo = b; y = c; }
-    if (!(y > 1900 && y < 2200 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31)) return '';
-    var dt = new Date(y, mo - 1, d);
-    if (dt.getMonth() !== mo - 1) return '';
-    return A.ymd(dt);
-  }
+  /* ---------- إدخال تاريخ بنمط التطبيق: أمس / النهاردة / غداً + يوم/شهر/سنة ---------- */
   function dateShort(iso) {
     var f = fullDate(iso), p = String(f || '').split(' ');
     return p.length > 1 ? p.slice(1).join(' ') : f;
@@ -737,36 +719,59 @@
       '<div class="dt-sum" id="wkSum">' + esc(dateSum(iso)) + '</div>' +
     '</div>';
   }
+  var DT_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  var dtPick = '';
+  function dtParts(iso) {
+    var p = String(iso || '').split('-');
+    return p.length === 3 ? { y: +p[0], m: +p[1], d: +p[2] } : null;
+  }
+  function dtClamp(y, m, d) {
+    var mx = new Date(y, m, 0).getDate();
+    return A.ymd(new Date(y, m - 1, Math.min(d || 1, mx)));
+  }
+  function dtOpts(from, to, sel, fmt) {
+    var h = '';
+    for (var i = from; i <= to; i++) h += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + fmt(i) + '</option>';
+    return h;
+  }
   function dateFieldHTML(iso, noLabel) {
+    var p = dtParts(iso) || dtParts(A.today());
+    dtPick = dtClamp(p.y, p.m, p.d);
+    var y0 = new Date().getFullYear(), yLo = Math.min(y0 - 1, p.y), yHi = Math.max(y0 + 1, p.y);
     return '<div class="dt-chips">' +
       '<button class="chip" data-act="wirdDatePick" data-arg="[-1]">أمس</button>' +
       '<button class="chip" data-act="wirdDatePick" data-arg="[0]">النهاردة</button>' +
-      '<button class="chip" data-act="wirdDatePick" data-arg="[-7]">قبل ٧ أيام</button></div>' +
-      '<input class="ob-in" id="wkD" type="text" dir="ltr" inputmode="numeric" value="' + esc(dInputValue(iso)) +
-      '" placeholder="' + esc(dInputValue(A.today())) + '" oninput="App.wirdDateShow(this.value)">' +
-      (noLabel ? '' : '<div class="muted" id="wsDv" style="font-size:12px;font-weight:700;margin-top:8px">' + esc(fullDate(iso)) + '</div>');
+      '<button class="chip" data-act="wirdDatePick" data-arg="[1]">غداً</button></div>' +
+      '<div class="dt-sels">' +
+        '<label class="dt-f"><span>يوم</span><select class="dt-sel" id="wkDd" onchange="App.wirdDateSel()">' + dtOpts(1, 31, p.d, an) + '</select></label>' +
+        '<label class="dt-f"><span>شهر</span><select class="dt-sel" id="wkMm" onchange="App.wirdDateSel()">' + dtOpts(1, 12, p.m, function (i) { return DT_MONTHS[i - 1]; }) + '</select></label>' +
+        '<label class="dt-f"><span>سنة</span><select class="dt-sel" id="wkYy" onchange="App.wirdDateSel()">' + dtOpts(yLo, yHi, p.y, an) + '</select></label>' +
+      '</div>' +
+      (noLabel ? '' : '<div class="muted" id="wsDv" style="font-size:12px;font-weight:700;margin-top:8px">' + esc(fullDate(dtPick)) + '</div>');
   }
-  App.wirdDateShow = function (v) {
-    var iso = dParse(v);
-    var el = document.getElementById('wsDv');
-    if (el) el.textContent = iso ? fullDate(iso) : 'التاريخ بالشكل ٢٩-١٢-٢٠٢٦';
+  App.wirdDateSel = function () {
+    var d = document.getElementById('wkDd'), m = document.getElementById('wkMm'), y = document.getElementById('wkYy');
+    if (!d || !m || !y) return;
+    App.wirdDateShow(dtClamp(+y.value, +m.value, +d.value));
+  };
+  App.wirdDateShow = function (iso) {
+    dtPick = iso || '';
     var lb = document.getElementById('wkLbl');
     if (lb) lb.textContent = iso ? dateShort(iso) : 'اختار تاريخ';
     var sm = document.getElementById('wkSum');
     if (sm) sm.textContent = iso ? dateSum(iso) : '';
+    var dv = document.getElementById('wsDv');
+    if (dv) dv.textContent = iso ? fullDate(iso) : '';
+    var p = dtParts(iso), d = document.getElementById('wkDd'), m = document.getElementById('wkMm'), y = document.getElementById('wkYy');
+    if (p && d && m && y) { d.value = p.d; m.value = p.m; y.value = p.y; }
   };
   App.action('wirdDateOpen', function () {
     var m = document.getElementById('wkMore');
     if (m) m.classList.add('on');
-    var inp = document.getElementById('wkD');
-    if (inp) { try { inp.focus(); } catch (e) {} }
   });
   App.action('wirdDatePick', function (arg) {
     var n = +A.arg1(arg) || 0;
-    var iso = A.ymd(A.addDays(new Date(), n));
-    var inp = document.getElementById('wkD');
-    if (inp) inp.value = dInputValue(iso);
-    App.wirdDateShow(dInputValue(iso));
+    App.wirdDateShow(A.ymd(A.addDays(new Date(), n)));
   });
 
   /* ---------- خيارات السجل: حذف يوم أو حذف الكل ---------- */
@@ -827,8 +832,8 @@
       '<button class="sh-cancel" data-act="closeSheet" data-arg="[]">إلغاء</button>');
   });
   App.action('wirdNewKhatmaGo', function () {
-    var v = dParse(document.getElementById('wkD').value);
-    if (!v) { A.toast('التاريخ بالشكل ٢٩-١٢-٢٠٢٦'); return; }
+    var v = dtPick;
+    if (!v) { A.toast('اختار تاريخ البداية'); return; }
     var wd = S().wird, p = wirdPlan();
     wd.days = {}; wd.seen = {}; wd.log = [];
     wd.pages = 0; wd.date = A.today(); wd.pos = 1; wd.mushafMode = false;
@@ -939,8 +944,8 @@
     if (el) el.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? fullDate(v) : 'اختار تاريخ';
   };
   App.action('wirdStartSave', function () {
-    var v = dParse(document.getElementById('wkD').value);
-    if (!v) { A.toast('التاريخ بالشكل ٢٩-١٢-٢٠٢٦'); return; }
+    var v = dtPick;
+    if (!v) { A.toast('اختار تاريخ البداية'); return; }
     var p = wirdPlan();
     p.start = v; p.since = v;
     A.save(); A.closeSheet(); A.render();

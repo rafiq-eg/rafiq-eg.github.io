@@ -1,4 +1,4 @@
-const CACHE = 'atr-athar-v263';
+const CACHE = 'atr-athar-v264';
 /* كاش تنزيلات التلاوة على الويب (p36-downloads.js) — بيتحفظ بين التحديثات */
 const OFFLINE_AUDIO = 'atr-offline-audio';
 /* كاش خطوط المصحف الـ٦٠٤ (p57-offline.js) — بيانات المستخدم نزّلها بنفسه (٩٣ ميجا)،
