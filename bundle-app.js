@@ -9292,7 +9292,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.59';
+  var VERSION = '1.13.60';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -23816,18 +23816,47 @@
     var year = 100 * b + d - 4800 + Math.floor(m / 10);
     return { y: year, m: month, d: day };
   }
-  /* أيام رمضان من جدول أم القرى اللي في الموقع (data/hijri-uaq.js) */
-  function ramadanDays() {
+  /* أيام رمضان من جدول أم القرى اللي في الموقع (data/hijri-uaq.js)
+     البداية الافتراضية ٨ فبراير ٢٠٢٧، والمستخدم يقدر يحرّكها يوم قبل أو بعد
+     (لو الرؤية أعلنت ٧ أو ٩ فبراير) — والأيام والتواريخ والمواقيت بتتحرك كلها معاها. */
+  function baseStartJdn() {
     var T = window.HIJRI_UAQ;
-    if (!T || !T.m || !T.m.length) return [];
+    if (!T || !T.m || !T.m.length) return null;
     var idx = (HIJRI_Y - T.y0) * 12 + (HIJRI_M - 1);
-    if (idx < 0 || idx + 1 >= T.m.length) return [];
-    var start = T.m[idx], end = T.m[idx + 1], out = [];
-    for (var j = start; j < end; j++) {
-      var g = fromJdn(j);
-      out.push({ hd: j - start + 1, y: g.y, m: g.m, d: g.d, date: new Date(g.y, g.m - 1, g.d, 12, 0, 0) });
+    if (idx < 0 || idx + 1 >= T.m.length) return null;
+    return { jdn: T.m[idx], count: T.m[idx + 1] - T.m[idx] };
+  }
+  function shiftDays() {
+    var st = null;
+    try { st = S(); } catch (e) { return 0; }
+    var r = st && st.ramadan;
+    var n = (r && typeof r.shift === 'number') ? r.shift : 0;
+    if (!isFinite(n)) n = 0;
+    n = Math.round(n);
+    return n < -2 ? -2 : (n > 2 ? 2 : n);
+  }
+  function setShift(n) {
+    var st = S();
+    if (!st.ramadan || typeof st.ramadan !== 'object') st.ramadan = { shift: 0 };
+    st.ramadan.shift = n < -2 ? -2 : (n > 2 ? 2 : n);
+    try { A.save(); } catch (e) {}
+  }
+  function ramadanDays() {
+    var b = baseStartJdn();
+    if (!b) return [];
+    var sh = shiftDays(), out = [];
+    for (var i = 0; i < b.count; i++) {
+      var g = fromJdn(b.jdn + sh + i);
+      out.push({ hd: i + 1, y: g.y, m: g.m, d: g.d, date: new Date(g.y, g.m - 1, g.d, 12, 0, 0) });
     }
     return out;
+  }
+  /* يوم العيد = اليوم اللي بعد آخر يوم في رمضان (١ شوال) */
+  function eidDate(days) {
+    if (!days || !days.length) return null;
+    var d = new Date(days[days.length - 1].date.getTime());
+    d.setDate(d.getDate() + 1);
+    return d;
   }
 
   /* ---------- الآية ---------- */
@@ -23852,16 +23881,7 @@
 
   /* ---------- الإمساكية ---------- */
   var SAL = [['fajr', 'الفجر'], ['sunrise', 'الشروق'], ['dhuhr', 'الظهر'], ['asr', 'العصر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']];
-  var imsM = 0;   /* الشهر المعروض في الإمساكية: 0 = فبراير، 1 = مارس */
 
-  function monthsOf(days) {
-    var out = [];
-    for (var i = 0; i < days.length; i++) {
-      var k = days[i].y * 100 + days[i].m;
-      if (out.indexOf(k) < 0) out.push(k);
-    }
-    return out;
-  }
   function imsInfoLine() {
     var c = A.city(), st = S();
     var mk = (st.settings && st.settings.method) ? String(st.settings.method) : 'egypt';
@@ -23904,18 +23924,13 @@
     el.innerHTML = out;
   };
 
-  /* ---------- الشاشة: الإمساكية (صفحة لوحدها) ---------- */
+  /* ---------- الشاشة: الإمساكية (صفحة لوحدها، قائمة واحدة متصلة) ---------- */
   App.screens.imsakiya = function () {
     var el = document.getElementById('s-imsakiya');
     if (!el) return;
     var days = ramadanDays();
-    var months = monthsOf(days);
-    if (imsM >= months.length) imsM = 0;
-    var mkey = months.length ? months[imsM] : 0;
-    var mdays = days.filter(function (d) { return d.y * 100 + d.m === mkey; });
-    var todayKey = A.ymd(new Date());
-
-    var out = '<div class="rd-hdr"><div class="rd-hd"><div class="rd-sub">رمضان ' + an(HIJRI_Y) + ' · ' + an(days.length) + ' يوم</div><h1>الإمساكية</h1></div>' +
+    var sh = shiftDays();
+    var out = '<div class="rd-hdr"><div class="rd-hd"><div class="rd-sub">رمضان ' + an(HIJRI_Y) + ' · ' + an(days.length || 29) + ' يوم</div><h1>الإمساكية</h1></div>' +
       '<button class="round-btn" data-act="go" data-arg="[&quot;ramadan&quot;]" aria-label="رجوع">' + A.IC.chev + '</button>' +
       '<div class="rd-ic">' + A.IC.moon + '</div></div>';
     out += tabsHTML('imsakiya');
@@ -23926,16 +23941,24 @@
       return;
     }
 
-    out += '<div class="card ims-top"><div class="ims-top-h"><h3>إمساكية رمضان ' + an(HIJRI_Y) + ' هـ</h3>' +
-      '<span class="pill p-low">' + an(days.length) + ' يوم</span></div>' +
-      '<div class="muted" style="font-size:11.5px;line-height:1.9">' + esc(AR_MONTHS[days[0].m - 1]) + ' – ' + esc(AR_MONTHS[days[days.length - 1].m - 1]) + ' ' + an(days[days.length - 1].y) + ' · ' + imsInfoLine() + '</div>' +
-      '<div class="rd-mnav">' + months.map(function (k, i) {
-        var m = k % 100, y = Math.floor(k / 100);
-        return '<button class="' + (i === imsM ? 'on' : '') + '" data-act="imsMonth" data-arg="' + A.esc(JSON.stringify([i])) + '">' + AR_MONTHS[m - 1] + ' ' + an(y) + '</button>';
-      }).join('') + '</div></div>';
+    var first = days[0], last = days[days.length - 1];
+    var todayKey = A.ymd(new Date());
 
-    for (var i = 0; i < mdays.length; i++) {
-      var d = mdays[i], t = null;
+    out += '<div class="card ims-top">' +
+      '<div class="ims-top-h"><h3>إمساكية رمضان ' + an(HIJRI_Y) + ' هـ</h3>' +
+      '<span class="pill p-low">' + an(days.length) + ' يوم</span></div>' +
+      '<div class="muted" style="font-size:11.5px;line-height:1.9">' + imsInfoLine() + '</div>' +
+      '<div class="rd-start">' +
+        '<div class="rd-start-l"><b>بداية رمضان: ' + WD_FULL[first.date.getDay()] + ' ' + an(first.d) + ' ' + AR_MONTHS[first.m - 1] + ' ' + an(first.y) + '</b>' +
+        '<span>لو الرؤية أعلنت يوم قبل أو بعد، حرّكها من هنا وكل الأيام والمواقيت بتتحرك معاها</span></div>' +
+        '<button data-act="imsShift" data-arg="[-1]" aria-label="قدّم يوم">− يوم</button>' +
+        '<button data-act="imsShift" data-arg="[1]" aria-label="أخّر يوم">+ يوم</button>' +
+      '</div>' +
+      (sh ? '<button class="rd-reset" data-act="imsShift" data-arg="[0]">رجّع البداية الافتراضية (٨ فبراير)</button>' : '') +
+      '</div>';
+
+    for (var i = 0; i < days.length; i++) {
+      var d = days[i], t = null;
       try { t = A.timesFor(d.date); } catch (e) { t = null; }
       var isToday = A.ymd(d.date) === todayKey;
       out += '<div class="ims-d' + (isToday ? ' on' : '') + '">' +
@@ -23954,26 +23977,41 @@
         '</div></div>';
     }
 
+    /* ---------- كارت العيد ---------- */
+    var ed = eidDate(days);
+    var et = null;
+    try { et = A.timesFor(ed); } catch (e) { et = null; }
+    var eidH = et && et.sunrise != null ? (et.sunrise + 15 / 60) : null;
+    out += '<div class="eid">' +
+      '<div class="eid-ic">' + A.IC.moon + '</div>' +
+      '<h3>عيد الفطر المبارك</h3>' +
+      '<p>كل عام وأنتم بخير</p>' +
+      '<div class="eid-t"><span>صلاة العيد · ' + esc(A.city().n) + '</span><b>' + (eidH == null ? '—' : A.fmtT(eidH)) + '</b></div>' +
+      '<p style="margin-top:10px">' + an(1) + ' شوال ' + an(HIJRI_Y) + ' · ' + WD_FULL[ed.getDay()] + ' ' + an(ed.getDate()) + ' ' + AR_MONTHS[ed.getMonth()] + ' ' + an(ed.getFullYear()) +
+      (et && et.sunrise != null ? ' · الشروق ' + A.fmtT(et.sunrise) : '') + '</p>' +
+      '<p style="margin-top:6px;font-size:11px">التوقيت تقديري بعد شروق الشمس بربع ساعة، والتوقيت النهائي بيتعلن من دار الإفتاء والمسجد في محافظتك.</p>' +
+      '</div>';
+
     out += '<div class="card" style="margin-top:12px"><div class="muted" style="font-size:11.5px;line-height:1.9">' +
       'المواقيت محسوبة لـ ' + esc(A.city().n) + ' بنفس محرك مواقيت الصلاة في الموقع. بداية الشهر بتتأكد بالرؤية، فممكن تفرق يوم قبل أو بعد.' +
       '</div></div><div style="height:14px"></div>';
     el.innerHTML = out;
   };
 
-  App.action('imsMonth', function (arg) {
+  App.action('imsShift', function (arg) {
     var a = null;
     try { a = JSON.parse(arg); } catch (e) { a = null; }
-    var i = Array.isArray(a) ? Number(a[0]) : Number(arg);
-    if (!isFinite(i)) return;
-    imsM = i;
+    var n = Array.isArray(a) ? Number(a[0]) : Number(arg);
+    if (!isFinite(n)) return;
+    setShift(n === 0 ? 0 : shiftDays() + n);
     try { App.render(); } catch (e) {}
-    window.scrollTo(0, 0);
   });
+
 
   /* للتشخيص */
   App.ramadanData = function () {
     var d = ramadanDays();
-    return { hijri: HIJRI_Y + '/' + HIJRI_M, days: d.length, first: d.length ? A.ymd(d[0].date) : '', last: d.length ? A.ymd(d[d.length - 1].date) : '' };
+    return { hijri: HIJRI_Y + '/' + HIJRI_M, shift: shiftDays(), days: d.length, first: d.length ? A.ymd(d[0].date) : '', last: d.length ? A.ymd(d[d.length - 1].date) : '' };
   };
 })();
 
