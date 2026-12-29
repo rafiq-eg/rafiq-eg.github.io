@@ -1106,6 +1106,7 @@
        Apple Notes للمفكرة، Trello للوحة، Kindle للمكتبة، Wallet للمصروفات،
        Day One لدفتر اليوميات. */
     icTasks: svg('<path d="m3.6 7.2 1.9 1.9 3.4-3.4"/><path d="M11.6 7.4h9"/><path d="M5.5 12.9h15.1"/><path d="M5.5 18.1h9.6"/>'),
+    icQibla: svg('<circle cx="12" cy="12" r="9"/><path d="M15.4 8.6l-2.2 5.2-5.2 2.2 2.2-5.2z"/>'),
     icPrayer: svg('<path d="M6 20.4v-9a6 6 0 0 1 12 0v9"/><path d="M2.8 20.4h18.4"/><path d="M9.6 20.4v-3.1a2.4 2.4 0 0 1 4.8 0v3.1"/><path d="M3.2 20.4v-5.8M20.8 20.4v-5.8"/>'),
     icAdhkar: svg('<circle cx="12" cy="4.9" r="1.7"/><circle cx="17.6" cy="8.1" r="1.7"/><circle cx="17.6" cy="14.3" r="1.7"/><circle cx="12" cy="17.6" r="1.7"/><circle cx="6.4" cy="14.3" r="1.7"/><circle cx="6.4" cy="8.1" r="1.7"/><path d="M12 19.3v2.2"/>'),
     icMushaf: svg('<path d="M12 7.4C10.2 5.6 7.6 5.1 3.8 5.4v12.9c3.8-.3 6.4.2 8.2 2 1.8-1.8 4.4-2.3 8.2-2V5.4c-3.8-.3-6.4.2-8.2 2z"/><path d="M12 7.4v12.9"/>'),
@@ -2311,6 +2312,7 @@
     return [
       { k: 'tasks', h: tile('tasks', 'مهامي', openTasks ? 'المتبقّي: ' + A.arNum(openTasks) : 'أُنجزت جميع المهام', A.IC.icTasks, 'tint-teal') },
       { k: 'prayer', h: tile('prayer', 'مواقيت الصلاة', pi.next.n + ' ' + A.fmtT(pi.next.h), A.IC.icPrayer, 'tint-teal') },
+      { k: 'qibla', h: tile('qibla', 'القبلة', A.arNum(Math.round(A.qiblaDeg())) + '° من الشمال', A.IC.icQibla, 'tint-teal') },
       { k: 'adhkar', h: tile('adhkar', 'أذكاري', 'أذكار ' + adhkarCat, A.IC.icAdhkar, 'tint-gold') },
       { k: 'mushaf', h: tile('mushaf', 'المصحف', '٦٠٤ صفحة', A.IC.icMushaf, 'tint-teal') },
       { k: 'tasbih', h: tile('tasbih', 'المسبحة', misbahaSub(), A.IC.icTasbih, 'tint-gold') },
@@ -2340,7 +2342,7 @@
   /* أسماء المربعات للعرض في شاشة التخصيص */
   App.homeTileDefs = function () {
     return [
-      { k: 'tasks', label: 'مهامي' }, { k: 'prayer', label: 'مواقيت الصلاة' }, { k: 'adhkar', label: 'أذكاري' },
+      { k: 'tasks', label: 'مهامي' }, { k: 'prayer', label: 'مواقيت الصلاة' }, { k: 'qibla', label: 'القبلة' }, { k: 'adhkar', label: 'أذكاري' },
       { k: 'mushaf', label: 'المصحف' }, { k: 'tasbih', label: 'المسبحة' }, { k: 'goals', label: 'أهدافي' },
       { k: 'habits', label: 'العادات' }, { k: 'notes', label: 'المفكرة' },
       { k: 'board', label: 'لوحة المحتوى' }, { k: 'quran', label: 'ورد القرآن' }, { k: 'ramadan', label: 'شهر رمضان' }, { k: 'library', label: 'المكتبة' },

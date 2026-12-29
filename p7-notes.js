@@ -187,9 +187,6 @@
         }
       }
     }
-    var q = A.qiblaDeg();
-    var dirs = ['شمال', 'شمال شرقي', 'شرق', 'جنوب شرقي', 'جنوب', 'جنوب غربي', 'غرب', 'شمال غربي'];
-    var dir = dirs[Math.round(q / 45) % 8];
     var qt = qadaTotal();
     var sun = sunnahFor(A.today());
     var sunDone = SUNAN.filter(function (x) { return sun[x[0]]; }).length;
@@ -234,18 +231,6 @@
         '<span class="muted" style="font-size:12px">' + A.esc(monthLabel()) + '</span></div>' +
         monthTable() +
         '<div class="hint">اضغط على أي يوم لعرض جميع مواقيته.</div></div>' +
-      '<div class="card"><div class="card-h"><h3>اتجاه القبلة</h3>' +
-        '<span class="pill p-low">' + dir + '</span></div>' +
-        '<div class="compass" id="compassBox"><div class="dial"></div>' +
-          '<div class="tip">شمال</div>' +
-          '<div class="needle" id="qneedle"><i style="transform:rotate(' + q.toFixed(1) + 'deg)"></i></div>' +
-          '<div class="cen"></div>' +
-          '<div class="kaaba" id="qkaaba" style="left:50%;top:50%;transform:translate(-50%,-50%) rotate(' + q.toFixed(1) + 'deg) translateY(-52px)"></div>' +
-          '<div style="position:absolute;top:50%;right:6px;transform:translateY(-50%);font-size:10.5px;color:var(--muted)">شرق</div>' +
-          '<div style="position:absolute;top:50%;left:6px;transform:translateY(-50%);font-size:10.5px;color:var(--muted)">غرب</div>' +
-          '<div style="position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:10.5px;color:var(--muted)">جنوب</div></div>' +
-        '<div class="qibla-deg">' + A.arNum(Math.round(q)) + ' <span style="font-size:15px;font-weight:700;color:var(--muted)">درجة</span></div>' +
-        '<div class="qibla-hint" id="qhint">ضع الهاتف على سطح مستوٍ وحرّكه حتى يشير السهم إلى الكعبة.</div></div>' +
       '<div class="card"><div class="card-h"><h3>الأذان</h3>' +
         '<button class="switch' + (st.adhanOn ? ' on' : '') + '" data-act="toggleAdhan" data-arg="[]"><i></i></button></div>' +
         '<div class="muted" style="font-size:12.5px;line-height:1.8">' +
@@ -254,8 +239,6 @@
         '<div class="rowlink" style="margin-top:6px" data-act="go" data-arg="[&quot;more&quot;]"><span>صوت الأذان وصلوات الأذان والتذكير</span>' + A.IC.chev + '</div>' +
         '<button class="btn-line" style="width:100%;margin-top:8px" data-act="stopAdhan" data-arg="[]">إيقاف الأذان إذا كان جاريًا</button></div>' +
       '<div style="height:14px"></div>';
-
-    startCompass();
   };
 
   function monthLabel() {
@@ -376,34 +359,6 @@
     if (N && N.stopAdhan) { try { N.stopAdhan(); } catch (e) {} }
   };
   App.askNotif = function () { if (N && N.askNotifications) { try { N.askNotifications(); } catch (e) {} } };
-
-  /* ---------- live compass ---------- */
-  var compTimer = null;
-  function startCompass() {
-    stopCompass();
-    if (!N || !N.startCompass) return;
-    try { N.startCompass(); } catch (e) { return; }
-    compTimer = setInterval(function () {
-      if (A.current() !== 'prayer') { stopCompass(); return; }
-      var az = 0;
-      try { az = N.azimuth(); } catch (e) { return; }
-      var q = A.qiblaDeg();
-      var rel = (q - az + 360) % 360;
-      var nd = document.getElementById('qneedle');
-      var kb = document.getElementById('qkaaba');
-      var hint = document.getElementById('qhint');
-      if (nd) nd.innerHTML = '<i style="transform:rotate(' + rel.toFixed(1) + 'deg)"></i>';
-      if (kb) kb.style.transform = 'translate(-50%,-50%) rotate(' + rel.toFixed(1) + 'deg) translateY(-52px)';
-      if (hint) {
-        var off = Math.abs(((rel + 180) % 360) - 180);
-        hint.textContent = off < 6 ? 'مضبوط ✓ — أنت في اتجاه القبلة' : 'حرّك الهاتف يمينًا أو يسارًا حتى يشير السهم إلى أعلى (' + A.arNum(Math.round(off)) + '° بعيد)';
-      }
-    }, 140);
-  }
-  function stopCompass() {
-    if (compTimer) { clearInterval(compTimer); compTimer = null; }
-    if (N && N.stopCompass) { try { N.stopCompass(); } catch (e) {} }
-  }
 
   /* ================= المفكرة: ملاحظات نصية + تسجيلات ================= */
   var recTimer = null, recStart = 0, recording = false;
