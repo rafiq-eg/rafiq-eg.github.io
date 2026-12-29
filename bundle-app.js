@@ -7489,7 +7489,16 @@
     var rec = st.reciter || 0;
     var marks = marksSorted();
     var last = savedPos();
-    A.openSheet('<h3>إعدادات المصحف</h3>' +
+    /* الأدوات الأربعة (الصوتيات · بحث · التحميل · الختمة) أول حاجة في إعدادات
+       المصحف، وبعدها إعدادات القراءة نفسها في أقسام. إعدادات المصحف منفصلة
+       تمامًا عن إعدادات التطبيق ومش بتشترك معاها في أي مفتاح. */
+    var TOOLS = [['audio', 'الصوتيات'], ['ayat', 'بحث'], ['dl', 'التحميل'], ['khatma', 'الختمة']];
+    var toolsH = '<div class="mtools">' + TOOLS.map(function (t) {
+      var ic = t[0] === 'audio' ? A.IC.hp : t[0] === 'ayat' ? A.IC.search
+        : t[0] === 'dl' ? A.IC.dl : A.IC.target;
+      return '<button class="mtool" data-act="mushafTool" data-arg="[&quot;' + t[0] + '&quot;]">' + ic + '<span>' + t[1] + '</span></button>';
+    }).join('') + '</div>';
+    A.openSheet('<h3>إعدادات المصحف</h3>' + toolsH +
       '<div class="grp">حجم خط المصحف</div>' +
       segHTML(SZ.map(function (s2, i) { return [i, s2.n]; }), idx, 'App.setMushafSize') +
       '<div class="mushafPrev" style="font-size:' + SZ[idx].px + 'px">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' +
@@ -7506,6 +7515,12 @@
           }).join('') + '</div>'
         : '<div class="muted" style="font-size:14px;line-height:1.9;margin-bottom:10px">مفيش صفحات محفوظة.</div>') +
       '<button class="go ghost" style="margin-top:10px" data-act="closeSheet" data-arg="[]">إغلاق</button>', App.mushafSettings);
+  };
+  /* من إعدادات المصحف على الأداة نفسها: الشيت بيتقفل ولوحة المصحف بتفتح على
+     التبويب المطلوب، فمفيش نسخة تانية من نفس الشاشة. */
+  App.mushafTool = function (t) {
+    A.closeSheet();
+    App.mushafTab(t);
   };
   /* «المزيد»: كل الأدوات الأقل استخدامًا في مكان واحد، عشان الشريط يفضل خمسة
      عناصر بس. مفيش زر إعدادات التطبيق العام هنا (مكانه الشريط الرئيسي). */
@@ -9250,7 +9265,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.108';
+  var VERSION = '1.13.109';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -11456,20 +11471,71 @@
       '</div></div>';
   }
 
+  /* سجل الجلسات: بيتعرض كله، وفيه وضع تحديد بيسمح بحذف جلسة أو أكتر، وحذف
+     الكل بتأكيد على خطوتين عشان ما يتمسحش بالغلط. */
+  var sessSel = null;   /* null = مش في وضع التحديد، object = فهارس المحدد */
+  var sessArm = 0;      /* حذف الكل مستني تأكيد */
+
   function sessionsHTML(m) {
-    var list = m.sessions.slice(-6).reverse();
+    var all = m.sessions || [], sel = sessSel;
     var h = '<div class="card"><div class="card-h"><h3 style="font-size:15px">سجل الجلسات</h3>' +
-      '<span class="pill p-mid">' + A.arNum(m.sessions.length) + '</span></div>';
-    if (!list.length) return h + '<div class="empty">لسه مفيش جلسات محفوظة.<br>أول ما تقفل الشاشة أو تغيّر الذكر بتتسجل.</div></div>';
-    for (var i = 0; i < list.length; i++) {
-      var x = list[i];
-      h += '<div class="srow" style="gap:8px">' +
+      '<span class="pill p-mid">' + A.arNum(all.length) + '</span>' +
+      (all.length
+        ? '<button class="btn-line mini sess-selb" data-act="msbSessSel" data-arg="[]">' + (sel ? 'إلغاء' : 'تحديد') + '</button>'
+        : '') +
+      '</div>';
+    if (!all.length) return h + '<div class="empty">لسه مفيش جلسات محفوظة.<br>أول ما تقفل الشاشة أو تغيّر الذكر بتتسجل.</div></div>';
+    h += '<div class="sess-list">';
+    for (var i = all.length - 1; i >= 0; i--) {
+      var x = all[i], on = !!(sel && sel[i]);
+      h += '<div class="srow sess-row' + (sel ? ' pick' : '') + (on ? ' on' : '') + '"' +
+        (sel ? ' data-act="msbSessPick" data-arg="' + App._.esc(JSON.stringify([i])) + '"' : '') + '>' +
+        (sel ? '<span class="cb' + (on ? ' on' : '') + '">' + A.IC.check + '</span>' : '') +
         '<span style="flex:1;font-weight:700;font-size:13px">' + A.esc(dhikrName(x.id)) + '</span>' +
         '<span class="muted" style="font-size:11.5px">' + A.esc(x.date) + '</span>' +
         '<span class="pill p-low">' + A.arNum(x.count) + '</span></div>';
     }
+    h += '</div>';
+    if (sel) {
+      var n = 0;
+      for (var k in sel) if (sel.hasOwnProperty(k)) n++;
+      h += '<div class="sess-bar">' +
+        '<button class="btn-teal" data-act="msbSessDelSel" data-arg="[]"' + (n ? '' : ' disabled') + '>حذف المحدد' + (n ? ' (' + A.arNum(n) + ')' : '') + '</button>' +
+        '<button class="btn-line danger" data-act="msbSessDelAll" data-arg="[]">' + (sessArm ? 'تأكيد حذف الكل' : 'حذف الكل') + '</button>' +
+        '</div>';
+    }
     return h + '</div>';
   }
+
+  App.msbSessSel = function () { sessSel = sessSel ? null : {}; sessArm = 0; A.render(); };
+  App.msbSessPick = function (i) {
+    if (!sessSel) return;
+    i = +i;
+    if (sessSel[i]) delete sessSel[i]; else sessSel[i] = 1;
+    sessArm = 0;
+    A.render();
+  };
+  App.msbSessDelSel = function () {
+    if (!sessSel) return;
+    var m = st(), drop = {}, n = 0, keep = [];
+    for (var k in sessSel) if (sessSel.hasOwnProperty(k)) { drop[+k] = 1; n++; }
+    if (!n) { A.toast('حدد جلسة الأول'); return; }
+    for (var i = 0; i < m.sessions.length; i++) if (!drop[i]) keep.push(m.sessions[i]);
+    m.sessions = keep;
+    A.save();
+    sessSel = null; sessArm = 0;
+    A.render();
+    A.toast('اتمسح ' + A.arNum(n) + ' جلسة');
+  };
+  App.msbSessDelAll = function () {
+    var m = st();
+    if (!sessArm) { sessArm = 1; A.render(); return; }
+    m.sessions = [];
+    A.save();
+    sessArm = 0; sessSel = null;
+    A.render();
+    A.toast('اتمسح سجل الجلسات كله');
+  };
 
   function chipsHTML(m) {
     var all = PRESETS.map(function (p, i) {
@@ -11508,6 +11574,7 @@
       '</div>' +
 
       chipsHTML(m) +
+      customRow(m) +
 
       '<div class="card" style="padding:12px 14px;margin-top:10px">' +
         '<div class="card-h" style="margin:0 0 8px"><h3 style="font-size:14px">هدف الذكر</h3>' +
@@ -11610,6 +11677,7 @@
   }
 
   App.msbPick = function (i) {
+    dhikrArm = 0;
     var m = st(), cur = dhikrId();
     if (i === m.idx) return;
     closeSession(m, cur);          /* عدّ الذكر السابق بيتحفظ قبل الانتقال */
@@ -11629,6 +11697,41 @@
     m.idx = PRESETS.length + m.custom.indexOf(nm);
     A.save();
     A.render();
+  };
+
+  /* الذكر المخصص: المستخدم يقدر يغيّر اسمه أو يحذفه. الحذف بتأكيد خطوتين،
+     والعدّ القديم بيفضل محفوظ في سجل الأيام والإجمالي زي ما هو. */
+  var dhikrArm = 0;
+  function customRow(m) {
+    if (m.idx < PRESETS.length) return '';
+    if (!m.custom[m.idx - PRESETS.length]) return '';
+    return '<div class="msb-cust">' +
+      '<button class="btn-line mini" data-act="msbRename" data-arg="[]">تعديل الاسم</button>' +
+      '<button class="btn-line mini danger" data-act="msbDel" data-arg="[]">' + (dhikrArm ? 'تأكيد الحذف' : 'حذف الذكر') + '</button>' +
+      '</div>';
+  }
+  App.msbRename = function () {
+    var m = st();
+    if (m.idx < PRESETS.length) return;
+    var cur = m.custom[m.idx - PRESETS.length];
+    var nm = window.prompt('اسم الذكر', cur);
+    if (nm == null) return;
+    nm = String(nm).trim();
+    if (!nm || nm === cur) return;
+    m.custom[m.idx - PRESETS.length] = nm;
+    A.save(); A.render();
+    A.toast('اتغيّر الاسم');
+  };
+  App.msbDel = function () {
+    var m = st();
+    if (m.idx < PRESETS.length) return;
+    if (!dhikrArm) { dhikrArm = 1; A.render(); return; }
+    var cur = m.custom[m.idx - PRESETS.length];
+    m.custom.splice(m.idx - PRESETS.length, 1);
+    m.idx = 0;
+    dhikrArm = 0;
+    A.save(); A.render();
+    A.toast('اتمسح الذكر: ' + cur);
   };
 
   App.msbPickSheet = function () {
@@ -17000,7 +17103,8 @@
       var e = arr[j];
       var dl = e.date === A.today() ? T('اليوم') : A.dateLabel(new Date(e.date + 'T12:00:00'));
       rows += '<div class="task" style="align-items:center">' +
-        '<div class="txt"><div style="font-weight:700">' + esc(e.note || T(catName(e.cat))) + '</div>' +
+        '<div class="txt" style="cursor:pointer" data-act="expEdit" data-arg="' + App._.esc(JSON.stringify([e.id])) + '">' +
+        '<div style="font-weight:700">' + esc(e.note || T(catName(e.cat))) + '</div>' +
         '<div class="task-meta"><span>' + esc(dl) + '</span><span>·</span>' +
         '<span class="pill p-tag">' + T(catName(e.cat)) + '</span>' +
         (e.method ? '<span class="muted" style="font-size:11px">· ' + T(e.method) + '</span>' : '') + '</div></div>' +
@@ -17067,6 +17171,51 @@
       '<button class="go ghost" style="margin-top:8px" data-act="expStep1">' + T('رجوع') + '</button>');
   });
   App.action('expStep1', function () { App.addExpenseSheet(); });
+
+  /* تعديل مصروف موجود: نفس الحقول في شيت واحد، والحفظ بيعدّل السجل نفسه
+     بدل ما يضيف واحد جديد. وحذف المصروف من نفس الشيت. */
+  App.expEdit = function (id) {
+    var s2 = migrate(), e = null, i;
+    for (i = 0; i < s2.expenses.length; i++) if (s2.expenses[i].id === id) e = s2.expenses[i];
+    if (!e) return;
+    draft = { amount: (e.amountMinor || 0) / 100, cat: e.cat, date: e.date, method: e.method || 'كاش', note: e.note || '', editId: id };
+    A.openSheet('<h3>' + T('تعديل مصروف') + '</h3>' +
+      '<label class="ob-lbl">' + T('المبلغ') + '</label>' +
+      '<input class="ob-in" id="exa" type="number" inputmode="decimal" value="' + draft.amount + '">' +
+      '<label class="ob-lbl" style="margin-top:10px">' + T('التصنيف') + '</label>' +
+      '<div class="row2" id="exCats">' + CATS.map(function (c) {
+        return '<button class="opt' + (c[0] === draft.cat ? ' on' : '') + '" data-c="' + c[0] + '" data-act="pickExpCat" data-arg="[&quot;@el&quot;]">' + T(c[1]) + '</button>';
+      }).join('') + '</div>' +
+      '<label class="ob-lbl" style="margin-top:10px">' + T('التاريخ') + '</label>' +
+      '<input class="ob-in" id="exd" type="text" dir="ltr" value="' + esc(draft.date) + '">' +
+      '<label class="ob-lbl" style="margin-top:10px">' + T('طريقة الدفع') + '</label>' +
+      '<div class="chips" id="exM">' + METHODS.map(function (m) {
+        return '<button class="chip' + (draft.method === m ? ' on' : '') + '" data-act="expMethod" data-arg="' + App._.esc(JSON.stringify([m])) + '">' + T(m) + '</button>';
+      }).join('') + '</div>' +
+      '<label class="ob-lbl" style="margin-top:10px">' + T('ملاحظة (اختياري)') + '</label>' +
+      '<input class="ob-in" id="exn" type="text" value="' + esc(draft.note) + '">' +
+      '<button class="go" style="margin-top:12px" data-act="saveExpEdit" data-arg="[]">' + T('حفظ التعديل') + '</button>' +
+      '<button class="go ghost" style="margin-top:8px;color:#C4574A" data-act="expDelete" data-arg="' + App._.esc(JSON.stringify([id])) + '">' + T('حذف المصروف') + '</button>');
+  };
+  App.saveExpEdit = function () {
+    var id = draft.editId;
+    var s2 = migrate(), e = null, i;
+    for (i = 0; i < s2.expenses.length; i++) if (s2.expenses[i].id === id) e = s2.expenses[i];
+    if (!e) { A.closeSheet(); return; }
+    var aEl = document.getElementById('exa'), v = parseFloat((aEl ? aEl.value : '').replace(',', '.'));
+    if (!v || v <= 0) { A.toast(T('اكتب المبلغ')); return; }
+    var dEl = document.getElementById('exd');
+    var d = dEl ? (dEl.value || '').trim() : e.date;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) { A.toast(T('التاريخ بالشكل 2026-12-24')); return; }
+    var nEl = document.getElementById('exn');
+    e.amountMinor = minor(v);
+    e.cat = draft.cat;
+    e.method = draft.method;
+    e.date = d;
+    e.note = nEl ? (nEl.value || '').trim() : '';
+    A.save(); A.closeSheet(); A.render();
+    A.toast(T('اتحفظ التعديل'));
+  };
   App.action('expMethod', function (arg) {
     draft.method = String(App._.arg1(arg) || 'كاش');
     var all = document.querySelectorAll('#exM .chip');
@@ -21412,10 +21561,18 @@
 
   /* ---------------- ٢) MediaSession ---------------- */
   function clickAct(name) { var b = document.querySelector('[data-act="' + name + '"]'); if (b) { b.click(); return true; } return false; }
+  /* إشعار المشغل في المتصفح بيظهر لما يكون فيه MediaSession مسجّل. فبنظبّط
+     الميتاداتا والأزرار وقت تشغيل التلاوة بس، وأول ما يتقفل المشغل بنفضّي
+     الكل — وبكده فيديو الرئيسية (مكتوم) وباقي الأصوات ما بيعملوش كنترولز
+     في إشعار المتصفح. */
+  var MEDIA_ACTS = ['play', 'pause', 'nexttrack', 'previoustrack', 'seekforward', 'seekbackward', 'stop'];
   window.mediaSync = function () {
     var p = App.playerNow && App.playerNow();
+    var live = !!(p && p.s != null && p.s >= 0);
     if ('mediaSession' in navigator) {
-      if (p && p.s != null && p.s >= 0) {
+      var ms = navigator.mediaSession;
+      function set(a, fn) { try { ms.setActionHandler(a, fn); } catch (e) {} }
+      if (live) {
         var rec = (App.RECITERS || [])[p.rec] || {}, art = [];
         if (rec.img) { try { art = [{ src: new URL(rec.img, location.href).href, sizes: '400x400', type: 'image/jpeg' }]; } catch (e) {} }
         try {
@@ -21424,16 +21581,18 @@
             artist: recName(p.rec), album: 'رفيق', artwork: art
           });
         } catch (e) {}
+        set('play', function () { window.__mediaCmd('play'); });
+        set('pause', function () { window.__mediaCmd('pause'); });
+        set('nexttrack', function () { window.__mediaCmd('next'); });
+        set('previoustrack', function () { window.__mediaCmd('prev'); });
+        set('seekforward', function () { window.__mediaCmd('next'); });
+        set('seekbackward', function () { window.__mediaCmd('prev'); });
+        set('stop', function () { window.__mediaCmd('stop'); });
+      } else {
+        try { ms.metadata = null; } catch (e) {}
+        for (var mi = 0; mi < MEDIA_ACTS.length; mi++) set(MEDIA_ACTS[mi], null);
+        try { ms.playbackState = 'none'; } catch (e) {}
       }
-      var ms = navigator.mediaSession;
-      function set(a, fn) { try { ms.setActionHandler(a, fn); } catch (e) {} }
-      set('play', function () { window.__mediaCmd('play'); });
-      set('pause', function () { window.__mediaCmd('pause'); });
-      set('nexttrack', function () { window.__mediaCmd('next'); });
-      set('previoustrack', function () { window.__mediaCmd('prev'); });
-      set('seekforward', function () { window.__mediaCmd('next'); });
-      set('seekbackward', function () { window.__mediaCmd('prev'); });
-      set('stop', function () { window.__mediaCmd('stop'); });
     }
     /* على أندرويد الأوامر بتروح للجسر؛ على الويب بنستخدم نفس أزرار المشغل */
     if (typeof window.Android !== 'undefined' && window.Android && window.Android.mediaState) {
