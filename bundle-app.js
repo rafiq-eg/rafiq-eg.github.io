@@ -690,8 +690,11 @@
       } catch (e) {}
     }
     if (document.hidden) {
+      /* بنفضّي جلسة المشغل بس لما ميكونش فيه تلاوة شغالة: مشغل القرآن والدعاء
+         لازم يفضل شغال في الخلفية وله كنترولزه في الإشعار */
       try {
-        if ('mediaSession' in navigator) {
+        var live = !!(window.App && App.playerNow && App.playerNow());
+        if (!live && 'mediaSession' in navigator) {
           navigator.mediaSession.metadata = null;
           navigator.mediaSession.playbackState = 'none';
         }
@@ -9365,7 +9368,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.112';
+  var VERSION = '1.13.113';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
