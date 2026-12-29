@@ -2680,9 +2680,7 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .ad-n{font-size:15px;font-weight:800}
 .ad-s{font-size:12px;color:var(--muted);margin-top:3px}
 
-/* ---------- الاهتزاز: زر التجربة وسطر عدم الدعم ----------
+/* ---------- الاهتزاز: سطر عدم الدعم ----------
    زر واحد واضح تحت مفتاح الاهتزاز في الأذكار والمسبحة، وسطر هادي مكانه
    لو المتصفح مش بيوفر الـAPI أصلاً. */
-.vib-test{display:block;width:100%;margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft,#F5F8F6);color:var(--teal);font-family:inherit;font-size:13px;font-weight:800;line-height:1.5;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease}
-.vib-test:active{transform:scale(.985);opacity:.9}
 .vib-no{padding:0 0 12px;font-size:12px;color:var(--muted);line-height:1.7}
