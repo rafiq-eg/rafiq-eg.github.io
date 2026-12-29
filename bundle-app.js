@@ -2133,16 +2133,62 @@
   App.canVibrate = function () {
     try {
       if (window.Android && window.Android.vibrate) return true;
-      return !!navigator.vibrate;
+      return typeof navigator.vibrate === 'function';
     } catch (e) { return false; }
+  };
+  /* نبضة واحدة وخلاص، وبترجع النتيجة مش بتسيب حد يخمّن:
+     'android' جسر التطبيق، 'ok' المتصفح نفّذ، 'blocked' المتصفح رفضها
+     (الصفحة في الخلفية)، 'none' مفيش API أصلاً. كل النداءات متزامنة. */
+  App.vibeNow = function (pat) {
+    var p = (pat == null) ? 20 : pat;
+    try { if (window.Android && window.Android.vibrate) { window.Android.vibrate(p); return 'android'; } } catch (e) {}
+    try {
+      if (typeof navigator.vibrate !== 'function') return 'none';
+      if (document.hidden) return 'blocked';
+      return (navigator.vibrate(p) === false) ? 'blocked' : 'ok';
+    } catch (e) { return 'none'; }
   };
   App.haptic = function (ms, force) {
     var stt = state.settings || {};
     if (!force && stt.vibrate === false) return false;
-    var pat = ms || 20;
-    try { if (window.Android && window.Android.vibrate) { window.Android.vibrate(pat); return true; } } catch (e) {}
-    try { if (navigator.vibrate) return navigator.vibrate(pat) !== false; } catch (e) { return false; }
-    return false;
+    return App.vibeNow(ms || 20) !== 'none';
+  };
+  /* اللمسة نفسها هي اللي بتنشّط الاهتزاز: مستمع واحد على الصفحة كلها بيلقط
+     أي عنصر عليه data-vib، والنداء بيطلع في أول لحظة من اللمسة (pointerdown)
+     قبل أي رسم أو حفظ — ده شرط كروم، أي شغل غير متزامن قبله بيبطّل النبضة.
+     data-vib="1" بيحترم مفتاح الاهتزاز، و data-vib="test" بيهزّ على طول
+     عشان زر التجربة يشتغل حتى لو المفتاح مقفول. */
+  (function () {
+    function patOf(v) {
+      if (!v || v === '1' || v === 'on') return 20;
+      if (v === 'test') return [30, 60, 30];
+      var n = String(v).split(',').map(function (x) { return parseInt(x, 10); });
+      n = n.filter(function (x) { return !isNaN(x) && x >= 0; });
+      if (!n.length) return 20;
+      return (n.length === 1) ? n[0] : n;
+    }
+    function fire(e) {
+      var t = e.target;
+      var el = (t && t.closest) ? t.closest('[data-vib]') : null;
+      if (!el) return;
+      var v = el.getAttribute('data-vib') || '1';
+      var test = (v === 'test');
+      var stt = (state && state.settings) || {};
+      if (!test && stt.vibrate === false) return;
+      var r = App.vibeNow(patOf(v));
+      window.__vibeAt = Date.now();
+      window.__vibeLast = r;
+    }
+    document.addEventListener('pointerdown', fire, { passive: true, capture: true });
+    if (!window.PointerEvent) document.addEventListener('touchstart', fire, { passive: true, capture: true });
+  })();
+  /* زر «جرّب الاهتزاز»: بيقول للمستخدم نتيجة النبضة اللي طلعت من لمسه */
+  App.vibeTest = function () {
+    if (!App.canVibrate()) { toast('المتصفح ده مش بيدعم الاهتزاز'); return; }
+    var r = window.__vibeLast || 'none';
+    if (r === 'none') { toast('المتصفح ده مش بيدعم الاهتزاز'); return; }
+    if (r === 'blocked') { toast('المتصفح رفض الاهتزاز — دوس تاني'); return; }
+    toast('الاهتزاز شغال');
   };
   App.defaults = defaults;
   App.applyState = function (n) { state = n; save(); };
@@ -2962,7 +3008,7 @@
       ? '<div class="dhikr-act"><button class="btn-teal" data-act="adhkarNext" data-arg="[]">' + A.t('التالي') + '</button>' +
         '<span class="muted" style="font-size:13px">' + A.t('تم بحمد الله') + '</span></div>'
       : '<div class="dhikr-act">' +
-        '<button class="btn-teal" data-act="adhkarRep" data-arg="[]">' + A.t('تسبيح / تم') + '</button>' +
+        '<button class="btn-teal" data-act="adhkarRep" data-arg="[]" data-vib="1">' + A.t('تسبيح / تم') + '</button>' +
         '<button class="btn-line" data-act="adhkarNext" data-arg="[]">' + A.t('لاحقًا') + '</button>' +
         A.ring(it.c ? reps / it.c : 0, 52, 5, 'var(--alt-accent,#2A8C70)', 'var(--alt-soft,#E7F2EC)', inner).replace('class="ring"', 'class="mini-ring"') +
         '</div>';
@@ -2997,7 +3043,7 @@
         var rtl = (tx === it.x);   /* النص العربي (آية أو ذكر بلا ترجمة) بيفضل من اليمين */
         var keep = quran ? ' data-keep-ar="1"' : '';
         var dir = rtl ? ' dir="rtl" style="text-align:right"' : ' dir="ltr" style="text-align:left"';
-        return '<div class="dhikr-txt"' + keep + ' data-act="adhkarRep" data-arg="[]"' + dir + '>' + A.esc(tx) + '</div>' +
+        return '<div class="dhikr-txt"' + keep + ' data-act="adhkarRep" data-arg="[]" data-vib="1"' + dir + '>' + A.esc(tx) + '</div>' +
           (tv ? '<div class="dhikr-v"' + keep + dir + '>' + A.esc(tv) + '</div>' : '');
       })() +
       acts + '</div>';
@@ -3028,14 +3074,20 @@
       '<div class="msb-card-ic">' + A.IC.icTasbih + '</div>' +
       '<div class="msb-card-t"><b>المسبحة</b><span>' + (mToday ? 'عدّيت النهارده ' + A.arNum(mToday) + ' تسبيحة' : 'افتح المسبحة وابدأ العدّ') + '</span></div>' +
       '<span class="mchev" style="color:var(--muted)">‹</span></div>';
-    /* مفتاح الاهتزاز هنا كمان (نفس مفتاح المسبحة والإعدادات) */
+    /* مفتاح الاهتزاز هنا كمان (نفس مفتاح المسبحة والإعدادات)، وجنبه زر تجربة
+       بيضرب نبضة على طول عشان المستخدم يعرف إن الاهتزاز شغال على جهازه. */
     var canVib = (window.App && App.canVibrate) ? App.canVibrate() : !!navigator.vibrate;
+    var vibOn = S().settings.vibrate !== false;
     h += '<div class="card" style="padding:2px 14px;margin-top:10px"><div class="srow" style="border:0">' +
       '<span>اهتزاز عند التسبيح</span>' +
       (canVib
-        ? '<button class="switch' + (S().settings.vibrate !== false ? ' on' : '') + '" data-act="toggleVibrate" data-arg="[]" aria-pressed="' + (S().settings.vibrate !== false ? 'true' : 'false') + '"><i></i></button>'
-        : '<b style="font-size:12px;color:var(--muted);max-width:62%;text-align:left;line-height:1.6">المتصفح ده مش بيدعم الاهتزاز — بيشتغل في تطبيق أندرويد</b>') +
-      '</div></div>';
+        ? '<button class="switch' + (vibOn ? ' on' : '') + '" data-act="toggleVibrate" data-arg="[]" aria-pressed="' + (vibOn ? 'true' : 'false') + '"><i></i></button>'
+        : '') +
+      '</div>' +
+      (canVib
+        ? '<button class="vib-test" data-act="vibeTest" data-arg="[]" data-vib="test">جرّب الاهتزاز</button>'
+        : '<div class="vib-no">المتصفح ده مش بيدعم الاهتزاز</div>') +
+      '</div>';
     document.getElementById('s-adhkar').innerHTML = h + '<div style="height:14px"></div>';
   };
 
@@ -9281,7 +9333,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.104';
+  var VERSION = '1.13.105';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -9675,6 +9727,7 @@
   var SADAQA_MAP = '<svg class="sad-map" viewBox="0 0 100 272.4" aria-label="خريطة فلسطين" role="img"><defs><clipPath id="rafiqPalClip" clipPathUnits="userSpaceOnUse"><path d="M96.17 0.00 L96.33 0.16 L95.91 0.58 L95.91 1.84 L95.49 2.99 L94.07 4.30 L93.18 4.67 L93.44 5.35 L95.07 6.35 L93.18 8.87 L93.18 9.29 L95.17 10.86 L95.38 14.11 L96.75 14.85 L96.96 17.05 L95.59 19.25 L95.59 20.30 L97.90 21.25 L97.69 22.61 L98.43 28.91 L100.00 31.64 L100.00 32.37 L99.48 33.42 L98.85 33.74 L97.59 36.15 L97.27 36.99 L97.48 38.46 L96.96 40.14 L93.91 43.70 L92.55 45.80 L91.24 46.27 L88.51 47.95 L86.10 50.05 L85.36 50.37 L83.47 50.47 L80.69 53.15 L80.90 54.20 L81.43 54.51 L81.43 54.83 L81.01 54.93 L81.01 55.46 L81.32 55.98 L81.85 58.81 L81.69 59.08 L81.27 59.08 L81.06 59.60 L80.69 59.65 L81.01 61.02 L80.22 61.07 L80.17 61.65 L81.01 61.96 L81.85 63.12 L81.85 63.54 L81.37 63.69 L80.69 64.59 L80.69 65.01 L81.43 65.53 L81.43 65.95 L80.80 66.26 L81.01 66.89 L80.48 67.21 L80.59 67.73 L80.17 67.84 L80.59 68.89 L79.96 69.20 L79.96 69.83 L81.01 71.83 L80.75 72.09 L80.69 71.62 L80.22 71.56 L80.17 72.14 L80.48 72.67 L80.48 74.87 L81.01 75.81 L80.69 76.65 L80.69 78.33 L80.90 79.38 L81.43 80.22 L80.80 80.64 L80.69 81.27 L81.43 81.37 L80.48 84.84 L80.59 86.94 L79.96 87.46 L80.17 88.30 L79.22 90.08 L79.22 91.03 L79.75 91.76 L78.80 92.50 L78.49 93.65 L78.59 97.01 L79.22 98.48 L79.33 100.47 L79.85 101.63 L79.64 102.36 L78.70 102.78 L78.59 103.62 L79.96 108.76 L79.33 109.81 L79.33 110.44 L80.59 114.11 L78.70 116.21 L75.87 122.61 L74.82 128.80 L74.40 139.09 L73.35 142.13 L72.30 143.91 L72.30 144.54 L72.61 144.86 L72.51 146.33 L71.04 149.16 L71.04 150.31 L71.67 152.94 L73.45 157.03 L73.66 157.97 L73.56 159.65 L70.62 165.74 L70.30 167.52 L70.30 169.94 L69.67 171.09 L67.26 173.50 L66.53 174.97 L66.21 179.80 L64.32 181.90 L64.01 182.63 L63.06 187.04 L59.60 193.97 L56.98 202.47 L56.66 204.35 L55.61 206.98 L55.61 208.87 L56.77 210.86 L56.98 211.70 L56.87 212.96 L55.72 215.16 L55.30 218.42 L54.77 219.88 L54.77 222.09 L55.93 226.18 L55.93 228.59 L54.88 231.01 L52.36 234.89 L51.73 237.30 L51.73 238.35 L51.00 239.93 L50.58 242.24 L50.26 248.11 L47.01 257.24 L46.69 261.44 L46.27 262.80 L45.23 264.59 L44.81 266.37 L44.81 267.94 L42.29 272.35 L40.66 272.40 L38.82 268.78 L38.41 267.21 L38.51 262.07 L37.15 255.77 L32.00 241.29 L31.69 236.46 L23.71 213.27 L23.08 212.22 L20.20 209.65 L19.31 208.55 L19.20 207.19 L19.83 204.56 L19.83 203.52 L18.15 201.10 L17.84 197.11 L16.47 191.66 L7.56 167.94 L1.57 148.95 L0.00 145.80 L0.00 145.38 L0.89 144.81 L2.26 143.23 L4.72 141.08 L5.93 138.82 L8.71 136.88 L9.65 134.89 L14.27 130.06 L15.95 127.65 L17.00 125.55 L18.47 123.66 L24.13 114.11 L28.75 103.52 L30.33 100.89 L32.11 95.12 L32.00 93.76 L32.95 92.92 L37.78 77.91 L41.24 60.49 L41.97 58.18 L42.29 54.83 L42.60 54.09 L42.50 52.73 L43.86 47.48 L44.18 40.98 L44.70 39.61 L45.59 39.14 L46.43 39.24 L47.69 40.19 L48.95 40.29 L51.31 37.51 L52.05 34.26 L51.94 33.84 L51.21 33.42 L51.63 32.58 L52.05 28.07 L52.99 25.24 L52.78 23.45 L53.41 22.72 L53.31 21.98 L58.71 22.25 L59.44 21.62 L61.33 21.83 L63.33 21.09 L64.38 21.09 L65.69 21.98 L67.10 24.24 L68.36 24.24 L71.30 23.40 L74.24 22.14 L75.92 22.04 L76.50 20.51 L77.96 18.00 L78.28 16.32 L78.38 12.54 L78.70 11.28 L80.06 8.66 L80.75 8.50 L82.06 10.44 L82.95 11.12 L83.37 11.12 L84.26 10.23 L84.52 9.23 L85.05 8.92 L86.20 8.92 L86.67 8.03 L89.03 5.56 L91.66 5.14 L93.13 4.30 L94.23 3.20 L95.28 1.00 Z"/></clipPath></defs><g clip-path="url(#rafiqPalClip)"><rect x="0" y="0" width="100" height="90.80" fill="#0B0B0B"/><rect x="0" y="90.80" width="100" height="90.80" fill="#FFFFFF"/><rect x="0" y="181.60" width="100" height="90.80" fill="#109D58"/><path d="M0 0 L46.00 136.20 L0 272.40 Z" fill="#E4312B"/></g><path d="M96.17 0.00 L96.33 0.16 L95.91 0.58 L95.91 1.84 L95.49 2.99 L94.07 4.30 L93.18 4.67 L93.44 5.35 L95.07 6.35 L93.18 8.87 L93.18 9.29 L95.17 10.86 L95.38 14.11 L96.75 14.85 L96.96 17.05 L95.59 19.25 L95.59 20.30 L97.90 21.25 L97.69 22.61 L98.43 28.91 L100.00 31.64 L100.00 32.37 L99.48 33.42 L98.85 33.74 L97.59 36.15 L97.27 36.99 L97.48 38.46 L96.96 40.14 L93.91 43.70 L92.55 45.80 L91.24 46.27 L88.51 47.95 L86.10 50.05 L85.36 50.37 L83.47 50.47 L80.69 53.15 L80.90 54.20 L81.43 54.51 L81.43 54.83 L81.01 54.93 L81.01 55.46 L81.32 55.98 L81.85 58.81 L81.69 59.08 L81.27 59.08 L81.06 59.60 L80.69 59.65 L81.01 61.02 L80.22 61.07 L80.17 61.65 L81.01 61.96 L81.85 63.12 L81.85 63.54 L81.37 63.69 L80.69 64.59 L80.69 65.01 L81.43 65.53 L81.43 65.95 L80.80 66.26 L81.01 66.89 L80.48 67.21 L80.59 67.73 L80.17 67.84 L80.59 68.89 L79.96 69.20 L79.96 69.83 L81.01 71.83 L80.75 72.09 L80.69 71.62 L80.22 71.56 L80.17 72.14 L80.48 72.67 L80.48 74.87 L81.01 75.81 L80.69 76.65 L80.69 78.33 L80.90 79.38 L81.43 80.22 L80.80 80.64 L80.69 81.27 L81.43 81.37 L80.48 84.84 L80.59 86.94 L79.96 87.46 L80.17 88.30 L79.22 90.08 L79.22 91.03 L79.75 91.76 L78.80 92.50 L78.49 93.65 L78.59 97.01 L79.22 98.48 L79.33 100.47 L79.85 101.63 L79.64 102.36 L78.70 102.78 L78.59 103.62 L79.96 108.76 L79.33 109.81 L79.33 110.44 L80.59 114.11 L78.70 116.21 L75.87 122.61 L74.82 128.80 L74.40 139.09 L73.35 142.13 L72.30 143.91 L72.30 144.54 L72.61 144.86 L72.51 146.33 L71.04 149.16 L71.04 150.31 L71.67 152.94 L73.45 157.03 L73.66 157.97 L73.56 159.65 L70.62 165.74 L70.30 167.52 L70.30 169.94 L69.67 171.09 L67.26 173.50 L66.53 174.97 L66.21 179.80 L64.32 181.90 L64.01 182.63 L63.06 187.04 L59.60 193.97 L56.98 202.47 L56.66 204.35 L55.61 206.98 L55.61 208.87 L56.77 210.86 L56.98 211.70 L56.87 212.96 L55.72 215.16 L55.30 218.42 L54.77 219.88 L54.77 222.09 L55.93 226.18 L55.93 228.59 L54.88 231.01 L52.36 234.89 L51.73 237.30 L51.73 238.35 L51.00 239.93 L50.58 242.24 L50.26 248.11 L47.01 257.24 L46.69 261.44 L46.27 262.80 L45.23 264.59 L44.81 266.37 L44.81 267.94 L42.29 272.35 L40.66 272.40 L38.82 268.78 L38.41 267.21 L38.51 262.07 L37.15 255.77 L32.00 241.29 L31.69 236.46 L23.71 213.27 L23.08 212.22 L20.20 209.65 L19.31 208.55 L19.20 207.19 L19.83 204.56 L19.83 203.52 L18.15 201.10 L17.84 197.11 L16.47 191.66 L7.56 167.94 L1.57 148.95 L0.00 145.80 L0.00 145.38 L0.89 144.81 L2.26 143.23 L4.72 141.08 L5.93 138.82 L8.71 136.88 L9.65 134.89 L14.27 130.06 L15.95 127.65 L17.00 125.55 L18.47 123.66 L24.13 114.11 L28.75 103.52 L30.33 100.89 L32.11 95.12 L32.00 93.76 L32.95 92.92 L37.78 77.91 L41.24 60.49 L41.97 58.18 L42.29 54.83 L42.60 54.09 L42.50 52.73 L43.86 47.48 L44.18 40.98 L44.70 39.61 L45.59 39.14 L46.43 39.24 L47.69 40.19 L48.95 40.29 L51.31 37.51 L52.05 34.26 L51.94 33.84 L51.21 33.42 L51.63 32.58 L52.05 28.07 L52.99 25.24 L52.78 23.45 L53.41 22.72 L53.31 21.98 L58.71 22.25 L59.44 21.62 L61.33 21.83 L63.33 21.09 L64.38 21.09 L65.69 21.98 L67.10 24.24 L68.36 24.24 L71.30 23.40 L74.24 22.14 L75.92 22.04 L76.50 20.51 L77.96 18.00 L78.28 16.32 L78.38 12.54 L78.70 11.28 L80.06 8.66 L80.75 8.50 L82.06 10.44 L82.95 11.12 L83.37 11.12 L84.26 10.23 L84.52 9.23 L85.05 8.92 L86.20 8.92 L86.67 8.03 L89.03 5.56 L91.66 5.14 L93.13 4.30 L94.23 3.20 L95.28 1.00 Z" fill="none" stroke="#17241F" stroke-opacity=".5" stroke-width="1.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
   var ABOUT_UPDATED = '2026-12-29';
   var ABOUT_UPDATES = [
+    ['1.13.105', 'الاهتزاز بقى شغال في المتصفح مع زر «جرّب الاهتزاز» في الأذكار والمسبحة.'],
     ['1.13.104', 'قسم «عن التطبيق» جوه «المزيد»: الإصدار وآخر تحديث وإيه الجديد والمصادر والخصوصية، وخريطة فلسطين بلون العلم.'],
     ['1.13.101', 'خانة اسم واحدة في «بياناتي»، تكتب فيها عربي أو إنجليزي.'],
     ['1.13.100', 'الأذان بيشتغل من غير مشغل صوت، وإشعاره فيه زرار «إيقاف الأذان».'],
@@ -9954,7 +10007,7 @@
       '<div class="about-sadaqa">' +
         '<div class="sad-head"><span class="sad-flag">' + AB_IC.flag + '</span><span>صدقة جارية</span><span class="sad-heart">' + AB_IC.heart + '</span></div>' +
         SADAQA_MAP +
-        '<div class="sad-text">وهذا العمل صدقة جارية عني وعن أهلي وأهلنا في غزة وفلسطين، وعن كل من ساهم في نشره، وعن جميع المسلمين، الأحياء منهم والأموات. نسأل الله القبول والإخلاص في العمل، وأن يتقبل منا صالح أعمالنا.</div>' +
+        '<div class="sad-text">وهذا العمل صدقة جارية عني وعن أهلي وأهلنا في غزة وفلسطين، وعن كل من ساهم في نشره، وعن جميع المسلمين، الأحياء منهم والأموات. نسأل الله القبول والإخلاص في العمل، وأن يتقبل من صالح أعمالنا.</div>' +
       '</div>' +
       '<div class="about-rule"></div>' +
       abLabel(A.IC.books, 'المصادر') +
@@ -11490,11 +11543,8 @@
     /* المفتاح واحد في المكانين: مقفول في أي واحد منهم يبقى مقفول */
     if (!m.vibe || s.vibrate === false) return;
     var pat = ms || 30;
-    try {
-      if (window.Android && window.Android.vibrate) { window.Android.vibrate(pat); return; }
-      if (navigator.vibrate) { navigator.vibrate(pat); return; }
-      if (window.App && window.App.haptic) window.App.haptic(pat, true);
-    } catch (e) {}
+    if (window.App && window.App.vibeNow) { window.App.vibeNow(pat); return; }
+    try { if (navigator.vibrate) navigator.vibrate(pat); } catch (e) {}
   }
   var actx = null;
   function click() {
@@ -11574,7 +11624,7 @@
       '<div class="msb-name" id="msbName">' + A.esc(dhikrName(id)) + '</div>' +
 
       '<div class="msb-wrap">' +
-        '<button class="msb-tap" id="msbTap" data-act="msbTap" data-arg="[]" aria-label="سبّح، العدد الحالي ' + A.arNum(n) + '">' +
+        '<button class="msb-tap" id="msbTap" data-act="msbTap" data-arg="[]" data-vib="1" aria-label="سبّح، العدد الحالي ' + A.arNum(n) + '">' +
           A.ring(goalPct(n, g), 224, 13, 'var(--teal)', 'var(--line)', ringInner(m)) +
         '</button>' +
         '<div class="msb-hint">اضغط في أي مكان في الدايرة</div>' +
@@ -11596,8 +11646,11 @@
           '<span>اهتزاز عند التسبيح</span>' +
           (vibOk
             ? '<button class="switch' + (m.vibe ? ' on' : '') + '" data-act="msbVibe" data-arg="[]" aria-pressed="' + (m.vibe ? 'true' : 'false') + '"><i></i></button>'
-            : '<b style="font-size:12px;color:var(--muted);max-width:62%;text-align:left;line-height:1.6">المتصفح ده مش بيدعم الاهتزاز — بيشتغل في تطبيق أندرويد</b>') +
+            : '') +
         '</div>' +
+        (vibOk
+          ? '<button class="vib-test" data-act="vibeTest" data-arg="[]" data-vib="test">جرّب الاهتزاز</button>'
+          : '<div class="vib-no">المتصفح ده مش بيدعم الاهتزاز</div>') +
         '<div class="msb-acts">' +
           '<button class="btn-line' + (m.sound ? ' on' : '') + '" data-act="msbSound" data-arg="[]" aria-pressed="' + (m.sound ? 'true' : 'false') + '">' +
             (m.sound ? 'الصوت مفتوح' : 'الصوت مقفول') + '</button>' +
@@ -11609,14 +11662,9 @@
     document.getElementById('s-tasbih').innerHTML = h;
     /* النبضة بتطلع من pointerdown نفسه — أول لحظة في اللمسة — لأن كروم بيرفض
        navigator.vibrate لو اتنادى بعد أي شغل غير متزامن */
-    var tapEl = document.getElementById('msbTap');
-    if (tapEl && !tapEl.__vibWired) {
-      tapEl.__vibWired = 1;
-      tapEl.addEventListener('pointerdown', function () {
-        window.__msbBuzzAt = Date.now();
-        buzz(20);
-      }, { passive: true });
-    }
+    /* النبضة بقت من مستمع واحد في app.js بيلقط data-vib على أول لمسة
+       (pointerdown) قبل أي رسم أو حفظ — مفيش مستمع تاني هنا عشان مايبقاش
+       فيه نبضتين على نفس اللمسة. */
   };
 
   /* ---------- العدّ ---------- */
@@ -11654,7 +11702,7 @@
         if (A.toast) A.toast('تمّ الهدف: ' + A.arNum(g) + ' — كمّل لو تحب');
       }
     } else {
-      if (Date.now() - (window.__msbBuzzAt || 0) > 400) buzz(20);
+      if (Date.now() - (window.__vibeAt || window.__msbBuzzAt || 0) > 400) buzz(20);
       click();
     }
     A.save();

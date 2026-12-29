@@ -2672,10 +2672,17 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .sad-flag svg{width:21px;height:14px;display:block}
 .sad-heart{display:inline-flex;width:15px;height:15px}
 .sad-heart svg{width:15px;height:15px}
-.sad-map{display:block;height:150px;width:55px;margin:4px auto 14px}
+.sad-map{display:block;height:170px;width:63px;margin:4px auto 14px}
 .sad-text{font-size:13.5px;line-height:2;color:var(--ink)}
 .about-new-h{font-size:13px;font-weight:800;color:var(--ink);margin:14px 0 2px;padding-top:13px;border-top:1px solid var(--line)}
 
 .about-dev{padding:2px 0 4px;text-align:center}
 .ad-n{font-size:15px;font-weight:800}
 .ad-s{font-size:12px;color:var(--muted);margin-top:3px}
+
+/* ---------- الاهتزاز: زر التجربة وسطر عدم الدعم ----------
+   زر واحد واضح تحت مفتاح الاهتزاز في الأذكار والمسبحة، وسطر هادي مكانه
+   لو المتصفح مش بيوفر الـAPI أصلاً. */
+.vib-test{display:block;width:100%;margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft,#F5F8F6);color:var(--teal);font-family:inherit;font-size:13px;font-weight:800;line-height:1.5;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s ease}
+.vib-test:active{transform:scale(.985);opacity:.9}
+.vib-no{padding:0 0 12px;font-size:12px;color:var(--muted);line-height:1.7}
