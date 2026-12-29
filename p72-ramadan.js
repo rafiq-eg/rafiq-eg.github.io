@@ -94,12 +94,111 @@
   /* ---------- الإمساكية ---------- */
   var SAL = [['fajr', 'الفجر'], ['sunrise', 'الشروق'], ['dhuhr', 'الظهر'], ['asr', 'العصر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']];
 
-  function imsInfoLine() {
+  /* ---------- مدن المواقيت (٤٩ بلد عربي/إسلامي) ---------- */
+  var PC = window.PCITIES || { countries: [], cities: {} };
+  function ctryName(cc) {
+    for (var i = 0; i < PC.countries.length; i++) if (PC.countries[i][0] === cc) return PC.countries[i][1];
+    return cc;
+  }
+  function ctryMethod(cc) {
+    for (var i = 0; i < PC.countries.length; i++) if (PC.countries[i][0] === cc) return PC.countries[i][2];
+    return 'mwl';
+  }
+  function mName(key) {
+    var M = window.Prayer && window.Prayer.METHODS;
+    return (M && M[key] && M[key].name) ? String(M[key].name) : String(key || '');
+  }
+  function pickedCity() {
+    var st = null;
+    try { st = S(); } catch (e) { return null; }
+    var c = st && st.ramadan && st.ramadan.city;
+    return (c && typeof c === 'object' && c.lat != null && c.lng != null) ? c : null;
+  }
+  function setPickedCity(c) {
+    var st = S();
+    if (!st.ramadan || typeof st.ramadan !== 'object') st.ramadan = { shift: 0 };
+    st.ramadan.city = c;
+    try { A.save(); } catch (e) {}
+  }
+  /* المدينة الفعالة: اللي اختارها بنفسه، وإلا مدينة الموقع/الإعدادات زي ما هي */
+  function effCity() {
+    var p = pickedCity();
+    if (p) return p;
     var c = A.city(), st = S();
-    var mk = (st.settings && st.settings.method) ? String(st.settings.method) : 'egypt';
-    var method = (window.Prayer && window.Prayer.METHODS && window.Prayer.METHODS[mk] && window.Prayer.METHODS[mk].name) ? String(window.Prayer.METHODS[mk].name) : mk;
+    return { ar: c.n, lat: c.lat, lng: c.lng, tz: null, cc: '', own: true,
+             m: (st.settings && st.settings.method) || 'egypt' };
+  }
+  function tzOffset(tz, date) {
+    try {
+      var dtf = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      var p = {};
+      dtf.formatToParts(date).forEach(function (x) { p[x.type] = x.value; });
+      var asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second);
+      return (asUTC - date.getTime()) / 3600000;
+    } catch (e) { return null; }
+  }
+  function timesAt(city, date) {
+    if (!city || city.own) { try { return A.timesFor(date); } catch (e) { return null; } }
+    var tz = tzOffset(city.tz, date);
+    if (tz == null) { try { return A.timesFor(date); } catch (e) { return null; } }
+    var st = S();
+    return window.Prayer.compute({
+      lat: city.lat, lng: city.lng, tz: tz,
+      year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate(),
+      method: city.m || ctryMethod(city.cc),
+      asr: (st.settings && st.settings.madhab === 'hanafi') ? 2 : 1
+    });
+  }
+  /* شيت اختيار المدينة */
+  function pickSheet(cc) {
+    var wrap = document.getElementById('rd-pick');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'rd-pick';
+      wrap.className = 'pick-ov';
+      document.body.appendChild(wrap);
+    }
+    var cur = pickedCity();
+    var sel = cc || (cur && cur.cc) || 'EG';
+    var list = (PC.cities[sel] || []);
+    wrap.innerHTML = '<div class="pick-sheet">' +
+      '<div class="pick-h"><b>المدينة والمواقيت</b><button data-act="pickClose" aria-label="قفل">✕</button></div>' +
+      '<select class="pick-sel" id="rd-pick-cc">' + PC.countries.map(function (c) {
+        return '<option value="' + c[0] + '"' + (c[0] === sel ? ' selected' : '') + '>' + c[1] + '</option>';
+      }).join('') + '</select>' +
+      '<div class="pick-l">' + list.map(function (c, i) {
+        var on = cur && cur.cc === sel && cur.ar === c[0];
+        return '<button class="' + (on ? 'on' : '') + '" data-act="pickCity" data-arg="' + A.esc(JSON.stringify([sel, i])) + '">' + c[0] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="muted pick-n">مواقيت كل مدينة بتتحسب بموقعها وطريقة الحساب المعتمدة في بلدها. المواقيت الرسمية بترجع لدار الإفتاء في بلدك.</div>' +
+      '</div>';
+    wrap.classList.add('on');
+    var selEl = wrap.querySelector('#rd-pick-cc');
+    if (selEl) selEl.addEventListener('change', function () { pickSheet(selEl.value); });
+  }
+  App.action('pickOpen', function () { pickSheet(); });
+  App.action('pickClose', function () {
+    var w = document.getElementById('rd-pick');
+    if (w) w.classList.remove('on');
+  });
+  App.action('pickCity', function (arg) {
+    var a = null;
+    try { a = JSON.parse(arg); } catch (e) { return; }
+    if (!Array.isArray(a)) return;
+    var cc = String(a[0]), i = Number(a[1]);
+    var row = (PC.cities[cc] || [])[i];
+    if (!row) return;
+    setPickedCity({ ar: row[0], lat: row[1], lng: row[2], tz: row[3], cc: cc, m: ctryMethod(cc) });
+    var w = document.getElementById('rd-pick');
+    if (w) w.classList.remove('on');
+    try { App.render(); } catch (e) {}
+  });
+
+  function imsInfoLine() {
+    var c = effCity(), st = S();
     var madhab = (st.settings && st.settings.madhab === 'hanafi') ? 'الحنفي' : 'الجمهور';
-    return esc(c.n) + ' · ' + esc(method) + ' · العصر: مذهب ' + madhab;
+    var m = c.own ? ((st.settings && st.settings.method) || 'egypt') : (c.m || ctryMethod(c.cc));
+    return esc(c.ar) + (c.cc ? ' · ' + esc(ctryName(c.cc)) : '') + ' · ' + esc(mName(m)) + ' · العصر: مذهب ' + madhab;
   }
 
   /* تبويبات صفحة رمضان — نفس الشريط في الشاشتين عشان التنقل ما يضيّعش */
@@ -160,6 +259,7 @@
       '<div class="ims-top-h"><h3>إمساكية رمضان ' + an(HIJRI_Y) + ' هـ</h3>' +
       '<span class="pill p-low">' + an(days.length) + ' يوم</span></div>' +
       '<div class="muted" style="font-size:11.5px;line-height:1.9">' + imsInfoLine() + '</div>' +
+      '<button class="rd-city" data-act="pickOpen">' + A.IC.pin + '<span>المدينة: ' + esc(effCity().ar) + '</span><b>تغيير</b></button>' +
       '<div class="rd-start">' +
         '<div class="rd-start-l"><b>بداية رمضان: ' + WD_FULL[first.date.getDay()] + ' ' + an(first.d) + ' ' + AR_MONTHS[first.m - 1] + ' ' + an(first.y) + '</b>' +
         '<span>لو الرؤية أعلنت يوم قبل أو بعد، حرّكها من هنا وكل الأيام والمواقيت بتتحرك معاها</span></div>' +
@@ -169,9 +269,9 @@
       (sh ? '<button class="rd-reset" data-act="imsShift" data-arg="[0]">رجّع البداية الافتراضية (٨ فبراير)</button>' : '') +
       '</div>';
 
+    var city = effCity();
     for (var i = 0; i < days.length; i++) {
-      var d = days[i], t = null;
-      try { t = A.timesFor(d.date); } catch (e) { t = null; }
+      var d = days[i], t = timesAt(city, d.date);
       var isToday = A.ymd(d.date) === todayKey;
       out += '<div class="ims-d' + (isToday ? ' on' : '') + '">' +
         '<div class="ims-dh">' +
@@ -191,21 +291,20 @@
 
     /* ---------- كارت العيد ---------- */
     var ed = eidDate(days);
-    var et = null;
-    try { et = A.timesFor(ed); } catch (e) { et = null; }
+    var et = timesAt(city, ed);
     var eidH = et && et.sunrise != null ? (et.sunrise + 15 / 60) : null;
     out += '<div class="eid">' +
       '<div class="eid-ic">' + A.IC.moon + '</div>' +
       '<h3>عيد الفطر المبارك</h3>' +
       '<p>كل عام وأنتم بخير</p>' +
-      '<div class="eid-t"><span>صلاة العيد · ' + esc(A.city().n) + '</span><b>' + (eidH == null ? '—' : A.fmtT(eidH)) + '</b></div>' +
+      '<div class="eid-t"><span>صلاة العيد · ' + esc(city.ar) + '</span><b>' + (eidH == null ? '—' : A.fmtT(eidH)) + '</b></div>' +
       '<p style="margin-top:10px">' + an(1) + ' شوال ' + an(HIJRI_Y) + ' · ' + WD_FULL[ed.getDay()] + ' ' + an(ed.getDate()) + ' ' + AR_MONTHS[ed.getMonth()] + ' ' + an(ed.getFullYear()) +
       (et && et.sunrise != null ? ' · الشروق ' + A.fmtT(et.sunrise) : '') + '</p>' +
       '<p style="margin-top:6px;font-size:11px">التوقيت تقديري بعد شروق الشمس بربع ساعة، والتوقيت النهائي بيتعلن من دار الإفتاء والمسجد في محافظتك.</p>' +
       '</div>';
 
     out += '<div class="card" style="margin-top:12px"><div class="muted" style="font-size:11.5px;line-height:1.9">' +
-      'المواقيت محسوبة لـ ' + esc(A.city().n) + ' بنفس محرك مواقيت الصلاة في الموقع. بداية الشهر بتتأكد بالرؤية، فممكن تفرق يوم قبل أو بعد.' +
+      'المواقيت محسوبة لـ ' + esc(city.ar) + ' بنفس محرك مواقيت الصلاة في الموقع. بداية الشهر بتتأكد بالرؤية، فممكن تفرق يوم قبل أو بعد.' +
       '</div></div><div style="height:14px"></div>';
     el.innerHTML = out;
   };

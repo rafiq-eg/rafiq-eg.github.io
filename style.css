@@ -2436,3 +2436,20 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .eid-t{margin-top:10px;display:inline-flex;align-items:baseline;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 14px}
 .eid-t b{font-size:16px;font-weight:800;color:var(--teal);direction:ltr}
 .eid-t span{font-size:11px;color:var(--muted);font-weight:700}
+
+/* زر المدينة + شيت اختيار المدينة */
+.rd-city{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-family:inherit;font-size:12.5px;font-weight:800;color:var(--ink);cursor:pointer;text-align:start}
+.rd-city svg{width:16px;height:16px;color:var(--teal);flex:none}
+.rd-city span{flex:1}
+.rd-city b{color:var(--teal);font-size:11.5px}
+.pick-ov{position:fixed;inset:0;background:rgba(20,25,22,.45);display:none;align-items:flex-end;z-index:9000}
+.pick-ov.on{display:flex}
+.pick-sheet{background:var(--card);width:100%;max-height:82vh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 14px 22px}
+.pick-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.pick-h b{font-size:15px;font-weight:800;color:var(--ink)}
+.pick-h button{border:0;background:var(--field);width:32px;height:32px;border-radius:50%;font-size:14px;color:var(--muted);cursor:pointer}
+.pick-sel{width:100%;font-family:inherit;font-size:13px;font-weight:800;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:11px 10px;margin-bottom:10px}
+.pick-l{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.pick-l button{border:1px solid var(--line);background:var(--card);color:var(--ink);font-family:inherit;font-size:12.5px;font-weight:800;padding:11px 8px;border-radius:11px;cursor:pointer}
+.pick-l button.on{background:var(--teal-tint);border-color:var(--teal);color:var(--teal)}
+.pick-n{font-size:11px;line-height:1.8;margin-top:10px}
