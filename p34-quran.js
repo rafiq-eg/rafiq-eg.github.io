@@ -98,6 +98,16 @@
 
   function planStats() {
     var p = planOf(), days = wirdDays(), t = A.today();
+    /* الحساب واحد في كل الشاشات: فايت/زيادة بيتحسبوا يوم بيوم */
+    if (App.wirdCalc && App.wirdLogRows) {
+      var c = App.wirdCalc(), rows = App.wirdLogRows(), def = 0, missed = 0;
+      for (var k = 0; k < rows.length; k++) {
+        if (rows[k].today) continue;
+        if (rows[k].read < rows[k].req) { def += rows[k].req - rows[k].read; missed++; }
+      }
+      return { p: c.p, idx: c.idx, deficit: def, missedDays: missed, remain: c.daysLeft,
+               sug: c.nextReq, done: c.done, todayGot: c.todayRead, required: c.required };
+    }
     var idx = Math.max(0, dayDiff(p.start, t));   /* أيام عدت من البداية (من غير النهارده) */
     /* الفايت بيتحسب من آخر توزيع/تعديل، مش من أول الخطة، عشان ميفضلش يتكرر */
     var from = Math.max(0, dayDiff(p.start, p.since || p.start));
@@ -167,21 +177,22 @@
     '</div>';
 
     /* الفايت + إعادة التوزيع */
-    if (st.deficit > 0) {
-      h += '<div class="card" style="background:var(--teal-tint)">' +
-        '<div class="card-h" style="margin-bottom:4px"><h3 style="font-size:15px">' + T('فايت من الورد') + '</h3><span class="pill p-mid">' + TF('{n} يوم', { n: A.arNum(st.missedDays) }) + '</span></div>' +
-        '<div style="font-size:13.5px;line-height:1.9">' +
-          TF('فايت عليك {u} من أول الخطة.', { u: UP(p.unit, st.deficit) }) +
-        '<br>' + TF('لو وزّعتها على الـ {d} يوم الباقية، تبقى {u} في اليوم.', { d: A.arNum(st.remain), u: UP(p.unit, st.sug) }) + '</div>' +
-        '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="wirdRedistribute">' + T('وزّع الفايت على الباقي') + '</button>' +
-      '</div>';
-    }
+    /* المطلوب بيتظبط لوحده على الباقي من الخطة، فمفيش زرار إعادة توزيع */
+    h += '<div class="card" style="background:var(--teal-tint)">' +
+      '<div class="card-h" style="margin-bottom:4px"><h3 style="font-size:15px">' + T('المطلوب النهاردة') + '</h3>' +
+      '<span class="pill p-mid">' + UP(p.unit, st.required || p.amount) + '</span></div>' +
+      '<div style="font-size:13.5px;line-height:1.9">' +
+        TF('باقي {u} من الخطة على {d} يوم، فمطلوب النهاردة {r}.', { u: UP(p.unit, Math.max(0, p.total - st.done)), d: A.arNum(st.remain), r: UP(p.unit, st.required || p.amount) }) +
+        (st.deficit > 0 ? '<br>' + TF('فيه فايت {u} من أيام فاتت، ومحسوب فوق.', { u: UP(p.unit, st.deficit) }) : '') +
+      '</div>' +
+    '</div>';
 
     /* الخطة */
     h += '<div class="card"><div class="card-h"><h3>' + T('خطة الورد') + '</h3>' +
       '<button class="pill p-low" data-act="wirdPlanSheet">' + T('تعديل') + '</button></div>' +
       '<div class="srow"><span>' + T('الوحدة') + '</span><b>' + T(uName(p.unit)) + '</b></div>' +
       '<div class="srow"><span>' + T('المقدار اليومي') + '</span><b>' + UP(p.unit, p.amount) + '</b></div>' +
+      '<div class="srow"><span>' + T('المطلوب النهاردة') + '</span><b style="color:var(--teal)">' + UP(p.unit, st.required || p.amount) + '</b></div>' +
       '<div class="srow"><span>' + T('المدة') + '</span><b>' + TF('{n} يوم', { n: A.arNum(p.days) }) + '</b></div>' +
       '<div class="srow"><span>' + T('البداية') + '</span><b dir="ltr">' + esc(A.arDigits(p.start)) + '</b></div>' +
       '<div class="srow"><span>' + T('الإجمالي المخطط') + '</span><b>' + UP(p.unit, p.total) + '</b></div>' +

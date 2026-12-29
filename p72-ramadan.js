@@ -234,6 +234,8 @@
       '<div class="rd-ic">' + A.IC.moon + '</div></div>';
     out += tabsHTML('ramadan');
     out += ayahCard();
+    out += '<div class="card rd-had"><div class="rd-had-t">قال رسول الله ﷺ:</div>' +
+      '<div class="rd-had-b">«مَن قَرَأَ حَرْفًا مِن كِتابِ اللَّهِ فَلَهُ به حَسَنَةٌ، والحَسَنَةُ بعَشْرِ أمْثالِها، لا أقُولُ: الم حَرْفٌ، ولَكِنْ ألِفٌ حَرْفٌ، ولامٌ حَرْفٌ، ومِيمٌ حَرْفٌ»</div></div>';
 
     var days = ramadanDays();
     try {
