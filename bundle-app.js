@@ -1107,6 +1107,7 @@
        Apple Notes للمفكرة، Trello للوحة، Kindle للمكتبة، Wallet للمصروفات،
        Day One لدفتر اليوميات. */
     icTasks: svg('<path d="m3.6 7.2 1.9 1.9 3.4-3.4"/><path d="M11.6 7.4h9"/><path d="M5.5 12.9h15.1"/><path d="M5.5 18.1h9.6"/>'),
+    icQibla: svg('<circle cx="12" cy="12" r="9"/><path d="M15.4 8.6l-2.2 5.2-5.2 2.2 2.2-5.2z"/>'),
     icPrayer: svg('<path d="M6 20.4v-9a6 6 0 0 1 12 0v9"/><path d="M2.8 20.4h18.4"/><path d="M9.6 20.4v-3.1a2.4 2.4 0 0 1 4.8 0v3.1"/><path d="M3.2 20.4v-5.8M20.8 20.4v-5.8"/>'),
     icAdhkar: svg('<circle cx="12" cy="4.9" r="1.7"/><circle cx="17.6" cy="8.1" r="1.7"/><circle cx="17.6" cy="14.3" r="1.7"/><circle cx="12" cy="17.6" r="1.7"/><circle cx="6.4" cy="14.3" r="1.7"/><circle cx="6.4" cy="8.1" r="1.7"/><path d="M12 19.3v2.2"/>'),
     icMushaf: svg('<path d="M12 7.4C10.2 5.6 7.6 5.1 3.8 5.4v12.9c3.8-.3 6.4.2 8.2 2 1.8-1.8 4.4-2.3 8.2-2V5.4c-3.8-.3-6.4.2-8.2 2z"/><path d="M12 7.4v12.9"/>'),
@@ -2312,6 +2313,7 @@
     return [
       { k: 'tasks', h: tile('tasks', 'مهامي', openTasks ? 'المتبقّي: ' + A.arNum(openTasks) : 'أُنجزت جميع المهام', A.IC.icTasks, 'tint-teal') },
       { k: 'prayer', h: tile('prayer', 'مواقيت الصلاة', pi.next.n + ' ' + A.fmtT(pi.next.h), A.IC.icPrayer, 'tint-teal') },
+      { k: 'qibla', h: tile('qibla', 'القبلة', A.arNum(Math.round(A.qiblaDeg())) + '° من الشمال', A.IC.icQibla, 'tint-teal') },
       { k: 'adhkar', h: tile('adhkar', 'أذكاري', 'أذكار ' + adhkarCat, A.IC.icAdhkar, 'tint-gold') },
       { k: 'mushaf', h: tile('mushaf', 'المصحف', '٦٠٤ صفحة', A.IC.icMushaf, 'tint-teal') },
       { k: 'tasbih', h: tile('tasbih', 'المسبحة', misbahaSub(), A.IC.icTasbih, 'tint-gold') },
@@ -2341,7 +2343,7 @@
   /* أسماء المربعات للعرض في شاشة التخصيص */
   App.homeTileDefs = function () {
     return [
-      { k: 'tasks', label: 'مهامي' }, { k: 'prayer', label: 'مواقيت الصلاة' }, { k: 'adhkar', label: 'أذكاري' },
+      { k: 'tasks', label: 'مهامي' }, { k: 'prayer', label: 'مواقيت الصلاة' }, { k: 'qibla', label: 'القبلة' }, { k: 'adhkar', label: 'أذكاري' },
       { k: 'mushaf', label: 'المصحف' }, { k: 'tasbih', label: 'المسبحة' }, { k: 'goals', label: 'أهدافي' },
       { k: 'habits', label: 'العادات' }, { k: 'notes', label: 'المفكرة' },
       { k: 'board', label: 'لوحة المحتوى' }, { k: 'quran', label: 'ورد القرآن' }, { k: 'ramadan', label: 'شهر رمضان' }, { k: 'library', label: 'المكتبة' },
@@ -8546,9 +8548,6 @@
         }
       }
     }
-    var q = A.qiblaDeg();
-    var dirs = ['شمال', 'شمال شرقي', 'شرق', 'جنوب شرقي', 'جنوب', 'جنوب غربي', 'غرب', 'شمال غربي'];
-    var dir = dirs[Math.round(q / 45) % 8];
     var qt = qadaTotal();
     var sun = sunnahFor(A.today());
     var sunDone = SUNAN.filter(function (x) { return sun[x[0]]; }).length;
@@ -8593,18 +8592,6 @@
         '<span class="muted" style="font-size:12px">' + A.esc(monthLabel()) + '</span></div>' +
         monthTable() +
         '<div class="hint">اضغط على أي يوم لعرض جميع مواقيته.</div></div>' +
-      '<div class="card"><div class="card-h"><h3>اتجاه القبلة</h3>' +
-        '<span class="pill p-low">' + dir + '</span></div>' +
-        '<div class="compass" id="compassBox"><div class="dial"></div>' +
-          '<div class="tip">شمال</div>' +
-          '<div class="needle" id="qneedle"><i style="transform:rotate(' + q.toFixed(1) + 'deg)"></i></div>' +
-          '<div class="cen"></div>' +
-          '<div class="kaaba" id="qkaaba" style="left:50%;top:50%;transform:translate(-50%,-50%) rotate(' + q.toFixed(1) + 'deg) translateY(-52px)"></div>' +
-          '<div style="position:absolute;top:50%;right:6px;transform:translateY(-50%);font-size:10.5px;color:var(--muted)">شرق</div>' +
-          '<div style="position:absolute;top:50%;left:6px;transform:translateY(-50%);font-size:10.5px;color:var(--muted)">غرب</div>' +
-          '<div style="position:absolute;bottom:5px;left:50%;transform:translateX(-50%);font-size:10.5px;color:var(--muted)">جنوب</div></div>' +
-        '<div class="qibla-deg">' + A.arNum(Math.round(q)) + ' <span style="font-size:15px;font-weight:700;color:var(--muted)">درجة</span></div>' +
-        '<div class="qibla-hint" id="qhint">ضع الهاتف على سطح مستوٍ وحرّكه حتى يشير السهم إلى الكعبة.</div></div>' +
       '<div class="card"><div class="card-h"><h3>الأذان</h3>' +
         '<button class="switch' + (st.adhanOn ? ' on' : '') + '" data-act="toggleAdhan" data-arg="[]"><i></i></button></div>' +
         '<div class="muted" style="font-size:12.5px;line-height:1.8">' +
@@ -8613,8 +8600,6 @@
         '<div class="rowlink" style="margin-top:6px" data-act="go" data-arg="[&quot;more&quot;]"><span>صوت الأذان وصلوات الأذان والتذكير</span>' + A.IC.chev + '</div>' +
         '<button class="btn-line" style="width:100%;margin-top:8px" data-act="stopAdhan" data-arg="[]">إيقاف الأذان إذا كان جاريًا</button></div>' +
       '<div style="height:14px"></div>';
-
-    startCompass();
   };
 
   function monthLabel() {
@@ -8735,34 +8720,6 @@
     if (N && N.stopAdhan) { try { N.stopAdhan(); } catch (e) {} }
   };
   App.askNotif = function () { if (N && N.askNotifications) { try { N.askNotifications(); } catch (e) {} } };
-
-  /* ---------- live compass ---------- */
-  var compTimer = null;
-  function startCompass() {
-    stopCompass();
-    if (!N || !N.startCompass) return;
-    try { N.startCompass(); } catch (e) { return; }
-    compTimer = setInterval(function () {
-      if (A.current() !== 'prayer') { stopCompass(); return; }
-      var az = 0;
-      try { az = N.azimuth(); } catch (e) { return; }
-      var q = A.qiblaDeg();
-      var rel = (q - az + 360) % 360;
-      var nd = document.getElementById('qneedle');
-      var kb = document.getElementById('qkaaba');
-      var hint = document.getElementById('qhint');
-      if (nd) nd.innerHTML = '<i style="transform:rotate(' + rel.toFixed(1) + 'deg)"></i>';
-      if (kb) kb.style.transform = 'translate(-50%,-50%) rotate(' + rel.toFixed(1) + 'deg) translateY(-52px)';
-      if (hint) {
-        var off = Math.abs(((rel + 180) % 360) - 180);
-        hint.textContent = off < 6 ? 'مضبوط ✓ — أنت في اتجاه القبلة' : 'حرّك الهاتف يمينًا أو يسارًا حتى يشير السهم إلى أعلى (' + A.arNum(Math.round(off)) + '° بعيد)';
-      }
-    }, 140);
-  }
-  function stopCompass() {
-    if (compTimer) { clearInterval(compTimer); compTimer = null; }
-    if (N && N.stopCompass) { try { N.stopCompass(); } catch (e) {} }
-  }
 
   /* ================= المفكرة: ملاحظات نصية + تسجيلات ================= */
   var recTimer = null, recStart = 0, recording = false;
@@ -9316,7 +9273,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.74';
+  var VERSION = '1.13.75';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -12745,127 +12702,157 @@
 
 ;
 /* ==== p25-qibla.js ==== */
-/* بوصلة القبلة — نسخة الويب
+/* القبلة — شاشة مستقلة (التصميم ١: بوصلة الكعبة)
    ------------------------------------------------------------------
-   البوصلة القديمة كانت بتتحرّك بس في التطبيق (جسر Android)، وفي المتصفح
-   كانت دايرة ساكنة من غير أي مؤشر. هنا:
-   • بوصلة SVG واضحة: الوردة بتلف مع اتجاه الهاتف، والقبلة علامة ثابتة عليها.
-   • سهم للقبلة + قراءة الدرجات + ميلك عن القبلة بالدرجات.
-   • لو الجهاز مال (pitch) بيتكتب الميل كمان.
-   • المتصفح بيطلب إذن الحساسات بتفاعل من المستخدم (iOS 13+)، ولو مفيش حساس
-     بيقول الحقيقة بدل ما يدّعي إنه بيقيس.
+   • الشمال سهم واضح فوق الدايرة، والقوس الذهبي بيوضّح الزاوية من الشمال.
+   • الكعبة في دايرة ذهبية، والإبرة بتشاور عليها.
+   • الوردة (العلامات + سهم الشمال + القوس) بتلف عكس اتجاه الهاتف، والإبرة
+     والكعبة بيتحركوا على اتجاه القبلة الحقيقي.
+   • الشمال الحقيقي بس هو اللي ينفع للقبلة: deviceorientationabsolute هو
+     المرجع، والحدث النسبي بيتسجّل لوحده عشان نقول للمستخدم إن القراءة تقديرية.
+   • مفيش مؤقّت شغال على طول: الرسم بيحصل مع كل قراءة من الحساس + لما
+     الشاشة تفتح.
 */
 (function () {
   'use strict';
   var A = App._;
-  var S = function () { return A.state(); };
+  var C = 120;              /* مركز الدايرة في الـ viewBox */
 
-  var heading = null;      /* اتجاه الهاتف من الشمال الحقيقي */
-  var pitch = null;        /* ميل الجهاز */
+  var heading = null;       /* اتجاه الهاتف من الشمال الحقيقي */
+  var pitch = null;         /* ميل الجهاز */
   var listening = false;
   var asked = false;
   var smooth = null;
+  var absGot = false, relGot = false;
 
   function qibla() { try { return A.qiblaDeg(); } catch (e) { return 0; } }
+  function cityName() { try { return A.city().n; } catch (e) { return ''; } }
 
-  /* ---------- الرسم ---------- */
-  function svg(q) {
-    var ticks = '';
+  /* قوس الزاوية من الشمال لاتجاه القبلة */
+  function arcPath(q) {
+    var r = 78;
+    var t = q * Math.PI / 180;
+    var x = (C + r * Math.sin(t)).toFixed(1);
+    var y = (C - r * Math.cos(t)).toFixed(1);
+    var large = q > 180 ? 1 : 0;
+    return 'M' + C + ' ' + (C - r) + ' A' + r + ' ' + r + ' 0 ' + large + ' 1 ' + x + ' ' + y;
+  }
+
+  function ticks() {
+    var h = '';
     for (var i = 0; i < 72; i++) {
       var big = i % 18 === 0;          /* كل ٩٠ درجة */
       var mid = i % 6 === 0;           /* كل ٣٠ درجة */
-      var len = big ? 11 : (mid ? 7 : 3.5);
-      var w = big ? 2.2 : (mid ? 1.4 : 0.9);
-      var y1 = 100 - 90;
-      ticks += '<line x1="100" y1="' + y1 + '" x2="100" y2="' + (y1 + len) + '" ' +
+      var len = big ? 13 : (mid ? 8 : 4);
+      var w = big ? 2.4 : (mid ? 1.5 : 1);
+      h += '<line x1="' + C + '" y1="' + (C - 94) + '" x2="' + C + '" y2="' + (C - 94 + len) + '" ' +
         'stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" opacity="' +
-        (big ? '.8' : (mid ? '.5' : '.28')) + '" transform="rotate(' + (i * 5) + ' 100 100)"/>';
+        (big ? '.9' : (mid ? '.55' : '.3')) + '" transform="rotate(' + (i * 5) + ' ' + C + ' ' + C + ')"/>';
     }
-    /* الحروف بتتحسب بمواضع مطلقة وبتتلف عكس الوردة عشان تفضل واقفة */
-    var cards = ['ش', 'ق', 'ج', 'غ'].map(function (t, i) {
-      return '<text class="qcard" data-deg="' + (i * 90) + '" font-size="14" font-weight="800" ' +
-        'text-anchor="middle" dominant-baseline="middle" fill="var(--muted)">' + t + '</text>';
-    }).join('');
-    return '<svg viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="بوصلة القبلة">' +
-      '<circle cx="100" cy="100" r="96" fill="var(--card)" stroke="var(--line2)" stroke-width="1"/>' +
-      '<g id="qrose" style="color:var(--muted)">' + ticks + '</g>' +
-      '<g id="qcards">' + cards + '</g>' +
-      /* القبلة: خط من المركز للكعبة على الحرف */
-      '<g id="qqibla">' +
-        '<line x1="100" y1="100" x2="100" y2="46" stroke="var(--teal)" stroke-width="3" stroke-linecap="round"/>' +
-        '<circle cx="100" cy="34" r="13" fill="var(--teal)"/>' +
-        '<rect x="94" y="28" width="12" height="12" rx="1.8" fill="#fff" opacity=".96"/>' +
-        '<rect x="94" y="32.2" width="12" height="2.2" fill="var(--teal-d)" opacity=".9"/>' +
-      '</g>' +
-      /* سهم ثابت في الأعلى = اتجاه الهاتف */
-      '<path d="M100 5 L107 19 L93 19 Z" fill="var(--ink)"/>' +
-      '<circle cx="100" cy="100" r="6.5" fill="var(--card)" stroke="var(--teal)" stroke-width="3"/>' +
-      '</svg>';
+    return h;
   }
 
-  function markQibla() {
-    var g = document.getElementById('qqibla');
+  function screenHTML() {
+    var q = qibla();
+    return '<div class="hdr"><div><div class="sub">' + A.esc(cityName()) + ' · ' + A.dateLabel() + '</div><h1>القبلة</h1></div>' +
+      '<div class="round-btn">' + A.IC.chev + '</div></div>' +
+      '<div class="card qib-card">' +
+        '<div class="qib-dial">' +
+          '<svg viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="بوصلة القبلة">' +
+            '<circle cx="120" cy="120" r="104" fill="var(--card)" stroke="var(--line2)" stroke-width="1.5"/>' +
+            '<g id="qrose" style="color:var(--muted)">' + ticks() +
+              '<path d="M120 9 L112.5 22 L127.5 22 Z" fill="var(--ink)"/>' +
+              '<text id="qlab" x="120" y="58" font-size="11" font-weight="700" fill="var(--muted)" text-anchor="middle">ش</text>' +
+              '<path id="qarc" d="' + arcPath(q) + '" fill="none" stroke="#C9A227" stroke-width="2.4" ' +
+                'stroke-linecap="round" stroke-dasharray="3 5" opacity=".6"/>' +
+            '</g>' +
+            '<line id="qneedle" x1="120" y1="120" x2="163.1" y2="164.6" stroke="var(--teal)" stroke-width="4" stroke-linecap="round"/>' +
+            '<circle cx="120" cy="120" r="7" fill="var(--card)" stroke="var(--teal)" stroke-width="3"/>' +
+            '<g id="qkaaba">' +
+              '<circle cx="0" cy="0" r="20" fill="var(--card)" stroke="#C9A227" stroke-width="2.6"/>' +
+              '<rect x="-13" y="-11" width="26" height="22" rx="3" fill="#14261F" stroke="#C9A227" stroke-width="1" opacity=".92"/>' +
+              '<rect x="-13" y="-4.5" width="26" height="3.2" fill="#C9A227"/>' +
+              '<rect x="-5.5" y="1.5" width="5.5" height="7.5" fill="#C9A227"/>' +
+            '</g>' +
+          '</svg>' +
+        '</div>' +
+        '<div class="qib-deg">' + A.arNum(Math.round(q)) + '<small>°</small></div>' +
+        '<div class="qib-pill" id="qpill">جارٍ قراءة اتجاهك…</div>' +
+        '<div class="qib-hint" id="qhint"></div>' +
+        '<button class="btn-line" id="qenable" style="width:100%;margin-top:10px;display:none" ' +
+          'data-act="qiblaAsk" data-arg="[]">شغّل البوصلة</button>' +
+      '</div>' +
+      '<div class="card"><div class="card-h"><h3>إزاي تستخدمها</h3></div>' +
+        '<div class="muted" style="font-size:12.5px;line-height:1.9">' +
+          'شيل الهاتف أفقياً على إيدك، بعيد عن المعادن والحديد. لُف حول نفسك لحد ما الإبرة تشاور على الكعبة ' +
+          'ويظهر «أنت في اتجاه القبلة». لو الجهاز مش بيقرا الشمال الحقيقي، هيقول لك إن القراءة تقديرية.' +
+        '</div>' +
+      '</div>' +
+      '<div style="height:14px"></div>';
+  }
+
+  /* ---------- الرسم ---------- */
+  function paint() {
+    var q = qibla();
+    var h = heading == null ? 0 : heading;
+    var rel = ((q - h) % 360 + 360) % 360;
     var rose = document.getElementById('qrose');
-    if (!g) return;
-    var q = qibla();
-    var rel = heading == null ? q : (q - heading + 360) % 360;
-    g.setAttribute('transform', 'rotate(' + rel.toFixed(1) + ' 100 100)');
-    if (rose) rose.setAttribute('transform', 'rotate(' + ((heading == null ? 0 : -heading)).toFixed(1) + ' 100 100)');
-    var cards = document.querySelectorAll('#qcards .qcard');
-    var h0 = heading == null ? 0 : heading;
-    for (var i = 0; i < cards.length; i++) {
-      var d = +cards[i].getAttribute('data-deg');
-      var th = (d - h0) * Math.PI / 180;
-      var x = 100 + 70 * Math.sin(th);
-      var y = 100 - 70 * Math.cos(th);
-      cards[i].setAttribute('x', x.toFixed(1));
-      cards[i].setAttribute('y', y.toFixed(1));
-      cards[i].removeAttribute('transform');   /* الحروف واقفة على طول */
+    if (!rose) return;                       /* الشاشة مش مفتوحة */
+    rose.setAttribute('transform', 'rotate(' + (-h).toFixed(1) + ' ' + C + ' ' + C + ')');
+    /* حرف الشمال بيلف مع الوردة بس بيفضل واقف عشان يتقرا */
+    var lab = document.getElementById('qlab');
+    if (lab) lab.setAttribute('transform', 'rotate(' + h.toFixed(1) + ' ' + C + ' 58)');
+    var t = rel * Math.PI / 180;
+    var nd = document.getElementById('qneedle');
+    if (nd) {
+      nd.setAttribute('x2', (C + 62 * Math.sin(t)).toFixed(1));
+      nd.setAttribute('y2', (C - 62 * Math.cos(t)).toFixed(1));
     }
-    var tilt = document.getElementById('qhint');
-    if (tilt) {
-      if (heading == null) tilt.textContent = A.t('لسه مفيش قراءة من حساس الاتجاه — دوس على البوصلة وحرّك الهاتف.');
-      else if (relGot && !absGot) {
-        var offR = ((q - heading + 540) % 360) - 180;
-        tilt.textContent = 'القراءة تقديرية: المتصفح مش بيقرا الشمال الحقيقي على الجهاز ده. ' +
-          'القبلة على ' + A.arNum(Math.round(q)) + '° من الشمال، وميلك الحالي ' + A.arNum(Math.round(Math.abs(offR))) + '° تقديريًا.';
-      }
-      else {
-        var off = ((q - heading + 540) % 360) - 180;
-        var a = Math.abs(off);
-        var dirTxt = a < 4 ? 'أنت في اتجاه القبلة ✓' : (off > 0 ? 'لفّ ' + A.arNum(Math.round(a)) + '° يمين' : 'لفّ ' + A.arNum(Math.round(a)) + '° شمال');
-        tilt.textContent = 'ميلك عن القبلة: ' + A.arNum(Math.round(a)) + '° — ' + dirTxt +
-          (pitch != null ? ' · ميل الجهاز ' + A.arNum(Math.round(pitch)) + '°' : '');
-      }
+    var kb = document.getElementById('qkaaba');
+    if (kb) {
+      kb.setAttribute('transform', 'translate(' + (C + 88 * Math.sin(t)).toFixed(1) + ' ' +
+        (C - 88 * Math.cos(t)).toFixed(1) + ')');
     }
-  }
+    var pill = document.getElementById('qpill');
+    var hint = document.getElementById('qhint');
+    var en = document.getElementById('qenable');
+    var canAsk = false;
+    try {
+      canAsk = !!(window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function');
+    } catch (e) {}
+    if (en) en.style.display = (heading == null && canAsk) ? '' : 'none';
+    if (!pill || !hint) return;
 
-  function mount() {
-    var box = document.getElementById('compassBox');
-    if (!box || box.getAttribute('data-qc') === '2') return;
-    var q = qibla();
-    box.setAttribute('data-qc', '2');
-    box.style.width = '200px';
-    box.style.height = '200px';
-    box.innerHTML = svg(q);
-    box.style.cursor = 'pointer';
-    box.addEventListener('click', function () { ask(); });
-    /* أندرويد وسطح المكتب بيبعتوا الاتجاه من غير إذن؛ iOS محتاج دوسة */
-    listen();
-    markQibla();
+    if (heading == null) {
+      pill.className = 'qib-pill warn';
+      pill.textContent = 'الاتجاه معروض من الشمال';
+      hint.textContent = 'مفيش قراءة من حساس الاتجاه على الجهاز ده. القبلة على ' +
+        A.arNum(Math.round(q)) + '° من الشمال — خُد الشمال من بوصلة واقف عليها، أو افتح التطبيق على موبايل فيه حساس.';
+      return;
+    }
+    var off = ((q - h + 540) % 360) - 180;
+    if (relGot && !absGot) {
+      pill.className = 'qib-pill warn';
+      pill.textContent = 'قراءة تقديرية';
+      hint.textContent = 'المتصفح مش بيقرا الشمال الحقيقي على الجهاز ده. القبلة على ' +
+        A.arNum(Math.round(q)) + '° من الشمال، وميلك الحالي ' + A.arNum(Math.round(Math.abs(off))) + '° تقديرياً.';
+      return;
+    }
+    var a = Math.abs(off);
+    if (a < 4) {
+      pill.className = 'qib-pill';
+      pill.textContent = '✓ أنت في اتجاه القبلة';
+    } else {
+      pill.className = 'qib-pill warn';
+      pill.textContent = 'لفّ ' + A.arNum(Math.round(a)) + '° ناحية ' + (off > 0 ? 'اليمين' : 'اليسار');
+    }
+    hint.textContent = 'القبلة من الشمال · ' + cityName() +
+      (pitch != null ? ' · ميل الجهاز ' + A.arNum(Math.round(pitch)) + '°' : '');
   }
 
   /* ---------- الحساسات ---------- */
-  /* الشمال الحقيقي بس هو اللي ينفع للقبلة. كروم على أندرويد بيبعت الحدثين:
-     deviceorientationabsolute (مطلق) وdeviceorientation (نسبي لاتجاه عشوائي).
-     قبل كده الاتنين كانوا بيروحوا لنفس الدالة، فالحدث النسبي كان بيغطي على
-     المطلق والسهم يلف لمكان غلط. دلوقتي المطلق هو المرجع، والنسبي بيتسجّل
-     لوحده عشان نقول للمستخدم إن القراءة تقديرية. */
-  var absGot = false, relGot = false;
-
   function applyHeading(h) {
     if (h == null || isNaN(h)) return;
-    /* تنعيم بسيط: القراءة الخام بترجّع البوصلة ترجرج */
     smooth = smooth == null ? h : smooth + ((((h - smooth) % 360) + 540) % 360 - 180) * 0.25;
     heading = (smooth + 360) % 360;
   }
@@ -12876,7 +12863,7 @@
     else if (typeof e.alpha === 'number') h = (360 - e.alpha) % 360;
     if (h != null) { absGot = true; applyHeading(h); }
     if (typeof e.beta === 'number') pitch = Math.abs(e.beta) > 90 ? 180 - Math.abs(e.beta) : e.beta;
-    markQibla();
+    paint();
   }
 
   function onRelative(e) {
@@ -12888,7 +12875,7 @@
       applyHeading((360 - e.alpha) % 360);
     }
     if (typeof e.beta === 'number') pitch = Math.abs(e.beta) > 90 ? 180 - Math.abs(e.beta) : e.beta;
-    markQibla();
+    paint();
   }
 
   function listen() {
@@ -12899,12 +12886,11 @@
   }
 
   function ask() {
-    if (asked) return;
     asked = true;
     try {
       if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
         DeviceOrientationEvent.requestPermission().then(function (r) {
-          if (r === 'granted') { listen(); A.toast('البوصلة شغالة — حرّك الهاتف'); }
+          if (r === 'granted') { listen(); A.toast('البوصلة شغالة — حرّك الهاتف'); paint(); }
           else A.toast('المتصفح رفض إذن الحساسات — مش هقدر أقرأ اتجاهك');
         }).catch(function () { A.toast('تعذّر طلب إذن الحساسات'); });
         return;
@@ -12912,20 +12898,22 @@
     } catch (e) {}
     listen();
     setTimeout(function () {
-      if (heading == null) A.toast('الجهاز ده مش بيبعت اتجاه — السهم بيشاور على الشمال');
+      if (heading == null) A.toast('الجهاز ده مش بيبعت اتجاه — الاتجاه معروض من الشمال');
+      paint();
     }, 1200);
   }
+  App.qiblaAsk = ask;
 
-  /* البوصلة بتترسم مع كل فتح لشاشة المواقيت */
-  function prayerOpen() {
-    var el = document.getElementById('s-prayer');
-    return !!(el && el.offsetParent !== null);
+  /* ---------- الشاشة ---------- */
+  function render() {
+    var host = document.getElementById('s-qibla');
+    if (!host) return;
+    host.innerHTML = screenHTML();
+    listen();
+    paint();
   }
-  function tick() { if (prayerOpen()) mount(); }
-  setInterval(tick, 1500);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
 
-  App.qiblaCompass = { mount: mount, ask: ask, heading: function () { return heading; } };
+  App.screens.qibla = render;
 })();
 
 ;

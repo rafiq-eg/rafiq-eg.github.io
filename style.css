@@ -2527,3 +2527,13 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .hz-ask p{margin:0 0 9px;font-size:12.5px;line-height:1.65;color:var(--ink);font-weight:700}
 .hz-ask-b{display:flex;gap:8px}
 .hz-ask-b button{flex:1}
+
+/* ---------- شاشة القبلة ---------- */
+.qib-card{padding:18px 16px 16px;text-align:center}
+.qib-dial{display:flex;justify-content:center}
+.qib-deg{font-size:34px;font-weight:800;color:var(--ink);line-height:1;margin-top:10px}
+.qib-deg small{font-size:13px;font-weight:700;color:var(--muted)}
+.qib-pill{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:var(--teal-tint);color:var(--teal);font-size:12.5px;font-weight:800;padding:7px 13px;border-radius:999px}
+.qib-pill.warn{background:var(--gold-tint);color:var(--ink-soft)}
+[data-theme="dark"] .qib-pill.warn{color:var(--gold2,#D8B45B)}
+.qib-hint{font-size:12px;color:var(--muted);line-height:1.7;margin-top:8px}
