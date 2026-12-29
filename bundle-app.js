@@ -9269,7 +9269,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.78';
+  var VERSION = '1.13.79';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -14460,6 +14460,16 @@
 
   function planStats() {
     var p = planOf(), days = wirdDays(), t = A.today();
+    /* الحساب واحد في كل الشاشات: فايت/زيادة بيتحسبوا يوم بيوم */
+    if (App.wirdCalc && App.wirdLogRows) {
+      var c = App.wirdCalc(), rows = App.wirdLogRows(), def = 0, missed = 0;
+      for (var k = 0; k < rows.length; k++) {
+        if (rows[k].today) continue;
+        if (rows[k].read < rows[k].req) { def += rows[k].req - rows[k].read; missed++; }
+      }
+      return { p: c.p, idx: c.idx, deficit: def, missedDays: missed, remain: c.daysLeft,
+               sug: c.nextReq, done: c.done, todayGot: c.todayRead, required: c.required };
+    }
     var idx = Math.max(0, dayDiff(p.start, t));   /* أيام عدت من البداية (من غير النهارده) */
     /* الفايت بيتحسب من آخر توزيع/تعديل، مش من أول الخطة، عشان ميفضلش يتكرر */
     var from = Math.max(0, dayDiff(p.start, p.since || p.start));
@@ -14529,21 +14539,22 @@
     '</div>';
 
     /* الفايت + إعادة التوزيع */
-    if (st.deficit > 0) {
-      h += '<div class="card" style="background:var(--teal-tint)">' +
-        '<div class="card-h" style="margin-bottom:4px"><h3 style="font-size:15px">' + T('فايت من الورد') + '</h3><span class="pill p-mid">' + TF('{n} يوم', { n: A.arNum(st.missedDays) }) + '</span></div>' +
-        '<div style="font-size:13.5px;line-height:1.9">' +
-          TF('فايت عليك {u} من أول الخطة.', { u: UP(p.unit, st.deficit) }) +
-        '<br>' + TF('لو وزّعتها على الـ {d} يوم الباقية، تبقى {u} في اليوم.', { d: A.arNum(st.remain), u: UP(p.unit, st.sug) }) + '</div>' +
-        '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="wirdRedistribute">' + T('وزّع الفايت على الباقي') + '</button>' +
-      '</div>';
-    }
+    /* المطلوب بيتظبط لوحده على الباقي من الخطة، فمفيش زرار إعادة توزيع */
+    h += '<div class="card" style="background:var(--teal-tint)">' +
+      '<div class="card-h" style="margin-bottom:4px"><h3 style="font-size:15px">' + T('المطلوب النهاردة') + '</h3>' +
+      '<span class="pill p-mid">' + UP(p.unit, st.required || p.amount) + '</span></div>' +
+      '<div style="font-size:13.5px;line-height:1.9">' +
+        TF('باقي {u} من الخطة على {d} يوم، فمطلوب النهاردة {r}.', { u: UP(p.unit, Math.max(0, p.total - st.done)), d: A.arNum(st.remain), r: UP(p.unit, st.required || p.amount) }) +
+        (st.deficit > 0 ? '<br>' + TF('فيه فايت {u} من أيام فاتت، ومحسوب فوق.', { u: UP(p.unit, st.deficit) }) : '') +
+      '</div>' +
+    '</div>';
 
     /* الخطة */
     h += '<div class="card"><div class="card-h"><h3>' + T('خطة الورد') + '</h3>' +
       '<button class="pill p-low" data-act="wirdPlanSheet">' + T('تعديل') + '</button></div>' +
       '<div class="srow"><span>' + T('الوحدة') + '</span><b>' + T(uName(p.unit)) + '</b></div>' +
       '<div class="srow"><span>' + T('المقدار اليومي') + '</span><b>' + UP(p.unit, p.amount) + '</b></div>' +
+      '<div class="srow"><span>' + T('المطلوب النهاردة') + '</span><b style="color:var(--teal)">' + UP(p.unit, st.required || p.amount) + '</b></div>' +
       '<div class="srow"><span>' + T('المدة') + '</span><b>' + TF('{n} يوم', { n: A.arNum(p.days) }) + '</b></div>' +
       '<div class="srow"><span>' + T('البداية') + '</span><b dir="ltr">' + esc(A.arDigits(p.start)) + '</b></div>' +
       '<div class="srow"><span>' + T('الإجمالي المخطط') + '</span><b>' + UP(p.unit, p.total) + '</b></div>' +
@@ -23701,6 +23712,69 @@
     wd.pages = d[t]; wd.date = t;
   }
 
+  /* ---------- حساب الورد يوم بيوم ----------
+     المطلوب النهاردة = الباقي من الخطة ÷ الأيام الباقية (بما فيها النهاردة).
+     فلو قصّر يوم، رقم بكرة بيكبر لوحده عشان يلحق الخطة، ولو زاد، رقم بكرة بيصغر.
+     الإجمالي والمدة ما بيتغيروش. */
+  function wirdCalc() {
+    var p = wirdPlan(), days = wirdDays(), today = A.today();
+    var D = Math.max(1, +p.days || 31), total = Math.max(1, +p.total || TOTAL);
+    var start = /^\d{4}-\d{2}-\d{2}$/.test(p.start || '') ? p.start : today;
+    var idx = Math.max(0, diffDays(start, today) || 0);
+    var readBefore = 0, i;
+    for (i = 0; i < idx; i++) readBefore += (+days[addDaysIso(start, i)] || 0);
+    var todayRead = +days[today] || 0;
+    var daysLeft = Math.max(1, D - idx);
+    var required = Math.max(1, Math.ceil(Math.max(0, total - readBefore) / daysLeft));
+    var leftAfter = Math.max(1, D - idx - 1);
+    var nextReq = Math.max(1, Math.ceil(Math.max(0, total - readBefore - todayRead) / leftAfter));
+    var done = readBefore + todayRead;
+    return {
+      p: p, days: days, today: today, start: start, D: D, total: total, idx: idx,
+      readBefore: readBefore, todayRead: todayRead, daysLeft: daysLeft,
+      required: required, nextReq: nextReq, done: done,
+      left: Math.max(0, total - done), pct: Math.min(1, done / Math.max(1, total))
+    };
+  }
+  App.wirdCalc = wirdCalc;
+
+  /* سجل الأيام: تاريخ اليوم + المطلوب فيه + اللي اتقرأ فعلًا */
+  function wirdLogRows() {
+    var c = wirdCalc(), out = [], rb = 0, i;
+    var last = Math.min(c.idx, 200);
+    for (i = 0; i <= last; i++) {
+      var key = addDaysIso(c.start, i);
+      var read = +c.days[key] || 0;
+      var left = Math.max(1, c.D - i);
+      var req = Math.max(1, Math.ceil(Math.max(0, c.total - rb) / left));
+      out.push({ key: key, i: i, read: read, req: req, today: (i === c.idx) });
+      rb += read;
+    }
+    return out;
+  }
+  App.wirdLogRows = wirdLogRows;
+
+  /* الصفحة اللى عليه الدور فيها فى المصحف (بتلف على ٦٠٤ صفحة مع كل ختمة) */
+  function wirdDuePage() {
+    var c = wirdCalc();
+    return Math.max(1, Math.min(TOTAL, (c.done % TOTAL) + 1));
+  }
+  App.wirdDuePage = wirdDuePage;
+
+  /* تسجيل صفحة اتقرأت فى قارئ الورد — مرة واحدة لكل صفحة فى اليوم */
+  function recordWirdPage(pn) {
+    var wd = S().wird, days = wirdDays(), t = A.today();
+    if (!wd.seen || typeof wd.seen !== 'object') wd.seen = {};
+    var list = wd.seen[t];
+    if (!Array.isArray(list)) list = wd.seen[t] = [];
+    if (list.indexOf(pn) >= 0) return false;
+    list.push(pn);
+    days[t] = (+days[t] || 0) + 1;
+    wd.pages = days[t]; wd.date = t;
+    A.save();
+    return true;
+  }
+
 
   /* ---------- تفاصيل الآيات: صفحة ← سورة وآية ----------
      المصدر: بيانات صفحات المصحف في الموقع نفسه (window.PAGES2.p[page].l)،
@@ -24033,10 +24107,10 @@
 
   /* ---------- جدول ختم القرآن ---------- */
   function khatmaCardHTML(note) {
-    var st = H(), today = dayKey(), h = '';
-    var kk = st.khatma, krow = khatmaRow(), kpages = +wirdDays()[today] || 0, ktarget = krow ? krow.total : 0;
+    var st = H(), kk = st.khatma, krow = khatmaRow(), c = wirdCalc(), h = '';
+    var kpages = c.todayRead, ktarget = c.required;
     var kpct = ktarget ? Math.min(1, kpages / ktarget) : 0;
-    h += '<div class="card"><div class="card-h"><h3>جدول ختم القرآن</h3>' +
+    h += '<div class="card"><div class="card-h"><h3>جدول ختم القرآن <span class="hz-word">قراءة</span></h3>' +
       (krow ? '<span class="pill p-low">' + khatmaName(krow) + '</span>' : '<span class="pill p-mid">' + an(KHATMA.length) + ' صفوف</span>') + '</div>' +
       '<div class="hz-tbl-wrap"><table class="hz-tbl">' +
       '<colgroup><col style="width:25%"><col span="5" style="width:11%"><col style="width:8%"><col style="width:12%"></colgroup>' +
@@ -24058,39 +24132,149 @@
         '<div class="bar" style="margin:8px 0 10px"><i style="width:' + (kpct * 100).toFixed(0) + '%"></i></div>' +
         '<div class="hz-kh-btns">' +
         '<button class="btn-line" data-act="hifzKhatmaStep" data-arg="[-1]">− صفحة</button>' +
-        '<button class="btn-teal" data-act="hifzKhatmaStep" data-arg="[1]">+ صفحة</button>' +
-        '<button class="btn-line" data-act="hifzKhatmaDone" data-arg="[]">خلصت اليوم</button></div>' +
-        '<div class="muted" style="font-size:11.5px;margin-top:8px">' +
-        (kpages >= ktarget ? 'أتممت إجمالي اليوم لخطتك، بارك الله فيك.'
-          : 'باقي ' + an(Math.max(0, ktarget - kpages)) + ' صفحة على إجمالي اليوم (' + an(krow.per) + ' صفحة بعد كل صلاة).') +
+        '<button class="btn-teal" data-act="hifzKhatmaStep" data-arg="[1]">+ صفحة</button></div>' +
+        '<button class="btn-line" style="width:100%;margin-top:8px" data-act="wirdReaderOpen">القراءة من المصحف</button>' +
+        '<div class="hz-next">' +
+        (kpages >= ktarget
+          ? 'أتممت المطلوب النهاردة، بارك الله فيك. بكرة: <b>' + an(c.nextReq) + ' صفحة</b>'
+          : 'ناقص النهاردة <b>' + an(Math.max(0, ktarget - kpages)) + ' صفحة</b>، وبكرة يبقى المطلوب <b>' + an(c.nextReq) + ' صفحة</b>') +
+        ' · باقي <b>' + an(c.daysLeft) + ' يوم</b> من الخطة' +
         '</div></div>';
+      h += hzWirdLogHTML(c);
     }
     h += note + '</div>';
     return h;
   }
   App.khatmaCardHTML = khatmaCardHTML;
 
-  /* ---------- كارت ورد القرآن (بيتبع عدد الختمات) ---------- */
-  function wirdCardHTML() {
-    var p = wirdPlan(), row = khatmaRow();
-    var n = row ? row.n : Math.max(1, Math.round(p.total / TOTAL));
-    var wd = S().wird || {}, days = wd.days || {};
-    var today = days[A.today()] || 0;
-    var pct = p.amount ? Math.min(1, today / p.amount) : 0;
-    var h = '<div class="card"><div class="card-h"><h3>ورد القرآن</h3>' +
-      '<span class="pill p-low">' + khatmaName({ n: n }) + '</span></div>' +
-      '<div class="srow"><span>المقدار اليومي</span><b>' + an(p.amount) + ' صفحة</b></div>' +
-      '<div class="srow"><span>المدة</span><b>' + an(p.days) + ' يوم</b></div>' +
-      '<div class="srow"><span>الإجمالي</span><b>' + an(p.total) + ' صفحة</b></div>' +
-      '<div class="srow"><span>قراءة النهاردة</span><b style="color:var(--teal)">' + an(today) + ' / ' + an(p.amount) + ' صفحة</b></div>' +
-      '<div class="bar" style="margin-top:8px"><i style="width:' + (pct * 100).toFixed(0) + '%"></i></div>' +
-      '<div class="muted" style="font-size:11.5px;margin-top:8px">' +
-      (row ? 'الورد ماشي على ' + khatmaName(row) + ': ' + an(p.amount) + ' صفحة في اليوم، وإجمالي ' + an(p.total) + ' صفحة على ' + an(p.days) + ' يوم. بيتغيّر لو اخترت صف تاني في جدول الختمة.'
-        : 'اختار صف من جدول الختمة فوق، والورد هيتظبط عليه لوحده: كل ختمة ٢٠ صفحة في اليوم.') +
-      '</div>' +
-      '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="go" data-arg="[&quot;quran&quot;]">افتح ورد القرآن</button></div>';
+  /* سجل الورد تحت الجدول: كل يوم بتاريخه والمطلوب فيه واللي اتقرأ */
+  function hzWirdLogHTML(c) {
+    var rows = wirdLogRows(), h = '', i, r, mark, cls;
+    h += '<div class="hz-log"><div class="hz-log-h"><b>سجل الورد</b><span>المطلوب بكرة ' + an(c.nextReq) + ' صفحة</span></div>';
+    if (!rows.length) {
+      h += '<div class="muted" style="font-size:11.5px">لسه مفيش أيام في الخطة.</div></div>';
+      return h;
+    }
+    for (i = rows.length - 1; i >= 0; i--) {
+      r = rows[i];
+      if (r.read >= r.req) { mark = 'تمام'; cls = 'ok'; }
+      else if (r.today && r.read === 0) { mark = 'لسه'; cls = ''; }
+      else { mark = 'ناقص ' + an(r.req - r.read); cls = 'sh'; }
+      h += '<div class="hz-log-r' + (r.today ? ' today' : '') + '">' +
+        '<span class="hz-log-d">' + esc(fullDate(r.key)) + (r.today ? ' · النهاردة' : '') + '</span>' +
+        '<span class="hz-log-v">' + an(r.read) + ' / ' + an(r.req) + '</span>' +
+        '<em class="hz-log-m ' + cls + '">' + mark + '</em></div>';
+    }
+    h += '</div>';
     return h;
   }
+
+  /* ---------- كارت ورد القرآن (بيتبع عدد الختمات) ---------- */
+  function wirdCardHTML() {
+    var p = wirdPlan(), row = khatmaRow(), c = wirdCalc();
+    var n = row ? row.n : Math.max(1, Math.round(c.total / TOTAL));
+    var pct = c.required ? Math.min(1, c.todayRead / c.required) : 0;
+    var h = '<div class="card"><div class="card-h"><h3>ورد القرآن</h3>' +
+      '<span class="pill p-low">' + khatmaName({ n: n }) + '</span></div>' +
+      '<div class="srow"><span>المطلوب النهاردة</span><b style="color:var(--teal)">' + an(c.required) + ' صفحة</b></div>' +
+      (c.required !== p.amount ? '<div class="srow"><span>أساس الخطة</span><b>' + an(p.amount) + ' صفحة</b></div>' : '') +
+      '<div class="srow"><span>المدة</span><b>' + an(c.D) + ' يوم</b></div>' +
+      '<div class="srow"><span>الإجمالي</span><b>' + an(c.total) + ' صفحة</b></div>' +
+      '<div class="srow"><span>قراءة النهاردة</span><b style="color:var(--teal)">' + an(c.todayRead) + ' / ' + an(c.required) + ' صفحة</b></div>' +
+      '<div class="bar" style="margin-top:8px"><i style="width:' + (pct * 100).toFixed(0) + '%"></i></div>' +
+      '<div class="hz-start"><div class="hz-start-l"><b>بداية الخطة</b><span>' + esc(fullDate(c.start)) + '</span></div>' +
+      '<button class="pill p-low" data-act="wirdStartEdit">تعديل</button></div>' +
+      '<div class="muted" style="font-size:11.5px;margin-top:8px">' +
+      (row ? 'الورد ماشي على ' + khatmaName(row) + ': ' + an(p.amount) + ' صفحة في اليوم، وإجمالي ' + an(c.total) + ' صفحة على ' + an(c.D) + ' يوم. لو قصّرت يوم، بكرة بيزيد لوحده عشان يلحق الخطة.'
+        : 'اختار صف من جدول الختمة فوق، والورد هيتظبط عليه لوحده: كل ختمة ٢٠ صفحة في اليوم.') +
+      '</div>' +
+      '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="wirdReaderOpen">افتح ورد القرآن</button></div>';
+    return h;
+  }
+
+  /* ---------- مصحف الورد: قارئ مستقل ----------
+     بيفتح على الصفحة اللى عليه الدور فيها، وكل صفحة تفتح هنا بتتسجل على الورد. */
+  function wirdRPage() {
+    var wd = S().wird, n = +(wd && wd.rpage);
+    return (n >= 1 && n <= TOTAL) ? n : 0;
+  }
+  function wirdPageHTML(pn) {
+    var r = pageEnds(pn), Q = window.QURAN, h = '';
+    if (!r || !Q || !Q.a) return '<div class="muted">مش قادر أحمّل نص الصفحة دي.</div>';
+    for (var s2 = r.s1; s2 <= r.s2; s2++) {
+      var from = (s2 === r.s1) ? r.a1 : 1;
+      var to = (s2 === r.s2) ? r.a2 : ((Q.s[s2 - 1] && Q.s[s2 - 1][2]) | 0);
+      if (to < from) continue;
+      h += '<div class="wr-sura"><b>' + esc(suraName(s2)) + '</b><span>' + an(from) + (to > from ? ' – ' + an(to) : '') + '</span></div>';
+      h += '<div class="quran-text wr-body">';
+      for (var a = from; a <= to; a++) {
+        var txt = (Q.a[s2 - 1] || [])[a - 1];
+        if (!txt) continue;
+        h += '<span class="wr-a">' + esc(txt) + '</span> <span class="wr-n">' + an(a) + '</span> ';
+      }
+      h += '</div>';
+    }
+    return h;
+  }
+
+  App.screens.wirdread = function () {
+    var el = document.getElementById('s-wirdread');
+    if (!el) return;
+    var c = wirdCalc();
+    var pn = wirdRPage() || wirdDuePage();
+    var pct = c.required ? Math.min(1, c.todayRead / c.required) : 0;
+    var h = '<div class="rd-hdr"><div class="rd-hd"><div class="rd-sub">قراءة الورد · صفحة ' + an(pn) + ' من ' + an(TOTAL) + '</div><h1>ورد القرآن</h1></div>' +
+      '<button class="round-btn" data-act="go" data-arg="[&quot;hzy2&quot;]" aria-label="رجوع">' + A.IC.chev + '</button>' +
+      '<div class="rd-ic">' + A.IC.book + '</div></div>';
+    h += '<div class="card wr-top"><div class="wr-top-h"><b>قراءة النهاردة</b><span>' + an(c.todayRead) + ' / ' + an(c.required) + ' صفحة</span></div>' +
+      '<div class="bar"><i style="width:' + (pct * 100).toFixed(0) + '%"></i></div>' +
+      '<div class="wr-hint">كل صفحة تفتحها هنا بتتسجل على وردك لوحدها، والصفحة اللى عليه الدور هى ' + an(wirdDuePage()) + '.</div></div>';
+    h += '<div class="card wr-page">' + wirdPageHTML(pn) + '</div>';
+    h += '<div class="wr-nav">' +
+      '<button class="btn-line" data-act="wirdPage" data-arg="[-1]">الصفحة السابقة</button>' +
+      '<button class="btn-teal" data-act="wirdPage" data-arg="[1]">الصفحة التالية</button></div>';
+    h += '<div style="height:84px"></div>';
+    el.innerHTML = h;
+  };
+
+  App.action('wirdReaderOpen', function () {
+    var wd = S().wird;
+    wd.rpage = wirdDuePage();
+    recordWirdPage(wd.rpage);
+    A.save();
+    App.go('wirdread');
+  });
+  App.action('wirdPage', function (arg) {
+    var wd = S().wird;
+    var d = +A.arg1(arg) || 1;
+    var pn = Math.max(1, Math.min(TOTAL, (wirdRPage() || wirdDuePage()) + d));
+    wd.rpage = pn;
+    var added = recordWirdPage(pn);
+    A.save();
+    App.render();
+    if (added) { try { A.toast('اتسجلت صفحة على وردك'); } catch (e) {} }
+  });
+  App.action('wirdStartEdit', function () {
+    var c = wirdCalc();
+    A.openSheet('<h3>بداية خطة الورد</h3>' +
+      '<div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:10px">من التاريخ ده بيبدأ حساب المطلوب اليومي والورد اللى عليك.</div>' +
+      '<label class="ob-lbl">تاريخ البداية</label>' +
+      '<input class="ob-in" id="wsD" type="date" value="' + esc(c.start) + '" onchange="App.wirdStartShow(this.value)">' +
+      '<div class="muted" id="wsDv" style="font-size:12px;font-weight:700;margin-top:8px">' + esc(fullDate(c.start)) + '</div>' +
+      '<button class="go" style="margin-top:12px" data-act="wirdStartSave">حفظ التاريخ</button>');
+  });
+  App.wirdStartShow = function (v) {
+    var el = document.getElementById('wsDv');
+    if (el) el.textContent = /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? fullDate(v) : 'اختار تاريخ';
+  };
+  App.action('wirdStartSave', function () {
+    var v = (document.getElementById('wsD').value || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(new Date(v + 'T00:00:00'))) { A.toast('اختار تاريخ صحيح'); return; }
+    var p = wirdPlan();
+    p.start = v; p.since = v;
+    A.save(); A.closeSheet(); A.render();
+    try { A.toast('بقيت بداية الخطة ' + fullDate(v)); } catch (e) {}
+  });
 
   /* ---------- التبويبات ---------- */
   function hzTabs(pid) {
@@ -24692,6 +24876,8 @@
       '<div class="rd-ic">' + A.IC.moon + '</div></div>';
     out += tabsHTML('ramadan');
     out += ayahCard();
+    out += '<div class="card rd-had"><div class="rd-had-t">قال رسول الله ﷺ:</div>' +
+      '<div class="rd-had-b">«مَن قَرَأَ حَرْفًا مِن كِتابِ اللَّهِ فَلَهُ به حَسَنَةٌ، والحَسَنَةُ بعَشْرِ أمْثالِها، لا أقُولُ: الم حَرْفٌ، ولَكِنْ ألِفٌ حَرْفٌ، ولامٌ حَرْفٌ، ومِيمٌ حَرْفٌ»</div></div>';
 
     var days = ramadanDays();
     try {

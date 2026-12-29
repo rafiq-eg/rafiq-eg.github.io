@@ -2543,3 +2543,47 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .hz-sep b{font-size:15.5px;font-weight:800;color:var(--ink)}
 .hz-sep span{font-size:11.5px;color:var(--muted)}
 .hz-sep i{flex:1;height:1px;background:var(--line);align-self:center;min-width:24px}
+
+/* جدول الختمة: كلمة «قراءة» جنب العنوان + السجل اليومي */
+.hz-word{display:inline-block;font-size:9.5px;font-weight:800;color:var(--muted);background:var(--field);
+  border:1px solid var(--line);border-radius:7px;padding:1px 6px;margin-inline-start:6px;vertical-align:middle}
+.hz-next{margin-top:9px;font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.85}
+.hz-next b{color:var(--ink);font-weight:800}
+.hz-log{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.hz-log-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:2px}
+.hz-log-h b{font-size:13px;font-weight:800;color:var(--ink)}
+.hz-log-h span{font-size:10.5px;color:var(--muted);font-weight:700;white-space:nowrap}
+.hz-log-r{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:11.5px}
+.hz-log-r:last-child{border-bottom:0}
+.hz-log-d{flex:1;min-width:0;color:var(--ink);font-weight:700}
+.hz-log-r.today .hz-log-d{color:var(--teal)}
+.hz-log-v{color:var(--muted);font-weight:800;white-space:nowrap;direction:ltr}
+.hz-log-m{flex:none;font-style:normal;font-size:10px;font-weight:800;border-radius:6px;padding:1px 6px;background:var(--field);color:var(--muted)}
+.hz-log-m.ok{background:var(--teal-tint);color:var(--teal)}
+.hz-log-m.sh{background:rgba(190,130,30,.14);color:#9C6B14}
+
+/* حديث فضل القراءة في شاشة رمضان */
+.rd-had{margin-top:10px;background:linear-gradient(135deg,var(--teal-tint),var(--card))}
+.rd-had-t{font-size:12px;font-weight:800;color:var(--teal);margin-bottom:7px}
+.rd-had-b{font-size:14.5px;line-height:2.05;color:var(--ink);font-weight:700}
+
+/* قارئ الورد: مصحف مستقل */
+.wr-top{margin-bottom:10px}
+.wr-top-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800;color:var(--ink);margin-bottom:7px}
+.wr-hint{font-size:11px;color:var(--muted);font-weight:700;margin-top:8px;line-height:1.8}
+.wr-page{padding:14px 12px}
+.wr-sura{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;
+  color:var(--teal);background:var(--teal-tint);border-radius:10px;padding:6px 10px;margin:2px 0 10px}
+.wr-body{font-size:20px;line-height:2.15;color:var(--ink);text-align:justify;text-align-last:center}
+.wr-n{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;border-radius:50%;
+  background:var(--teal-tint);color:var(--teal);font-size:10px;font-weight:800;margin:0 3px;
+  vertical-align:middle;font-family:Tajawal,sans-serif;direction:ltr}
+.wr-nav{display:flex;gap:8px;margin:10px 0 14px}
+.wr-nav button{flex:1}
+/* صف بداية الخطة فى كارت الورد */
+.hz-start{display:flex;align-items:center;gap:10px;margin-top:12px;background:var(--field);border:1px solid var(--line);border-radius:13px;padding:9px 11px}
+.hz-start-l{flex:1;min-width:0}
+.hz-start-l b{display:block;font-size:12.5px;font-weight:800;color:var(--ink)}
+.hz-start-l span{display:block;font-size:11px;color:var(--muted);font-weight:700;margin-top:3px;line-height:1.6}
+.hz-start>button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--teal);font-family:inherit;
+  font-size:11.5px;font-weight:800;padding:8px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}
