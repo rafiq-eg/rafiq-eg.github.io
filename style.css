@@ -2352,13 +2352,13 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .hz-month-pr{font-size:11px;font-weight:800;color:var(--teal);background:var(--field);border-radius:99px;padding:2px 8px;flex:0 0 auto}
 .hz-month-ch{font-size:11px;color:var(--muted);flex:0 0 auto}
 .hz-days{padding:4px 2px 8px;background:var(--field);border-radius:0 0 12px 12px;margin-bottom:6px}
-.hz-day{display:flex;align-items:center;gap:9px;width:100%;padding:9px 8px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:start;font:inherit;color:var(--ink)}
+.hz-day{display:flex;align-items:flex-start;gap:9px;width:100%;padding:9px 8px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:start;font:inherit;color:var(--ink)}
 .hz-day:last-child{border-bottom:0}
-.hz-day-n{width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;color:var(--muted);flex:0 0 auto}
+.hz-day-n{margin-top:1px;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;color:var(--muted);flex:0 0 auto}
 .hz-day.done .hz-day-n{background:var(--teal);border-color:var(--teal);color:#fff}
 .hz-day-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .hz-day-tx b{font-size:12.5px;font-weight:800;color:var(--ink)}
-.hz-day-tx small{font-size:10.5px;font-weight:600;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hz-day-tx small{font-size:10.5px;font-weight:600;color:var(--muted);white-space:normal;overflow:visible;text-overflow:clip;line-height:1.55;display:block}
 .hz-today2{border:1.5px solid var(--line);border-radius:16px;padding:13px}
 .hz-today2.on{border-color:var(--teal);background:var(--teal-tint)}
 .hz-today2-h{display:flex;flex-direction:column;gap:3px}
