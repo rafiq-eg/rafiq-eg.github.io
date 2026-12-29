@@ -9315,7 +9315,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.64';
+  var VERSION = '1.13.65';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -10342,7 +10342,7 @@
         '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="addPreset" data-arg="' + App._.esc(JSON.stringify([i])) + '">أضف مهام المجموعة</button>' +
         '</div>';
     }).join('');
-    A.openSheet('<h3>مجموعات جاهزة</h3><div class="muted" style="font-size:12.5px;margin-bottom:10px">الاقتباسات من نص المصحف داخل التطبيق.</div>' + rows +
+    A.openSheet('<h3>مجموعات جاهزة</h3>' + rows +
       '<button class="go ghost" data-act="closeSheet" data-arg="[]">إغلاق</button>');
   };
 
@@ -14594,7 +14594,6 @@
       '<input class="ob-in" id="wpD" type="number" inputmode="numeric" min="1" value="' + p.days + '">' +
       '<label class="ob-lbl" style="margin-top:10px">' + T('تاريخ البداية') + '</label>' +
       '<input class="ob-in" id="wpS" type="text" dir="ltr" value="' + esc(p.start) + '" placeholder="٢٠٢٦-١٢-٢٤">' +
-      '<div class="muted" style="font-size:11.5px;margin-top:8px">' + T('المقدار اليومي بيتحسب من الإجمالي ÷ المدة، وتقدر تعدّله بعد كده بالسحب من الفايت.') + '</div>' +
       '<button class="go" style="margin-top:12px" data-act="wirdPlanSave">' + T('حفظ الخطة') + '</button>');
   });
   App.action('wirdPlanSave', function () {
@@ -23864,7 +23863,7 @@
       var fin = addDaysIso(st, totalDays(p) - 1);
       h += '<div class="hz-note">بدأت ' + esc(fullDate(st)) + ' · آخر يوم في الخطة ' + esc(fullDate(fin)) + '</div>';
     } else {
-      h += '<div class="hz-note">لسه مابدأتش — حدّد تاريخ البداية من الخيارات تحت، أو ابدأ من النهاردة.</div>';
+      h += '<div class="hz-note">لسه مابدأتش</div>';
     }
     h += '</div>';
     return h;
@@ -23900,7 +23899,7 @@
     /* كام يوم فات من غير تعليم */
     var bk = behindCount(pid, ts);
     if (bk > 0) {
-      h += '<div class="hz-note">فاكس ' + an(bk) + ' يوم حفظ من غير تعليم — علّمهم من التقسيم تحت، والخطة بتمشي بتواريخها.</div>';
+      h += '<div class="hz-note">فاكس ' + an(bk) + ' يوم حفظ من غير تعليم</div>';
     }
     /* الجاي */
     var nxt = [];
@@ -23948,19 +23947,19 @@
       'onchange="App.hzStartSet(\'' + pid + '\', this.value)" aria-label="تاريخ بداية الخطة">' +
       '<button class="btn-line hz-mini" data-act="hzStart" data-arg="' + A.esc(JSON.stringify([pid])) + '">النهاردة</button>' +
       '<button class="btn-line hz-mini" onclick="App.hzStartClear(\'' + pid + '\')">مسح</button></div>' +
-      '<div class="muted hz-hint">التواريخ بتتحسب من يوم البداية، والخطة بتمشي يوم بيوم. لو فاتك يوم بيفضل ظاهر إنه مش متعلّم.</div></div>';
+      '</div>';
     /* طريقة العرض */
-    out += '<div class="hz-opt"><div class="hz-opt-h"><b>طريقة عرض التقسيم</b><span>شهور / أسابيع / أيام</span></div>' +
+    out += '<div class="hz-opt"><div class="hz-opt-h"><b>طريقة العرض</b></div>' +
       segHTML(pid, 'view', [['m', 'شهور'], ['w', 'أسابيع'], ['d', 'أيام الشهر']]) + '</div>';
     /* الفلتر */
-    out += '<div class="hz-opt"><div class="hz-opt-h"><b>إظهار</b><span>الكل / الحالي / فاضل / خلص</span></div>' +
+    out += '<div class="hz-opt"><div class="hz-opt-h"><b>إظهار</b></div>' +
       segHTML(pid, 'filter', [['all', 'الكل'], ['now', 'الحالي'], ['left', 'فاضل'], ['done', 'خلص']]) + '</div>';
     /* المراجعة والراحة */
     out += '<div class="hz-opt"><div class="hz-opt-h"><b>أيام التسميع والراحة</b><span>' + (h.showRest ? 'ظاهرة' : 'مخفية') + '</span></div>' +
       '<button class="btn-line hz-mini" style="width:100%" data-act="hzRest" data-arg="[]">' +
       (h.showRest ? 'إخفاء أيام التسميع والراحة' : 'إظهار أيام التسميع والراحة') + '</button></div>';
     /* التصفير */
-    out += '<div class="hz-opt" style="border-bottom:0;padding-bottom:0"><div class="hz-opt-h"><b>تصفير التقدم</b><span>يمسح تعليم أيام الخطة دي بس</span></div>' +
+    out += '<div class="hz-opt" style="border-bottom:0;padding-bottom:0"><div class="hz-opt-h"><b>تصفير التقدم</b></div>' +
       '<button class="btn-line hz-mini" style="width:100%" data-act="hzReset" data-arg="' + A.esc(JSON.stringify([pid])) + '">تصفير تقدم ' + esc(PLANS[pid].name) + '</button></div>';
     out += '</div>';
     return out;
@@ -24092,8 +24091,7 @@
         if (!h.showRest && dy3.kind === 'rest') continue;
         out += dayRowHTML(pid, mm, d3, dy3, dn3);
       }
-      out += '</div>' +
-        '<div class="muted hz-hint">عرض أيام الشهر اللي إنت فيه. غيّر الشهر من عرض «شهور»، أو ارجع للفلتر «الكل».</div>';
+      out += '</div>';
     }
     out += '</div>';
     return out;
@@ -24109,13 +24107,11 @@
     out += heroHTML(pid);
     out += todayHTML(pid);
     out += optionsHTML(pid);
-    out += rulesHTML(pid);
     out += structureHTML(pid);
-    out += khatmaCardHTML('<div class="muted" style="font-size:11.5px;margin-top:10px;line-height:1.9">الجدول ده للختم والقراءة، وخطط الحفظ فوق حاجة تانية.</div>');
+    out += khatmaCardHTML('');
     var wd = S().wird || {};
     out += '<div class="card"><div class="card-h"><h3>ورد القرآن</h3>' +
       (wd.amount ? '<span class="pill p-low">' + an(wd.pages || 0) + ' / ' + an(wd.amount) + '</span>' : '') + '</div>' +
-      '<div class="hz-empty" style="margin-bottom:10px">الورد اليومي في قسم القرآن، والتقدم هنا بيتابع الحفظ والخطة لوحدهم.</div>' +
       '<button class="btn-teal" style="width:100%" data-act="go" data-arg="[&quot;quran&quot;]">افتح ورد القرآن</button></div>';
     return out;
   }
@@ -24151,9 +24147,8 @@
         card.className = 'card hz-entry';
         card.innerHTML = '<div class="card-h"><h3>خطط حفظ القرآن</h3>' +
           '<span class="pill p-low">' + esc(p.name) + '</span></div>' +
-          '<div class="muted" style="font-size:13px;line-height:1.9">تلات خطط، كل خطة تبويب لوحدها: سنة، سنتين، ٣ سنين — ٦٠٤ صفحة، كل شهر ٢٨ يوم. ومعاها جدول ختم القرآن.</div>' +
           '<div class="hz-entry-st">' + an(pd) + ' / ٦٠٤ صفحة · ' + an(doneCount(id)) + ' يوم متعلّم</div>' +
-          '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="go" data-arg="[&quot;hz' + id + '&quot;]">افتح ' + esc(p.name) + '</button>';
+          '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="go" data-arg="[&quot;hz' + id + '&quot;]">افتح الخطط</button>';
         var anchor = el.children[1] || null;
         if (anchor && anchor.parentNode === el) el.insertBefore(card, anchor);
         else el.insertBefore(card, el.firstChild);
@@ -24375,7 +24370,7 @@
         var on = cur && cur.cc === sel && cur.ar === c[0];
         return '<button class="' + (on ? 'on' : '') + '" data-act="pickCity" data-arg="' + A.esc(JSON.stringify([sel, i])) + '">' + c[0] + '</button>';
       }).join('') + '</div>' +
-      '<div class="muted pick-n">مواقيت كل مدينة بتتحسب بموقعها وطريقة الحساب المعتمدة في بلدها. المواقيت الرسمية بترجع لدار الإفتاء في بلدك.</div>' +
+      '<div class="muted pick-n">المواقيت الرسمية بترجع لدار الإفتاء في بلدك.</div>' +
       '</div>';
     wrap.classList.add('on');
     var selEl = wrap.querySelector('#rd-pick-cc');
@@ -24428,10 +24423,7 @@
     var days = ramadanDays();
     try {
       if (App.khatmaCardHTML) {
-        out += App.khatmaCardHTML('<div class="muted" style="font-size:11.5px;margin-top:10px;line-height:1.9">' +
-          'في رمضان الجدول ده للختم خلال الشهر: اختار عدد الختمات اللي تناسبك، وعلّم قراءة كل يوم.' +
-          (days.length ? ' الشهر ' + an(days.length) + ' يوم — يعني الختمة الواحدة بتاخد ' + an(Math.round(200 / days.length)) + ' صفحة في اليوم تقريبًا على ٥ صلوات.' : '') +
-          '</div>');
+        out += App.khatmaCardHTML('');
       }
     } catch (e) {
       try { window.__ramadanErr = String(e && e.message || e); } catch (e2) {}
@@ -24513,7 +24505,7 @@
       '</div>';
 
     out += '<div class="card" style="margin-top:12px"><div class="muted" style="font-size:11.5px;line-height:1.9">' +
-      'المواقيت محسوبة لـ ' + esc(city.ar) + ' بنفس محرك مواقيت الصلاة في الموقع. بداية الشهر بتتأكد بالرؤية، فممكن تفرق يوم قبل أو بعد.' +
+      'بداية الشهر بتتأكد بالرؤية، فممكن تفرق يوم قبل أو بعد.' +
       '</div></div><div style="height:14px"></div>';
     el.innerHTML = out;
   };
