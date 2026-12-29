@@ -9315,7 +9315,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.67';
+  var VERSION = '1.13.68';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -23930,7 +23930,7 @@
   function daySub(pid, m, dy, i, noAyah) {
     var det = noAyah ? '' : ayahRange(dy.from, dy.to);
     if (dy.kind === 'new') {
-      if (!det && pid === 'y2' && m === 0 && M1_DETAIL[i]) det = M1_DETAIL[i];
+      if (!det && !noAyah && pid === 'y2' && m === 0 && M1_DETAIL[i]) det = M1_DETAIL[i];
       return an(dy.count) + ' صفحة جديدة' + (det ? ' · ' + det : '');
     }
     if (dy.kind === 'review') return 'صفحات ' + an(dy.from) + ' إلى ' + an(dy.to) + ' (' + an(dy.count) + ' صفحة)' + (det ? ' · ' + det : '');
