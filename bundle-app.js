@@ -671,10 +671,14 @@
       fetch(url).then(function (r) { return r.arrayBuffer(); })
         .then(function (ab) { return cardAC.decodeAudioData(ab); })
         .then(function (buf) { cardBuf[url] = buf; cardLoading = false; cardAudioStart(buf); })
-        .catch(function () { cardLoading = false; });
+        .catch(function () {
+          cardLoading = false;
+          /* المتصفح رفض يفك الملف: بنرجّع صوت الفيديو بدل ما الكارت يبقى صامت */
+          if (cardSound.on && cardEl) { try { cardEl.muted = false; cardEl.volume = 1; } catch (e) {} }
+        });
     } catch (e) { cardLoading = false; }
   }
-  App.cardAudio = { play: cardAudioPlay, stop: cardAudioStop, state: function () { return { ac: cardAC ? cardAC.state : '-', src: !!cardSrcNode, buf: Object.keys(cardBuf).length }; } };
+  App.cardAudio = { play: cardAudioPlay, stop: cardAudioStop, state: function () { return { ac: cardAC ? cardAC.state : '-', src: !!cardSrcNode, buf: Object.keys(cardBuf).length, gain: cardGain ? cardGain.gain.value : null, t: cardAC ? Math.round(cardAC.currentTime * 10) / 10 : null }; } };
 
   /* المتصفح بيعمل إشعار مشغل ميديا لأي فيديو شغّال، حتى وهو مكتوم. فالكليب
      بيقف لما الصفحة تخرج من المقدمة — ساعتها الإشعار بيظهر — ويرجع يكمّل لما
@@ -9369,7 +9373,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.115';
+  var VERSION = '1.13.116';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
