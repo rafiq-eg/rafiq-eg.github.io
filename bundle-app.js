@@ -9316,7 +9316,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.73';
+  var VERSION = '1.13.74';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -12825,6 +12825,11 @@
     var tilt = document.getElementById('qhint');
     if (tilt) {
       if (heading == null) tilt.textContent = A.t('لسه مفيش قراءة من حساس الاتجاه — دوس على البوصلة وحرّك الهاتف.');
+      else if (relGot && !absGot) {
+        var offR = ((q - heading + 540) % 360) - 180;
+        tilt.textContent = 'القراءة تقديرية: المتصفح مش بيقرا الشمال الحقيقي على الجهاز ده. ' +
+          'القبلة على ' + A.arNum(Math.round(q)) + '° من الشمال، وميلك الحالي ' + A.arNum(Math.round(Math.abs(offR))) + '° تقديريًا.';
+      }
       else {
         var off = ((q - heading + 540) % 360) - 180;
         var a = Math.abs(off);
@@ -12851,15 +12856,36 @@
   }
 
   /* ---------- الحساسات ---------- */
-  function onOrient(e) {
+  /* الشمال الحقيقي بس هو اللي ينفع للقبلة. كروم على أندرويد بيبعت الحدثين:
+     deviceorientationabsolute (مطلق) وdeviceorientation (نسبي لاتجاه عشوائي).
+     قبل كده الاتنين كانوا بيروحوا لنفس الدالة، فالحدث النسبي كان بيغطي على
+     المطلق والسهم يلف لمكان غلط. دلوقتي المطلق هو المرجع، والنسبي بيتسجّل
+     لوحده عشان نقول للمستخدم إن القراءة تقديرية. */
+  var absGot = false, relGot = false;
+
+  function applyHeading(h) {
+    if (h == null || isNaN(h)) return;
+    /* تنعيم بسيط: القراءة الخام بترجّع البوصلة ترجرج */
+    smooth = smooth == null ? h : smooth + ((((h - smooth) % 360) + 540) % 360 - 180) * 0.25;
+    heading = (smooth + 360) % 360;
+  }
+
+  function onAbsolute(e) {
     var h = null;
     if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) h = e.webkitCompassHeading;
-    else if (e.absolute === true && typeof e.alpha === 'number') h = (360 - e.alpha) % 360;
     else if (typeof e.alpha === 'number') h = (360 - e.alpha) % 360;
-    if (h != null) {
-      /* تنعيم بسيط: القراءة الخام بترجّع البوصلة ترجرج */
-      smooth = smooth == null ? h : smooth + ((((h - smooth) % 360) + 540) % 360 - 180) * 0.25;
-      heading = (smooth + 360) % 360;
+    if (h != null) { absGot = true; applyHeading(h); }
+    if (typeof e.beta === 'number') pitch = Math.abs(e.beta) > 90 ? 180 - Math.abs(e.beta) : e.beta;
+    markQibla();
+  }
+
+  function onRelative(e) {
+    if (absGot) return;
+    if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) {
+      relGot = false; applyHeading(e.webkitCompassHeading);
+    } else if (typeof e.alpha === 'number') {
+      relGot = true;
+      applyHeading((360 - e.alpha) % 360);
     }
     if (typeof e.beta === 'number') pitch = Math.abs(e.beta) > 90 ? 180 - Math.abs(e.beta) : e.beta;
     markQibla();
@@ -12868,8 +12894,8 @@
   function listen() {
     if (listening) return;
     listening = true;
-    window.addEventListener('deviceorientationabsolute', onOrient, true);
-    window.addEventListener('deviceorientation', onOrient, true);
+    window.addEventListener('deviceorientationabsolute', onAbsolute, true);
+    window.addEventListener('deviceorientation', onRelative, true);
   }
 
   function ask() {
@@ -12891,8 +12917,12 @@
   }
 
   /* البوصلة بتترسم مع كل فتح لشاشة المواقيت */
-  function tick() { mount(); }
-  setInterval(tick, 700);
+  function prayerOpen() {
+    var el = document.getElementById('s-prayer');
+    return !!(el && el.offsetParent !== null);
+  }
+  function tick() { if (prayerOpen()) mount(); }
+  setInterval(tick, 1500);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(); });
 
   App.qiblaCompass = { mount: mount, ask: ask, heading: function () { return heading; } };
