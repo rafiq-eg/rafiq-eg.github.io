@@ -75,14 +75,15 @@
   /* ---------- الخطة ---------- */
   function planOf() {
     var w = S().wird;
-    if (!w.plan) w.plan = { unit: 'page', total: 60, days: 30, start: A.today(), amount: 2 };
+    /* الورد بيتبع عدد الختمات: كل ختمة ٢٠ صفحة في اليوم و٦٠٤ صفحة إجمالي */
+    if (!w.plan) w.plan = { unit: 'page', total: 604, days: 31, start: A.today(), amount: 20 };
     var p = w.plan;
     if (!p || typeof p !== 'object' || Array.isArray(p)) {
-      p = w.plan = { unit: 'page', total: 60, days: 30, start: A.today(), amount: 2 };
+      p = w.plan = { unit: 'page', total: 604, days: 31, start: A.today(), amount: 20 };
     }
     if (!UNITS[p.unit]) p.unit = 'page';
-    if (!(p.days > 0)) p.days = 30;
-    if (!(p.total > 0)) p.total = 60;
+    if (!(p.days > 0)) p.days = 31;
+    if (!(p.total > 0)) p.total = 604;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.start || '')) p.start = A.today();
     if (!(p.amount > 0)) p.amount = Math.max(1, Math.ceil(p.total / p.days));
     if (!/^\d{4}-\d{2}-\d{2}$/.test(p.since || '')) p.since = p.start;
@@ -186,7 +187,7 @@
       '<div class="srow"><span>' + T('الإجمالي المخطط') + '</span><b>' + UP(p.unit, p.total) + '</b></div>' +
       '<div class="srow"><span>' + T('خلصت من الخطة') + '</span><b style="color:var(--teal)">' + A.arNum(st.done) + ' / ' + A.arNum(p.total) + '</b></div>' +
       '<div class="bar" style="margin-top:8px"><i style="width:' + (Math.min(1, st.done / Math.max(1, p.total)) * 100).toFixed(0) + '%"></i></div>' +
-      '<div class="muted" style="font-size:11.5px;margin-top:6px">' + TF('اليوم {a} من {b} · باقي {c} يوم', { a: A.arNum(Math.min(st.idx + 1, p.days)), b: A.arNum(p.days), c: A.arNum(st.remain) }) + '</div>' +
+      '<div class="muted" style="font-size:11.5px;margin-top:6px">' + TF('اليوم {a} من {b} · باقي {c} يوم', { a: A.arNum(Math.min(st.idx + 1, p.days)), b: A.arNum(p.days), c: A.arNum(Math.max(0, p.days - st.idx - 1)) }) + '</div>' +
     '</div>';
 
     /* سجل القراءة */
@@ -264,39 +265,62 @@
     A.toast(TF('اتسجل {u}', { u: UP(planOf().unit, v) }));
   });
 
-  /* تعديل الخطة */
+  /* تعديل الخطة — الورد بيتحدد بعدد الختمات */
+  var PAGES_PER_KHATMA_DAY = 20, MUSHAF_PAGES = 604;
+  function khatmaCountOf(p) {
+    return Math.max(1, Math.round((p.total || MUSHAF_PAGES) / MUSHAF_PAGES));
+  }
+  function khatmaWord(n) {
+    if (n === 1) return 'مرة واحدة';
+    if (n === 2) return 'مرتين';
+    return A.arNum(n) + ' مرات';
+  }
   App.action('wirdPlanSheet', function () {
     var p = planOf();
+    var n = khatmaCountOf(p);
+    var amount = PAGES_PER_KHATMA_DAY * n, total = MUSHAF_PAGES * n;
+    var days = Math.max(1, Math.ceil(total / amount));
     A.openSheet('<h3>' + T('خطة الورد') + '</h3>' +
-      '<label class="ob-lbl">' + T('الوحدة') + '</label>' +
-      '<select class="ob-in" id="wpU">' +
-      ['page', 'face', 'hizb', 'juz', 'ayah'].map(function (u) {
-        return '<option value="' + u + '"' + (p.unit === u ? ' selected' : '') + '>' + T(uName(u)) + '</option>';
+      '<div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:10px">' +
+        T('الورد بيتحدد بعدد الختمات: كل ختمة ٢٠ صفحة في اليوم (٤ صفحات بعد كل صلاة).') + '</div>' +
+      '<label class="ob-lbl">' + T('عدد الختمات') + '</label>' +
+      '<select class="ob-in" id="wpN" onchange="App.wirdPlanPreview()">' +
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (k) {
+        return '<option value="' + k + '"' + (k === n ? ' selected' : '') + '>' + khatmaWord(k) + '</option>';
       }).join('') + '</select>' +
-      '<label class="ob-lbl" style="margin-top:10px">' + T('الإجمالي المخطط') + '</label>' +
-      '<input class="ob-in" id="wpT" type="number" inputmode="numeric" min="1" value="' + p.total + '">' +
-      '<label class="ob-lbl" style="margin-top:10px">' + T('المدة (أيام)') + '</label>' +
-      '<input class="ob-in" id="wpD" type="number" inputmode="numeric" min="1" value="' + p.days + '">' +
+      '<div class="srow"><span>' + T('المقدار اليومي') + '</span><b id="wpPrevA">' + UP('page', amount) + '</b></div>' +
+      '<div class="srow"><span>' + T('المدة') + '</span><b id="wpPrevD">' + TF('{n} يوم', { n: A.arNum(days) }) + '</b></div>' +
+      '<div class="srow"><span>' + T('الإجمالي المخطط') + '</span><b id="wpPrevT">' + UP('page', total) + '</b></div>' +
       '<label class="ob-lbl" style="margin-top:10px">' + T('تاريخ البداية') + '</label>' +
-      '<input class="ob-in" id="wpS" type="text" dir="ltr" value="' + esc(p.start) + '" placeholder="٢٠٢٦-١٢-٢٤">' +
+      '<input class="ob-in" id="wpS" type="text" dir="ltr" value="' + esc(A.arDigits(p.start)) + '" placeholder="٢٠٢٦-١٢-٢٤">' +
       '<button class="go" style="margin-top:12px" data-act="wirdPlanSave">' + T('حفظ الخطة') + '</button>');
   });
+  App.wirdPlanPreview = function () {
+    var sel = document.getElementById('wpN');
+    if (!sel) return;
+    var n = Math.max(1, Math.round(+sel.value || 1));
+    var amount = PAGES_PER_KHATMA_DAY * n, total = MUSHAF_PAGES * n;
+    var days = Math.max(1, Math.ceil(total / amount));
+    var a = document.getElementById('wpPrevA'), d = document.getElementById('wpPrevD'), t = document.getElementById('wpPrevT');
+    if (a) a.textContent = UP('page', amount);
+    if (d) d.textContent = TF('{n} يوم', { n: A.arNum(days) });
+    if (t) t.textContent = UP('page', total);
+  };
   App.action('wirdPlanSave', function () {
     var p = planOf();
-    var u = document.getElementById('wpU').value;
-    var total = Math.round(+(document.getElementById('wpT').value || 0));
-    var d = Math.round(+(document.getElementById('wpD').value || 0));
+    var sel = document.getElementById('wpN');
+    var n = Math.max(1, Math.round(+((sel && sel.value) || 1)));
     /* التاريخ ممكن يتكتب بأرقام عربية-هندية زي ما هو معروض في الشاشة */
     var start = (document.getElementById('wpS').value || '').trim()
       .replace(/[\u0660-\u0669]/g, function (c) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)); });
-    if (!(total > 0)) { A.toast(T('الإجمالي لازم يكون أكبر من صفر')); return; }
-    if (!(d > 0)) { A.toast(T('المدة لازم تكون يوم على الأقل')); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || isNaN(new Date(start + 'T00:00:00'))) { A.toast(T('التاريخ بالشكل ٢٠٢٦-١٢-٢٤')); return; }
-    p.unit = UNITS[u] ? u : 'page';
-    p.total = total; p.days = d; p.start = start;
-    p.amount = Math.max(1, Math.ceil(total / d));
-    p.since = start;
-    A.save(); A.closeSheet(); A.render(); A.toast(T('اتحفظت الخطة'));
+    var amount = PAGES_PER_KHATMA_DAY * n, total = MUSHAF_PAGES * n;
+    p.unit = 'page'; p.amount = amount; p.total = total;
+    p.days = Math.max(1, Math.ceil(total / amount));
+    p.start = start; p.since = start;
+    if (App.hzWirdSync) { try { App.hzWirdSync(n); } catch (e) {} }
+    A.save(); A.closeSheet(); A.render();
+    A.toast(TF('بقى الورد {u} في اليوم', { u: UP('page', amount) }));
   });
 
   /* توزيع الفايت على الأيام الباقية */
