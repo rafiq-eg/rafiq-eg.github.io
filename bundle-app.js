@@ -9315,7 +9315,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.71';
+  var VERSION = '1.13.72';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
