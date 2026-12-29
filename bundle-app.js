@@ -9368,7 +9368,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.113';
+  var VERSION = '1.13.114';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -21701,7 +21701,9 @@
     if (typeof window.Android !== 'undefined' && window.Android && window.Android.mediaState) {
       try { window.Android.mediaState(JSON.stringify(p || {})); } catch (e) {}
     }
-    paintBar();
+    /* paintBar كانت بتتنادى وهي مش موجودة في المشروع، فالنداء كان بيرمي خطأ
+       بيوقف باقي المزامنة. بنناديها بس لو موجودة. */
+    try { if (typeof paintBar === 'function') paintBar(); } catch (e) {}
   };
   window.__mediaCmd = function (cmd) {
     if (typeof window.Android !== 'undefined' && window.Android && window.Android.mediaCmd) {
