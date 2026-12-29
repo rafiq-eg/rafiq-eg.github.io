@@ -3027,6 +3027,14 @@
       '<div class="msb-card-ic">' + A.IC.icTasbih + '</div>' +
       '<div class="msb-card-t"><b>المسبحة</b><span>' + (mToday ? 'عدّيت النهارده ' + A.arNum(mToday) + ' تسبيحة' : 'افتح المسبحة وابدأ العدّ') + '</span></div>' +
       '<span class="mchev" style="color:var(--muted)">‹</span></div>';
+    /* مفتاح الاهتزاز هنا كمان (نفس مفتاح المسبحة والإعدادات) */
+    var canVib = (window.App && App.canVibrate) ? App.canVibrate() : !!navigator.vibrate;
+    h += '<div class="card" style="padding:2px 14px;margin-top:10px"><div class="srow" style="border:0">' +
+      '<span>اهتزاز عند التسبيح</span>' +
+      (canVib
+        ? '<button class="switch' + (S().settings.vibrate !== false ? ' on' : '') + '" data-act="toggleVibrate" data-arg="[]" aria-pressed="' + (S().settings.vibrate !== false ? 'true' : 'false') + '"><i></i></button>'
+        : '<b style="font-size:12px;color:var(--muted);max-width:62%;text-align:left;line-height:1.6">المتصفح ده مش بيدعم الاهتزاز — بيشتغل في تطبيق أندرويد</b>') +
+      '</div></div>';
     document.getElementById('s-adhkar').innerHTML = h + '<div style="height:14px"></div>';
   };
 

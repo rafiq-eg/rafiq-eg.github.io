@@ -3028,6 +3028,14 @@
       '<div class="msb-card-ic">' + A.IC.icTasbih + '</div>' +
       '<div class="msb-card-t"><b>المسبحة</b><span>' + (mToday ? 'عدّيت النهارده ' + A.arNum(mToday) + ' تسبيحة' : 'افتح المسبحة وابدأ العدّ') + '</span></div>' +
       '<span class="mchev" style="color:var(--muted)">‹</span></div>';
+    /* مفتاح الاهتزاز هنا كمان (نفس مفتاح المسبحة والإعدادات) */
+    var canVib = (window.App && App.canVibrate) ? App.canVibrate() : !!navigator.vibrate;
+    h += '<div class="card" style="padding:2px 14px;margin-top:10px"><div class="srow" style="border:0">' +
+      '<span>اهتزاز عند التسبيح</span>' +
+      (canVib
+        ? '<button class="switch' + (S().settings.vibrate !== false ? ' on' : '') + '" data-act="toggleVibrate" data-arg="[]" aria-pressed="' + (S().settings.vibrate !== false ? 'true' : 'false') + '"><i></i></button>'
+        : '<b style="font-size:12px;color:var(--muted);max-width:62%;text-align:left;line-height:1.6">المتصفح ده مش بيدعم الاهتزاز — بيشتغل في تطبيق أندرويد</b>') +
+      '</div></div>';
     document.getElementById('s-adhkar').innerHTML = h + '<div style="height:14px"></div>';
   };
 
@@ -8598,8 +8606,7 @@
         '<div class="muted" style="font-size:12.5px;line-height:1.8">' +
         (notifOk ? A.t('يعمل الأذان تلقائيًا عند دخول الوقت، حتى إذا كان التطبيق مغلقًا.') : 'الإشعارات غير مفعّلة — اسمح بالإشعارات لتفعيل تنبيه الأذان.') + '</div>' +
         (notifOk ? '' : '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="askNotif" data-arg="[]">اسمح بالتنبيهات</button>') +
-        '<div class="rowlink" style="margin-top:6px" data-act="go" data-arg="[&quot;more&quot;]"><span>صوت الأذان وصلوات الأذان والتذكير</span>' + A.IC.chev + '</div>' +
-        '<button class="btn-line" style="width:100%;margin-top:8px" data-act="stopAdhan" data-arg="[]">إيقاف الأذان إذا كان جاريًا</button></div>' +
+        '</div>' +
       '<div style="height:14px"></div>';
   };
 
@@ -9274,7 +9281,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.94';
+  var VERSION = '1.13.99';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -9622,7 +9629,6 @@
       '<div class="srow"><span>إشعارات التطبيق</span>' +
         '<span class="dot-badge' + (ok ? '' : ' bad') + '"><i></i>' + (ok ? 'مفعّلة' : 'غير مفعّلة') + '</span></div>' +
       (ok ? '' : '<button class="btn-teal" style="width:100%;margin-top:8px" data-act="askNotif" data-arg="[]">اسمح بالإشعارات</button>') +
-      '<button class="btn-line" style="width:100%;margin-top:8px" data-act="stopAdhan" data-arg="[]">إيقاف الأذان إذا كان جاريًا</button>' +
       '</div>';
   };
 
@@ -9638,7 +9644,7 @@
     ['more', 'المزيد']
   ];
   var MORE_MAP = {
-    'الشاشة الرئيسية': 'personal',
+    'الشاشة الرئيسية': 'more',
     'تعديل البيانات الشخصية': 'personal',
     'الإشعارات': 'notif',
     'إشعارات المناسبات': 'notif',
@@ -9780,12 +9786,6 @@
         window.App.countryField('pf-country', (A.state().profile || {}).country) +
         '<button class="btn-teal" style="width:100%;margin-top:12px" data-act="saveProfile" data-arg="[]">حفظ</button>') +
 
-      '<div class="grp">الشاشة الرئيسية</div>' +
-      App.ui.card(
-        '<div class="rowlink" data-act="go" data-arg="[&quot;homecfg&quot;]"><span>إعدادات الشاشة الرئيسية</span>' + A.IC.chev + '</div>' +
-        '<div class="rowlink" data-act="go" data-arg="[&quot;homevid&quot;]"><span>إعدادات الفيديو</span>' + A.IC.chev + '</div>' +
-        '<div class="hint">التمدد والخلفية وشكل المؤقت ومقاطع أوقات الصلاة وفيديو الجمعة.</div>'
-      ) +
 
 '<div class="grp">الإشعارات</div>' +
       App.ui.card(
@@ -9832,9 +9832,6 @@
         seg([['auto', 'حسب النظام'], ['light', 'فاتح'], ['dark', 'داكن']], st.theme || 'auto', 'setTheme') +
         '<div class="hint">' + A.t("«حسب النظام» يتبع التطبيق مظهر النظام تلقائيًا.") + '</div>' +
         '<div class="srow palette-heading"><span>ألوان الواجهة</span></div>' + paletteChoices() +
-        ((window.App && window.App.canVibrate && window.App.canVibrate())
-          ? '<div class="srow" style="margin-top:6px"><span>اهتزاز عند التسبيح</span>' + sw(st.vibrate !== false, 'toggleVibrate') + '</div>'
-          : '<div class="srow" style="margin-top:6px"><span>اهتزاز عند التسبيح</span><b style="font-size:12px;color:var(--muted);max-width:62%;text-align:left;line-height:1.6">المتصفح ده مش بيدعم الاهتزاز — بيشتغل في تطبيق أندرويد</b></div>') +
       '</div>' +
 
       '<div class="grp">الصلاة والمواقيت</div>' +
@@ -9866,6 +9863,12 @@
         '<div class="hint">' + A.t('التقويم أم القرى. لو بلدك متقدم أو متأخر يوم، ظبّطه من هنا وبيتطبّق في كل التطبيق.') + '</div>' 
       ) +
 
+      '<div class="grp">الشاشة الرئيسية</div>' +
+      App.ui.card(
+        '<div class="rowlink" data-act="go" data-arg="[&quot;homecfg&quot;]"><span>إعدادات الشاشة الرئيسية</span>' + A.IC.chev + '</div>' +
+        '<div class="rowlink" data-act="go" data-arg="[&quot;homevid&quot;]"><span>إعدادات الفيديو</span>' + A.IC.chev + '</div>' +
+        '<div class="hint">التمدد والخلفية وشكل المؤقت ومقاطع أوقات الصلاة وفيديو الجمعة.</div>'
+      ) +
       '<div class="grp">المصحف والتلاوة</div>' +
       App.ui.card(
         '<div class="rowlink" data-act="mushafSettings" data-arg="[]"><span>إعدادات المصحف</span><span class="val">حجم الخط · القارئ · المرجعيات</span></div>' +
@@ -11407,11 +11410,14 @@
      الصوت مقفول افتراضيًا، ومفيش أي ملفات صوت: نغمة قصيرة من مذبذب بسيط
      بتبان بس لو المستخدم فتحها، وبعدها بتتقفل لوحدها. */
   function buzz(ms) {
-    var m = st();
-    if (!m.vibe) return;
+    var m = st(), s = (S().settings) || {};
+    /* المفتاح واحد في المكانين: مقفول في أي واحد منهم يبقى مقفول */
+    if (!m.vibe || s.vibrate === false) return;
+    var pat = ms || 30;
     try {
-      if (window.App && window.App.haptic) { window.App.haptic(ms || 20, true); return; }
-      if (navigator.vibrate) navigator.vibrate(ms || 20);
+      if (window.Android && window.Android.vibrate) { window.Android.vibrate(pat); return; }
+      if (navigator.vibrate) { navigator.vibrate(pat); return; }
+      if (window.App && window.App.haptic) window.App.haptic(pat, true);
     } catch (e) {}
   }
   var actx = null;
@@ -11510,15 +11516,16 @@
         '<div class="card-h" style="margin:0 0 8px"><h3 style="font-size:14px">هدف الذكر</h3>' +
         '<span class="muted" style="font-size:12px" id="msbPct">' + A.arNum(Math.round(goalPct(n, g) * 100)) + '%</span></div>' +
         '<div class="chips msb-chips" style="margin:0">' + goals + '</div>' +
-        '<div class="msb-acts">' +
+        '<div class="srow" style="border-top:1px solid var(--line);margin-top:10px">' +
+          '<span>اهتزاز عند التسبيح</span>' +
           (vibOk
-            ? '<button class="btn-line' + (m.vibe ? ' on' : '') + '" data-act="msbVibe" data-arg="[]" aria-pressed="' + (m.vibe ? 'true' : 'false') + '">' +
-                (m.vibe ? 'الاهتزاز مفتوح' : 'الاهتزاز مقفول') + '</button>'
-            : '') +
+            ? '<button class="switch' + (m.vibe ? ' on' : '') + '" data-act="msbVibe" data-arg="[]" aria-pressed="' + (m.vibe ? 'true' : 'false') + '"><i></i></button>'
+            : '<b style="font-size:12px;color:var(--muted);max-width:62%;text-align:left;line-height:1.6">المتصفح ده مش بيدعم الاهتزاز — بيشتغل في تطبيق أندرويد</b>') +
+        '</div>' +
+        '<div class="msb-acts">' +
           '<button class="btn-line' + (m.sound ? ' on' : '') + '" data-act="msbSound" data-arg="[]" aria-pressed="' + (m.sound ? 'true' : 'false') + '">' +
             (m.sound ? 'الصوت مفتوح' : 'الصوت مقفول') + '</button>' +
         '</div>' +
-        (vibOk ? '' : '<div class="msb-hint" style="margin-top:10px;line-height:1.8">الاهتزاز مش مدعوم في المتصفح ده — بيشتغل في تطبيق أندرويد.</div>') +
       '</div>' +
 
       statsHTML(m) + sessionsHTML(m) + '<div style="height:14px"></div>';
@@ -12453,8 +12460,38 @@
       el.setAttribute('playsinline', '');
       /* الملفات بتتحمّل من كاش الـSW، فالتشغيل بيشتغل أوفلاين بعد أول مرة */
       try { el.crossOrigin = null; } catch (e) {}
+      /* لو الصوت اتوقف من بره التطبيق (زرار إيقاف الوسائط أو سحب الإشعار)
+         بنعتبر الأذان خلص، فمافيش استئناف تلقائي */
+      el.addEventListener('pause', function () {
+        if (manual) { manual = false; mediaClear(); }
+      });
+      el.addEventListener('ended', function () { manual = false; mediaClear(); });
     }
     return el;
+  }
+
+  /* ---------- إيقاف تلقائي ----------
+     الأذان بيقف لوحده لو المستخدم سحب إشعار الأذان، أو وقّفه من إشعار
+     الوسائط اللي أندرويد بيعمله (سحب أو زرار إيقاف). */
+  function mediaArm() {
+    try {
+      if (!navigator.mediaSession) return;
+      if (window.MediaMetadata) {
+        try { navigator.mediaSession.metadata = new window.MediaMetadata({ title: 'رفيق · الأذان', artist: 'رفيق' }); } catch (e) {}
+      }
+      navigator.mediaSession.setActionHandler('pause', function () { stop(); });
+      navigator.mediaSession.setActionHandler('stop', function () { stop(); });
+      navigator.mediaSession.playbackState = 'playing';
+    } catch (e) {}
+  }
+  function mediaClear() {
+    try {
+      if (!navigator.mediaSession) return;
+      navigator.mediaSession.playbackState = 'none';
+      try { navigator.mediaSession.metadata = null; } catch (e) {}
+      navigator.mediaSession.setActionHandler('pause', null);
+      navigator.mediaSession.setActionHandler('stop', null);
+    } catch (e) {}
   }
 
   /* ---------- فتح قفل الصوت ----------
@@ -12503,6 +12540,8 @@
       if (!window.Notification || Notification.permission !== 'granted') return;
       if (!document.hidden) return;   /* الشاشة مفتوحة: الصوت كفاية */
       var n = new Notification(title, { body: body, icon: 'icons/icon-192.png', tag: 'adhan' });
+      /* سحب/قفل إشعار الأذان بيوقف الصوت فورًا */
+      n.onclose = function () { try { stop(); } catch (e) {} };
       setTimeout(function () { try { n.close(); } catch (e) {} }, 60000);
     } catch (e) {}
   }
@@ -12523,12 +12562,14 @@
       });
     }
     if (why === 'time' || why === 'remind') unlocked = true;
+    mediaArm();
     return true;
   }
   function play(id, why) { return playSrc(srcFor(id), why); }
 
   function stop() {
     manual = false;
+    mediaClear();
     if (!el) return;
     try { el.pause(); el.currentTime = 0; } catch (e) {}
   }

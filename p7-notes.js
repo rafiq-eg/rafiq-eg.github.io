@@ -232,8 +232,7 @@
         '<div class="muted" style="font-size:12.5px;line-height:1.8">' +
         (notifOk ? A.t('يعمل الأذان تلقائيًا عند دخول الوقت، حتى إذا كان التطبيق مغلقًا.') : 'الإشعارات غير مفعّلة — اسمح بالإشعارات لتفعيل تنبيه الأذان.') + '</div>' +
         (notifOk ? '' : '<button class="btn-teal" style="width:100%;margin-top:10px" data-act="askNotif" data-arg="[]">اسمح بالتنبيهات</button>') +
-        '<div class="rowlink" style="margin-top:6px" data-act="go" data-arg="[&quot;more&quot;]"><span>صوت الأذان وصلوات الأذان والتذكير</span>' + A.IC.chev + '</div>' +
-        '<button class="btn-line" style="width:100%;margin-top:8px" data-act="stopAdhan" data-arg="[]">إيقاف الأذان إذا كان جاريًا</button></div>' +
+        '</div>' +
       '<div style="height:14px"></div>';
   };
 

@@ -94,11 +94,14 @@
      الصوت مقفول افتراضيًا، ومفيش أي ملفات صوت: نغمة قصيرة من مذبذب بسيط
      بتبان بس لو المستخدم فتحها، وبعدها بتتقفل لوحدها. */
   function buzz(ms) {
-    var m = st();
-    if (!m.vibe) return;
+    var m = st(), s = (S().settings) || {};
+    /* المفتاح واحد في المكانين: مقفول في أي واحد منهم يبقى مقفول */
+    if (!m.vibe || s.vibrate === false) return;
+    var pat = ms || 30;
     try {
-      if (window.App && window.App.haptic) { window.App.haptic(ms || 20, true); return; }
-      if (navigator.vibrate) navigator.vibrate(ms || 20);
+      if (window.Android && window.Android.vibrate) { window.Android.vibrate(pat); return; }
+      if (navigator.vibrate) { navigator.vibrate(pat); return; }
+      if (window.App && window.App.haptic) window.App.haptic(pat, true);
     } catch (e) {}
   }
   var actx = null;
@@ -197,15 +200,16 @@
         '<div class="card-h" style="margin:0 0 8px"><h3 style="font-size:14px">هدف الذكر</h3>' +
         '<span class="muted" style="font-size:12px" id="msbPct">' + A.arNum(Math.round(goalPct(n, g) * 100)) + '%</span></div>' +
         '<div class="chips msb-chips" style="margin:0">' + goals + '</div>' +
-        '<div class="msb-acts">' +
+        '<div class="srow" style="border-top:1px solid var(--line);margin-top:10px">' +
+          '<span>اهتزاز عند التسبيح</span>' +
           (vibOk
-            ? '<button class="btn-line' + (m.vibe ? ' on' : '') + '" data-act="msbVibe" data-arg="[]" aria-pressed="' + (m.vibe ? 'true' : 'false') + '">' +
-                (m.vibe ? 'الاهتزاز مفتوح' : 'الاهتزاز مقفول') + '</button>'
-            : '') +
+            ? '<button class="switch' + (m.vibe ? ' on' : '') + '" data-act="msbVibe" data-arg="[]" aria-pressed="' + (m.vibe ? 'true' : 'false') + '"><i></i></button>'
+            : '<b style="font-size:12px;color:var(--muted);max-width:62%;text-align:left;line-height:1.6">المتصفح ده مش بيدعم الاهتزاز — بيشتغل في تطبيق أندرويد</b>') +
+        '</div>' +
+        '<div class="msb-acts">' +
           '<button class="btn-line' + (m.sound ? ' on' : '') + '" data-act="msbSound" data-arg="[]" aria-pressed="' + (m.sound ? 'true' : 'false') + '">' +
             (m.sound ? 'الصوت مفتوح' : 'الصوت مقفول') + '</button>' +
         '</div>' +
-        (vibOk ? '' : '<div class="msb-hint" style="margin-top:10px;line-height:1.8">الاهتزاز مش مدعوم في المتصفح ده — بيشتغل في تطبيق أندرويد.</div>') +
       '</div>' +
 
       statsHTML(m) + sessionsHTML(m) + '<div style="height:14px"></div>';

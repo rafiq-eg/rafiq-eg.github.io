@@ -47,8 +47,38 @@
       el.setAttribute('playsinline', '');
       /* الملفات بتتحمّل من كاش الـSW، فالتشغيل بيشتغل أوفلاين بعد أول مرة */
       try { el.crossOrigin = null; } catch (e) {}
+      /* لو الصوت اتوقف من بره التطبيق (زرار إيقاف الوسائط أو سحب الإشعار)
+         بنعتبر الأذان خلص، فمافيش استئناف تلقائي */
+      el.addEventListener('pause', function () {
+        if (manual) { manual = false; mediaClear(); }
+      });
+      el.addEventListener('ended', function () { manual = false; mediaClear(); });
     }
     return el;
+  }
+
+  /* ---------- إيقاف تلقائي ----------
+     الأذان بيقف لوحده لو المستخدم سحب إشعار الأذان، أو وقّفه من إشعار
+     الوسائط اللي أندرويد بيعمله (سحب أو زرار إيقاف). */
+  function mediaArm() {
+    try {
+      if (!navigator.mediaSession) return;
+      if (window.MediaMetadata) {
+        try { navigator.mediaSession.metadata = new window.MediaMetadata({ title: 'رفيق · الأذان', artist: 'رفيق' }); } catch (e) {}
+      }
+      navigator.mediaSession.setActionHandler('pause', function () { stop(); });
+      navigator.mediaSession.setActionHandler('stop', function () { stop(); });
+      navigator.mediaSession.playbackState = 'playing';
+    } catch (e) {}
+  }
+  function mediaClear() {
+    try {
+      if (!navigator.mediaSession) return;
+      navigator.mediaSession.playbackState = 'none';
+      try { navigator.mediaSession.metadata = null; } catch (e) {}
+      navigator.mediaSession.setActionHandler('pause', null);
+      navigator.mediaSession.setActionHandler('stop', null);
+    } catch (e) {}
   }
 
   /* ---------- فتح قفل الصوت ----------
@@ -97,6 +127,8 @@
       if (!window.Notification || Notification.permission !== 'granted') return;
       if (!document.hidden) return;   /* الشاشة مفتوحة: الصوت كفاية */
       var n = new Notification(title, { body: body, icon: 'icons/icon-192.png', tag: 'adhan' });
+      /* سحب/قفل إشعار الأذان بيوقف الصوت فورًا */
+      n.onclose = function () { try { stop(); } catch (e) {} };
       setTimeout(function () { try { n.close(); } catch (e) {} }, 60000);
     } catch (e) {}
   }
@@ -117,12 +149,14 @@
       });
     }
     if (why === 'time' || why === 'remind') unlocked = true;
+    mediaArm();
     return true;
   }
   function play(id, why) { return playSrc(srcFor(id), why); }
 
   function stop() {
     manual = false;
+    mediaClear();
     if (!el) return;
     try { el.pause(); el.currentTime = 0; } catch (e) {}
   }
