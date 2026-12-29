@@ -2393,3 +2393,30 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .rd-ims-t>div>span{display:block;font-size:9.5px;color:var(--muted);margin-bottom:2px}
 .rd-ims-t>div>b{display:block;font-size:11.5px;font-weight:800;color:var(--ink);direction:ltr}
 .rd-ims-r.on .rd-ims-t>div{background:var(--card)}
+
+/* تبويبات صفحة رمضان */
+.rd-tabs{display:flex;gap:5px;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:4px;margin:0 0 12px}
+.rd-tab{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:11px;font-family:inherit;font-size:13px;font-weight:800;color:var(--muted);cursor:pointer}
+.rd-tab.on{background:var(--card);color:var(--teal);box-shadow:0 1px 3px rgba(0,0,0,.07)}
+/* الإمساكية كصفحة لوحدها */
+.ims-top{margin-bottom:12px}
+.ims-top-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.ims-top-h h3{margin:0;font-size:15px;font-weight:800;color:var(--ink)}
+.rd-mnav{display:flex;gap:6px;margin-top:12px}
+.rd-mnav button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--muted);font-family:inherit;font-size:12.5px;font-weight:800;padding:10px 6px;border-radius:11px;cursor:pointer}
+.rd-mnav button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.ims-d{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 13px;margin-bottom:10px}
+.ims-d.on{border-color:var(--teal);background:var(--teal-tint)}
+.ims-dh{display:flex;align-items:center;gap:10px}
+.ims-n{width:36px;height:36px;border-radius:11px;background:var(--teal-tint);color:var(--teal);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;flex:none}
+.ims-d.on .ims-n{background:var(--card)}
+.ims-dt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ims-dt b{font-size:14px;font-weight:800;color:var(--ink)}
+.ims-dt span{font-size:11.5px;color:var(--muted);font-weight:700}
+.ims-today{margin-inline-start:auto;background:var(--teal);color:#fff;font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:8px}
+.ims-tt{display:flex;gap:4px;margin-top:10px}
+.ims-c{flex:1;text-align:center;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:6px 0 5px}
+.ims-c>span{display:block;font-size:9.5px;color:var(--muted);margin-bottom:3px}
+.ims-c>b{display:block;font-size:12.5px;font-weight:800;color:var(--ink);direction:ltr;white-space:nowrap}
+.ims-c.key{background:var(--teal-tint);border-color:transparent}
+.ims-c.key>b{color:var(--teal)}
