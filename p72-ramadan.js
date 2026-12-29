@@ -12,7 +12,7 @@
 
   var HIJRI_Y = 1448, HIJRI_M = 9;   /* رمضان ١٤٤٨ */
   var AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-  var WD_S = ['أحد', 'اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت'];   /* أسماء الأيام مختصرة عشان الجدول يدخل في الشاشة */
+  var WD_FULL = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
   /* ---------- تحويل التاريخ ---------- */
   function jdnOf(y, m, d) {
@@ -54,16 +54,18 @@
       '<div style="background:linear-gradient(135deg,var(--teal-tint,#E8F3EF),var(--card));padding:18px 16px 16px">' +
         '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">' +
           '<span style="display:inline-flex;width:30px;height:30px;align-items:center;justify-content:center;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--teal)">' + A.IC.moon + '</span>' +
-          '<div style="font-size:12.5px;color:var(--muted)">' + esc(sname) + ' · آية ١٨٥</div>' +
+          '<div style="font-family:QuranPage,Tajawal,sans-serif;font-size:13px;color:var(--muted)">' + esc(sname) + ' · آية ١٨٥</div>' +
         '</div>' +
-        '<div style="font-family:\'Amiri Quran\',\'Scheherazade New\',serif;font-size:19px;line-height:2.15;text-align:center;color:var(--ink)">' +
+        '<div dir="rtl" style="font-family:QuranPage,Tajawal,sans-serif;font-size:20px;line-height:2.15;text-align:center;color:var(--ink)">' +
           esc(txt) +
         '</div>' +
-        '<div style="text-align:center;margin-top:10px;font-size:12px;color:var(--muted)">﴿ ' + esc(txt.split(/\s+/).slice(0, 4).join(' ')) + ' ﴾</div>' +
+        '<div dir="rtl" style="font-family:QuranPage,Tajawal,sans-serif;text-align:center;margin-top:10px;font-size:13px;color:var(--muted)">﴿ ' + esc(txt.split(/\s+/).slice(0, 4).join(' ')) + ' ﴾</div>' +
       '</div></div>';
   }
 
   /* ---------- الإمساكية ---------- */
+  var SAL = [['fajr', 'الفجر'], ['sunrise', 'الشروق'], ['dhuhr', 'الظهر'], ['asr', 'العصر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']];
+
   function imsakiyaCard(days) {
     var c = A.city();
     var st = S();
@@ -71,26 +73,37 @@
     var method = (window.Prayer && window.Prayer.METHODS && window.Prayer.METHODS[mk] && window.Prayer.METHODS[mk].name) ? String(window.Prayer.METHODS[mk].name) : mk;
     var madhab = (st.settings && st.settings.madhab === 'hanafi') ? 'الحنفي' : 'الجمهور';
     var todayKey = A.ymd(new Date());
-    var h = '<div class="card"><div class="card-h"><h3>إمساكية رمضان ' + an(HIJRI_Y) + '</h3>' +
+    var first = days[0], last = days[days.length - 1];
+    var span = AR_MONTHS[first.m - 1] + (last.m !== first.m ? ' – ' + AR_MONTHS[last.m - 1] : '') + ' ' + an(last.y);
+
+    var h = '<div class="card"><div class="card-h"><h3>إمساكية رمضان ' + an(HIJRI_Y) + ' هـ</h3>' +
       '<span class="pill p-low">' + an(days.length) + ' يوم</span></div>' +
-      '<div class="muted" style="font-size:12px;line-height:1.9;margin-bottom:8px">' + esc(c.n) + ' · طريقة الحساب: ' + esc(method) + ' · العصر: مذهب ' + madhab + '</div>' +
-      '<div class="hz-tbl-wrap"><table class="hz-tbl" style="font-size:11px"><thead><tr>' +
-      '<th>اليوم</th><th>رمضان</th><th>ميلادي</th><th>فجر</th><th>شروق</th><th>ظهر</th><th>عصر</th><th>مغرب</th><th>عشاء</th>' +
-      '</tr></thead><tbody>';
+      '<div class="muted" style="font-size:11.5px;line-height:1.9">' + esc(span) + ' · ' + esc(c.n) + ' · ' + esc(method) + ' · العصر: مذهب ' + madhab + '</div>' +
+      '<div class="rd-ims">';
+
+    var curM = -1;
     for (var i = 0; i < days.length; i++) {
       var d = days[i], t = null;
       try { t = A.timesFor(d.date); } catch (e) { t = null; }
+      if (d.m !== curM) {
+        curM = d.m;
+        h += '<div class="rd-ims-m">' + AR_MONTHS[d.m - 1] + ' ' + an(d.y) + '</div>';
+      }
       var isToday = A.ymd(d.date) === todayKey;
-      h += '<tr class="' + (isToday ? 'on' : '') + '">' +
-        '<td class="hz-tbl-n">' + WD_S[d.date.getDay()] + '</td>' +
-        '<td style="white-space:nowrap">' + an(d.hd) + '</td>' +
-        '<td style="white-space:nowrap">' + an(d.d) + ' ' + AR_MONTHS[d.m - 1] + '</td>' +
-        (t ? ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].map(function (k) {
-          return '<td dir="ltr" style="white-space:nowrap">' + (t[k] == null ? '—' : A.fmtT(t[k])) + '</td>';
-        }).join('') : '<td colspan="6">—</td>') +
-        '</tr>';
+      h += '<div class="rd-ims-r' + (isToday ? ' on' : '') + '">' +
+        '<div class="rd-ims-h">' +
+          '<span class="rd-ims-n">' + an(d.hd) + ' رمضان</span>' +
+          '<span class="rd-ims-d">' + WD_FULL[d.date.getDay()] + '</span>' +
+          '<span class="rd-ims-g">' + an(d.d) + ' ' + AR_MONTHS[d.m - 1] + ' ' + an(d.y) + '</span>' +
+        '</div>' +
+        '<div class="rd-ims-t">' +
+          SAL.map(function (x) {
+            var v = t ? t[x[0]] : null;
+            return '<div><span>' + x[1] + '</span><b>' + (v == null ? '—' : A.fmtT(v)) + '</b></div>';
+          }).join('') +
+        '</div></div>';
     }
-    h += '</tbody></table></div>' +
+    h += '</div>' +
       '<div class="muted" style="font-size:11.5px;margin-top:10px;line-height:1.9">' +
       'المواقيت محسوبة لـ ' + esc(c.n) + ' بنفس محرك مواقيت الصلاة في الموقع. بداية الشهر بتتأكد بالرؤية، فممكن تفرق يوم قبل أو بعد.' +
       '</div></div>';
