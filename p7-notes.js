@@ -227,10 +227,6 @@
           ' سجّل صيامك وأيام القضاء وأيام الصيام الجاية في مكان واحد.</div>' +
           '<div class="muted" style="font-size:12px;margin-top:6px">اضغط لفتح قسم الصيام</div></div>';
       })() +
-      '<div class="card"><div class="card-h"><h3>تقويم الشهر</h3>' +
-        '<span class="muted" style="font-size:12px">' + A.esc(monthLabel()) + '</span></div>' +
-        monthTable() +
-        '<div class="hint">اضغط على أي يوم لعرض جميع مواقيته.</div></div>' +
       '<div class="card"><div class="card-h"><h3>الأذان</h3>' +
         '<button class="switch' + (st.adhanOn ? ' on' : '') + '" data-act="toggleAdhan" data-arg="[]"><i></i></button></div>' +
         '<div class="muted" style="font-size:12.5px;line-height:1.8">' +
