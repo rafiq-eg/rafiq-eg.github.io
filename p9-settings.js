@@ -4,7 +4,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.101';
+  var VERSION = '1.13.102';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -381,6 +381,37 @@
     'استعادة': 'more',
     'عن التطبيق': 'more'
   };
+
+  /* ---------- عن التطبيق ----------
+     قسم جوه تبويب «المزيد»: الشعار، رسالة التطبيق، الصدقة الجارية،
+     الاسم/الإصدار/آخر تحديث، إيه الجديد، الخصوصية، المصادر، تنبيه المواقيت،
+     المطور، وزر المشاركة. */
+  var AB_IC = {
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10" width="15" height="10.5" rx="3"/><path d="M8 10V7.4a4 4 0 0 1 8 0V10"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20.2a7.2 7.2 0 0 1 14.4 0"/></svg>',
+    flag: '<svg viewBox="0 0 22 15" aria-hidden="true"><rect width="22" height="15" fill="#000"/><rect y="5" width="22" height="5" fill="#fff"/><rect y="10" width="22" height="5" fill="#109D58"/><path d="M0 0 9 7.5 0 15Z" fill="#E4312B"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#E06B5B" d="M12 20.4S4 15.6 4 10.4A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 8 2.8c0 5.2-8 10-8 10z"/></svg>'
+  };
+  function abLabel(icon, text) {
+    return '<div class="grp2"><span class="g2i">' + icon + '</span><span>' + text + '</span></div>';
+  }
+  var SADAQA_MAP = '<svg class="sad-map" viewBox="0 0 100.0 271.85" aria-label="خريطة فلسطين" role="img"><path d="M100.00 31.92 L99.32 33.33 L98.69 33.65 L97.44 36.05 L97.02 37.21 L97.33 38.36 L96.81 40.03 L93.77 43.59 L92.41 45.68 L91.10 46.15 L88.38 47.83 L85.98 49.92 L85.24 50.24 L83.67 50.13 L82.73 50.76 L81.84 51.96 L80.59 53.01 L80.80 54.06 L81.32 54.37 L81.32 54.68 L80.90 54.79 L80.90 55.31 L81.21 55.83 L81.74 58.66 L81.58 58.92 L81.37 58.50 L80.95 59.45 L80.48 59.08 L80.90 60.86 L80.12 60.91 L80.06 61.49 L80.90 61.80 L81.74 62.95 L81.74 63.37 L81.27 63.53 L80.59 64.42 L80.48 64.84 L81.32 65.36 L81.32 65.78 L80.48 66.20 L80.90 66.72 L80.06 67.24 L80.48 67.56 L80.06 67.66 L80.48 68.71 L79.64 69.13 L80.90 71.64 L80.64 71.90 L80.59 71.43 L80.12 71.38 L80.06 71.95 L80.38 72.48 L80.38 74.67 L80.90 75.61 L80.59 76.45 L80.59 78.13 L80.80 79.17 L81.32 80.01 L80.69 80.43 L80.48 81.06 L81.32 81.16 L80.27 85.14 L80.48 86.71 L79.75 87.34 L80.06 88.07 L79.02 90.27 L79.64 91.52 L78.70 92.26 L78.39 93.41 L78.49 96.76 L79.12 98.22 L79.23 100.21 L79.75 101.36 L79.54 102.09 L78.60 102.51 L78.49 103.35 L79.85 108.48 L79.23 109.52 L79.23 110.15 L80.48 113.81 L78.60 115.91 L75.77 122.29 L74.73 128.47 L74.31 138.72 L73.26 141.76 L72.00 143.96 L72.53 144.48 L72.42 145.94 L70.85 148.98 L71.69 152.85 L73.16 155.78 L73.57 157.56 L73.47 159.24 L70.54 165.31 L70.23 167.09 L70.23 169.49 L69.60 170.64 L67.19 173.05 L66.46 174.52 L66.14 179.33 L64.26 181.42 L63.95 182.16 L63.00 186.55 L59.55 193.46 L56.93 201.94 L56.62 203.82 L55.57 206.44 L55.57 208.32 L56.72 210.31 L56.93 211.15 L56.83 212.40 L55.68 214.60 L55.26 217.84 L54.74 219.31 L54.74 221.51 L55.89 225.59 L55.89 228.00 L54.84 230.40 L52.33 234.28 L51.70 236.68 L51.70 237.73 L50.97 239.30 L50.55 241.60 L50.24 247.46 L46.99 256.57 L46.68 260.75 L46.26 262.11 L45.21 263.89 L44.58 267.77 L42.07 271.85 Z M40.71 271.85 L38.72 267.77 L38.41 266.51 L38.51 261.38 L37.15 255.10 L32.03 240.66 L31.71 235.85 L23.76 212.72 L23.13 211.67 L20.25 209.11 L19.36 208.01 L19.26 206.65 L19.88 204.03 L19.88 202.98 L18.21 200.58 L17.90 196.60 L16.54 191.16 L7.64 167.50 L1.67 148.56 L0.00 145.11 L0.99 144.43 L2.35 142.86 L4.81 140.71 L6.02 138.46 L8.79 136.53 L9.73 134.54 L14.34 129.72 L16.01 127.32 L17.06 125.22 L18.52 123.34 L24.18 113.81 L28.78 103.24 L30.35 100.63 L32.13 94.87 L32.03 93.51 L32.97 92.67 L37.78 77.71 L41.23 60.33 L41.97 58.03 L42.28 54.68 L42.60 53.95 L42.49 52.59 L43.85 47.36 L44.17 40.87 L44.69 39.51 L45.58 39.04 L46.42 39.14 L47.67 40.08 L48.93 40.19 L51.28 37.41 L52.01 34.17 L51.91 33.75 L51.18 33.33 L51.60 32.50 L52.01 28.00 L53.06 24.75 L52.75 23.39 L53.58 22.45 L53.27 21.93 L58.35 22.29 L59.39 21.56 L61.28 21.77 L63.27 21.04 L64.31 21.04 L65.62 21.93 L67.03 24.18 L67.87 24.28 L71.22 23.34 L74.15 22.08 L75.82 21.98 L76.40 20.46 L77.86 17.95 L78.18 16.27 L78.28 12.51 L78.60 11.25 L79.96 8.63 L80.64 8.48 L81.95 10.41 L83.25 11.41 L83.31 11.04 L84.14 10.20 L84.25 9.37 L84.93 8.90 L86.08 8.90 L86.55 8.01 L88.91 5.55 L91.52 5.13 L92.99 4.29 L94.09 3.19 L95.13 0.99 L96.13 0.00 L95.76 0.58 L95.76 1.83 L95.34 2.98 L93.93 4.29 L92.62 4.87 L94.92 6.33 L92.94 9.05 L93.51 9.84 L95.03 10.83 L95.24 14.08 L96.60 14.81 L96.81 17.01 L95.45 19.20 L95.45 20.25 L97.75 21.19 L97.54 22.55 L98.27 28.83 L100.00 31.82 Z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+  var ABOUT_UPDATED = '2026-12-29';
+  var ABOUT_UPDATES = [
+    ['1.13.102', 'قسم «عن التطبيق» جوه «المزيد»: الإصدار وآخر تحديث وإيه الجديد والمصادر والخصوصية.'],
+    ['1.13.101', 'خانة اسم واحدة في «بياناتي»، تكتب فيها عربي أو إنجليزي.'],
+    ['1.13.100', 'الأذان بيشتغل من غير مشغل صوت، وإشعاره فيه زرار «إيقاف الأذان».'],
+    ['1.13.99', 'إعدادات الشاشة الرئيسية وإعدادات الفيديو اتنقلوا لتبويب «المزيد».'],
+    ['1.13.97', 'مفتاح الاهتزاز في شاشة الأذكار وشاشة المسبحة، والاهتزاز نفسه اشتغل.'],
+    ['1.13.94', 'الإعدادات بقت خمسة تبويبات: بياناتي · الإشعارات · الصلاة · المظهر · المزيد.'],
+    ['1.13.91', 'تذكير الصيام: الاتنين والخميس والأيام البيض، وله إشعار لوحده.'],
+    ['1.13.90', 'إشعارات المناسبات مرتبة بأقرب موعد جاي لكل مناسبة.']
+  ];
+  function aboutDate(iso) {
+    var m = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    var d = new Date(iso + 'T00:00:00');
+    return A.arNum(d.getDate()) + ' ' + m[d.getMonth()] + ' ' + A.arNum(d.getFullYear());
+  }
   function moreTab() {
     var st = S();
     if (!st.settings || typeof st.settings !== 'object') st.settings = {};
@@ -414,7 +445,7 @@
       if (k.classList && k.classList.contains('grp')) {
         cur = document.createElement('div');
         cur.className = 'msec';
-        cur.setAttribute('data-tab', MORE_MAP[(k.textContent || '').trim()] || 'more');
+        cur.setAttribute('data-tab', k.getAttribute('data-tab') || MORE_MAP[(k.textContent || '').trim()] || 'more');
         wrap.insertBefore(cur, k);
         cur.appendChild(k);
       } else if (cur) {
@@ -442,6 +473,20 @@
     var btns = host.querySelectorAll('.mtab');
     for (var k = 0; k < btns.length; k++) btns[k].classList.toggle('on', btns[k].getAttribute('data-tab') === id);
     try { window.scrollTo(0, 0); } catch (e) {}
+  });
+
+  if (App.action) App.action('aboutShare', function () {
+    var url = location.origin + location.pathname;
+    var text = 'رفيق — رفيقك في يومك: المصحف والأذكار ومواقيت الصلاة ومهامك وأهدافك في مكان واحد، على جهازك دون حساب ولا تتبّع.';
+    if (navigator.share) {
+      navigator.share({ title: 'رفيق', text: text, url: url }).catch(function () {});
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function () { A.toast('اتنسخ رابط التطبيق'); }, function () { A.toast(url); });
+      return;
+    }
+    A.toast(url);
   });
 
   App.screens.more = function () {
@@ -620,22 +665,50 @@
         '<div class="hint">' + A.t('ترجّع إعدادات الشاشة الرئيسية والفيديو (التمدد، الخلفية، المقاطع، شكل المؤقت) زي الأول. بياناتك التانية ما تتأثرش.') + '</div>'
       ) +
 
-      '<div class="grp">عن التطبيق</div>' +
+      '<div class="grp grp-about" data-tab="more"><span class="g2i">' + A.IC.spark + '</span><span>عــن الــتــطــبــيــق</span><span class="g2i">' + A.IC.spark + '</span></div>' +
+      '<div class="about-hero"><img class="about-logo" src="icons/icon-192.png" alt="رفيق"></div>' +
       App.ui.card(
-        '<div class="srow"><span>الاسم</span><b>خالد يسري</b></div>' +
+        '<div class="about-p">صُمِّم «رفيق» ليكون رفيقك.</div>' +
+        '<div class="about-p">يجمع لك يومك في مكان واحد: المصحف بترتيل وتسميع وتفسير من كتب العلماء، والأذكار والمسبحة، ومواقيت الصلاة والأذان واتجاه القبلة، ومهامك وأهدافك وملاحظاتك ووِردك اليومي.</div>' +
+        '<div class="about-p">كل ذلك على جهازك، دون حساب ولا تتبّع، ومعظمه يعمل دون إنترنت.</div>' +
+        '<div class="about-p">غايته أن يخفّف عنك، ويعينك على وِردك ووقتك، وأن يبقى مجانيًا.</div>'
+      ) +
+      '<div class="about-rule"></div>' +
+      '<div class="about-sadaqa">' +
+        '<div class="sad-head"><span class="sad-flag">' + AB_IC.flag + '</span><span>صدقة جارية</span><span class="sad-heart">' + AB_IC.heart + '</span></div>' +
+        SADAQA_MAP +
+        '<div class="sad-text">وهذا العمل صدقة جارية عني وعن أهلي وأهلنا في غزة وفلسطين، وعن كل من ساهم في نشره، وعن جميع المسلمين، الأحياء منهم والأموات. نسأل الله القبول والإخلاص في العمل، وأن يتقبل من صالح أعمالنا.</div>' +
+      '</div>' +
+      '<div class="about-rule"></div>' +
+      abLabel(A.IC.books, 'المصادر') +
+      App.ui.card(
+        '<div class="about-src"><div class="as-l">المصحف والتفسير</div><div class="as-v">ابن كثير · السعدي · الواحدي</div></div>' +
+        '<div class="about-src"><div class="as-l">المواقيت</div><div class="as-v">محسوبة فلكيًا على جهازك</div></div>'
+      ) +
+      abLabel(A.IC.icPrayer, 'المواقيت') +
+      App.ui.card(
+        '<div class="about-p" style="margin:0">المواقيت محسوبة على جهازك، وممكن تفرق دقيقة أو دقيقتين عن مسجدك.</div>'
+      ) +
+      abLabel(AB_IC.lock, 'الخصوصية') +
+      App.ui.card(
+        '<div class="srow"><span>بياناتك</span><b>على جهازك</b></div>' +
+        '<div class="srow"><span>حساب</span><b>مفيش حساب</b></div>' +
+        '<div class="srow"><span>تتبّع</span><b>مفيش تتبّع</b></div>'
+      ) +
+      abLabel(A.IC.spark, 'الإصدار') +
+      App.ui.card(
+        '<div class="srow"><span>الاسم</span><b>رفيق</b></div>' +
         '<div class="srow"><span>الإصدار</span><b>' + A.arDigits(VERSION) + '</b></div>' +
-      (function () {
-        /* عدّاد أخطاء الأزرار: أي فعل بيرمي استثناء بيتسجل، والرقم بيبان هنا
-           بدل ما الزرار يفضل شكله مش متجاوب ومفيش أي أثر */
-        var ei = (App.errorInfo && App.errorInfo()) || { count: 0, last: '' };
-        if (!ei.count) return '';
-        return '<div class="srow"><span>أخطاء التشغيل</span><b style="color:#8A1F1F">' + A.arNum(ei.count) + '</b></div>' +
-          '<div class="muted" style="font-size:11.5px;line-height:1.7;padding:0 0 8px;word-break:break-word">' +
-          A.esc(String(ei.last || '').slice(0, 120)) + '</div>';
-      })() +
-        '<div class="muted" style="font-size:13px;line-height:1.9;margin-top:10px">' +
-        '' + A.t('تُحفظ بياناتك على جهازك من دون حساب أو تتبّع. الأذكار من حصن المسلم، وتُحسب المواقيت على جهازك.') + '' 
-      );
+        '<div class="srow"><span>آخر تحديث</span><b>' + aboutDate(ABOUT_UPDATED) + '</b></div>' +
+        '<div class="about-new-h">إيه الجديد</div>' +
+        '<div class="about-new">' + ABOUT_UPDATES.map(function (u) {
+          return '<div class="an-row"><span class="an-v">' + A.arDigits(u[0]) + '</span><span class="an-t">' + u[1] + '</span></div>';
+        }).join('') + '</div>'
+      ) +
+      abLabel(AB_IC.user, 'المطور') +
+      App.ui.card('<div class="about-dev"><div class="ad-n">خالد يسري</div><div class="ad-s">مطوّر «رفيق»</div></div>') +
+      abLabel(A.IC.share, 'شارك التطبيق') +
+      App.ui.card('<button class="btn-teal" style="width:100%" data-act="aboutShare" data-arg="[]">شارك التطبيق</button>');
     moreBuild(ALL);
   };
 
