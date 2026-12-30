@@ -41,6 +41,7 @@
   }
 
   var filter = A.uiGet('duas.filter', 'الكل');
+  var editId = '';   /* لو بنعدّل دعاء محفوظ بدل ما نضيف جديد */
 
   /* ---------- الشاشة ---------- */
   App.screens.duas = function () {
@@ -96,7 +97,8 @@
         '<span class="pill p-low">' + esc(x.date || '') + '</span></div>' +
         (badges ? '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:4px">' + badges + '</div>' : '') +
         '<div class="muted" style="font-size:13px;line-height:1.8">' +
-        esc(String(x.body || '').slice(0, 90)) + (String(x.body || '').length > 90 ? '…' : '') + '</div></div>';
+        esc(String(x.body || '').slice(0, 90)) + (String(x.body || '').length > 90 ? '…' : '') + '</div>' +
+        (x.src ? '<div class="muted" style="font-size:11px;margin-top:4px">' + esc(x.src) + '</div>' : '') + '</div>';
     }
     if (!body) body = '<div class="card"><div class="empty">' + (filter === 'الكل' ? T('مفيش أدعية محفوظة بعد.') : T('مفيش أدعية بالموقف ده.')) + '</div></div>';
 
@@ -110,18 +112,24 @@
     A.render();
   });
 
-  App.action('duaNew', function () {
-    var chips = SITS.map(function (x) {
-      return '<button class="chip" data-sit="' + x + '" data-act="duaTag" data-arg="' + App._.esc(JSON.stringify([x])) + '">' + T(x) + '</button>';
+  function duaForm(id) {
+    var x = id ? byId(id) : null;
+    editId = id || '';
+    window.__duaTags = x ? (x.tags || []).slice() : [];
+    var chips = SITS.map(function (tg) {
+      var on = (window.__duaTags || []).indexOf(tg) >= 0;
+      return '<button class="chip' + (on ? ' on' : '') + '" data-sit="' + tg + '" data-act="duaTag" data-arg="' + App._.esc(JSON.stringify([tg])) + '">' + T(tg) + '</button>';
     }).join('');
-    A.openSheet('<h3>' + T('دعاء جديد') + '</h3>' +
-      '<input type="text" id="dqt" placeholder="' + T('عنوان الدعاء…') + '">' +
-      '<textarea id="dqb" rows="5" placeholder="' + T('اكتب الدعاء…') + '" style="width:100%;margin-top:10px;font-family:inherit;font-size:14px;line-height:1.9;border:1px solid var(--line);border-radius:14px;padding:11px;background:var(--field);color:var(--ink)"></textarea>' +
+    A.openSheet('<h3>' + T(x ? 'تعديل الدعاء' : 'دعاء جديد') + '</h3>' +
+      '<input type="text" id="dqt" value="' + esc(x ? x.t : '') + '" placeholder="' + T('عنوان الدعاء…') + '">' +
+      '<textarea id="dqb" rows="5" placeholder="' + T('اكتب الدعاء…') + '" style="width:100%;margin-top:10px;font-family:inherit;font-size:14px;line-height:1.9;border:1px solid var(--line);border-radius:14px;padding:11px;background:var(--field);color:var(--ink)">' + esc(x ? x.body : '') + '</textarea>' +
       '<label class="ob-lbl" style="margin-top:10px">' + T('الموقف (تقدر تختار أكتر من واحد)') + '</label>' +
       '<div class="chips" style="flex-wrap:wrap" id="dqsits">' + chips + '</div>' +
       '<button class="go" style="margin-top:12px" data-act="duaSave">' + T('حفظ') + '</button>');
-    window.__duaTags = [];
-  });
+  }
+
+  App.action('duaNew', function () { duaForm(''); });
+  App.action('duaEdit', function (arg) { duaForm(String(App._.arg1(arg) || '')); });
 
   App.action('duaTag', function (arg) {
     var x = String(App._.arg1(arg) || '');
@@ -138,7 +146,13 @@
     var b = (document.getElementById('dqb').value || '').trim();
     if (!t) { A.toast(T('اكتب عنوان للدعاء')); return; }
     if (!b) { A.toast(T('اكتب نص الدعاء')); return; }
-    list().push({ id: A.id(), t: t, body: b, date: A.dateLabel(), tags: (window.__duaTags || []).slice() });
+    if (editId) {
+      var w = byId(editId);
+      if (w) { w.t = t; w.body = b; w.tags = (window.__duaTags || []).slice(); }
+      editId = '';
+    } else {
+      list().push({ id: A.id(), t: t, body: b, date: A.dateLabel(), tags: (window.__duaTags || []).slice() });
+    }
     window.__duaTags = [];
     A.save(); A.closeSheet(); A.render(); A.toast(T('اتحفظ الدعاء'));
   });
@@ -155,7 +169,9 @@
         '<button class="btn-line" style="flex:1" data-act="duaTags" data-arg="' + App._.esc(JSON.stringify([id])) + '">' + T('المواقف') + '</button>' +
         '<button class="btn-line" style="flex:1" data-act="duaAddGroup" data-arg="' + App._.esc(JSON.stringify([id])) + '">' + T('ضيف لمجموعة') + '</button>' +
       '</div>' +
+      (x.src ? '<div class="muted" style="font-size:11.5px;margin-bottom:10px">' + esc(x.src) + '</div>' : '') +
       '<div style="display:flex;gap:8px;margin-top:8px">' +
+        '<button class="btn-line" style="flex:1" data-act="duaEdit" data-arg="' + App._.esc(JSON.stringify([id])) + '">' + T('تعديل') + '</button>' +
         '<button class="btn-line" style="flex:1" data-act="duaDelete" data-arg="' + App._.esc(JSON.stringify([id])) + '">' + T('حذف') + '</button>' +
         '<button class="btn-line" style="flex:1" data-act="closeSheet">' + T('تمام') + '</button>' +
       '</div>');
@@ -188,6 +204,16 @@
   });
 
   App.action('duaDelete', function (arg) {
+    var id = String(App._.arg1(arg) || '');
+    var x = byId(id);
+    if (!x) return;
+    A.openSheet('<h3>حذف «' + esc(x.t) + '»؟</h3>' +
+      '<div class="muted" style="font-size:13px;line-height:1.9;margin-top:6px">الحذف نهائي.</div>' +
+      '<button class="go" style="margin-top:12px;background:#C4574A" data-act="duaDeleteNow" data-arg="' + App._.esc(JSON.stringify([id])) + '">أيوه، احذفه</button>' +
+      '<button class="go ghost" style="margin-top:8px" data-act="duaOpen" data-arg="' + App._.esc(JSON.stringify([id])) + '">رجوع</button>');
+  });
+
+  App.action('duaDeleteNow', function (arg) {
     var id = String(App._.arg1(arg) || '');
     var s = S();
     s.duas = list().filter(function (x) { return x.id !== id; });
