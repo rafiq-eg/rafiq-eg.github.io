@@ -249,19 +249,28 @@
   }
   function ensureBar() {
     var host = mushafHost();
-    if (!host) return;
     var n = count();
-    var el = document.getElementById('qcfBar');
+    if (!host) { var x = document.getElementById('qcfBar'); if (x) x.remove(); return; }
     if (n >= TOTAL && !st.running) {
-      if (el) el.remove();
+      var e0 = document.getElementById('qcfBar'); if (e0) e0.remove();
       if (!doneShown) {
         doneShown = 1;
-        host.insertAdjacentHTML('afterbegin', '<div id="qcfDone" class="card" style="padding:10px 14px;margin-bottom:8px;background:var(--teal-tint);font-size:12.5px;font-weight:700">المصحف محمّل ✓ — بيفتح من غير نت</div>');
-        setTimeout(function () { var d = document.getElementById('qcfDone'); if (d) d.remove(); }, 5000);
+        var d = document.createElement('div');
+        d.id = 'qcfDone';
+        d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:74px;z-index:60;background:var(--teal-tint);border:1px solid var(--line);border-radius:14px;padding:9px 14px;font:700 12.5px/1.7 Tajawal,system-ui,sans-serif;text-align:center;color:var(--ink)';
+        d.textContent = 'المصحف محمّل ✓ — بيفتح من غير نت';
+        document.body.appendChild(d);
+        setTimeout(function () { if (d.parentNode) d.remove(); }, 5000);
       }
       return;
     }
-    if (!el) { el = document.createElement('div'); el.id = 'qcfBar'; host.insertBefore(el, host.firstChild); }
+    var el = document.getElementById('qcfBar');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'qcfBar';
+      el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:74px;z-index:60;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:9px 14px;box-shadow:0 6px 18px rgba(0,0,0,.08)';
+      document.body.appendChild(el);
+    }
     el.innerHTML = barHTML(n);
   }
   function autoRun() {
