@@ -7062,83 +7062,103 @@
   }
 
   var markedVk = '';
-  function markAyah(vk, on) {
-    markedVk = (on && vk) ? String(vk) : '';
-    /* التحديد واحد بس: كان بيفضل شريط الآية القديم مرسوم لو كان اتعلّم قبل
-       إعادة رسم، فكان ممكن يبان أكتر من آية متعلّمة في نفس الوقت */
-    var old = document.querySelectorAll('.ayah-tband');
-    for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]);
-    if (!on || !vk || !/^[0-9]+:[0-9]+$/.test(String(vk))) return;
+  /* الشريط بيتحسب من مكان الكلمات في الشاشة (viewport) وبيترسم في طبقة لوحدها
+     فوق الصفحة — مش جوه الصفحة، لأن الصفحة بتتبني من جديد (خط الصفحة، لف الصفحة،
+     تحديث الحالة) وأي إعادة بناء بتمسح أي عنصر جواها. */
+  function bandLayer() {
+    var el = document.getElementById('mbandLayer');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'mbandLayer';
+      el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:6';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+  function clearBands() {
+    var el = document.getElementById('mbandLayer');
+    if (el) el.innerHTML = '';
+  }
+  function drawBands(vk) {
+    var layer = bandLayer();
+    layer.innerHTML = '';
     var cur = document.querySelectorAll('#mbody .w[data-vk="' + vk + '"]');
-    if (!cur.length) return;
-    var lines = [], runs = [], k, at;
-    for (k = 0; k < cur.length; k++) {
+    if (!cur.length) return false;
+    var byLine = [], lines = [];
+    for (var k = 0; k < cur.length; k++) {
       var line = cur[k].closest ? cur[k].closest('.mline') : null;
       if (!line) continue;
-      at = lines.indexOf(line);
-      if (at < 0) { at = lines.length; lines.push(line); runs.push([]); }
-      runs[at].push(cur[k]);
+      var at = lines.indexOf(line);
+      if (at < 0) { at = lines.length; lines.push(line); byLine.push([]); }
+      byLine[at].push(cur[k]);
     }
+    var pad = 2;
     for (var n = 0; n < lines.length; n++) {
+      var els = byLine[n], box = null, r;
+      for (var i = 0; i < els.length; i++) {
+        r = els[i].getBoundingClientRect();
+        if (!r.width) continue;
+        box = box
+          ? { t: Math.min(box.t, r.top), b: Math.max(box.b, r.bottom), l: Math.min(box.l, r.left), rr: Math.max(box.rr, r.right) }
+          : { t: r.top, b: r.bottom, l: r.left, rr: r.right };
+      }
+      if (!box) continue;
+      var l = box.l - pad, rr = box.rr + pad;
+      var others = lines[n].querySelectorAll('.w[data-vk]');
+      for (var j = 0; j < others.length; j++) {
+        if (els.indexOf(others[j]) >= 0) continue;
+        r = others[j].getBoundingClientRect();
+        if (!r.width) continue;
+        if (r.bottom <= box.t + 0.5 || r.top >= box.b - 0.5) continue;
+        if (r.right <= box.l + 0.5) l = Math.max(l, (r.right + box.l) / 2);
+        else if (r.left >= box.rr - 0.5) rr = Math.min(rr, (box.rr + r.left) / 2);
+      }
       var lr = lines[n].getBoundingClientRect();
-      if (!lr.width) continue;
-      var bx = bandBox(lines[n], runs[n], 2);
-      if (!bx) continue;
+      l = Math.max(l, lr.left); rr = Math.min(rr, lr.right);
+      if (rr - l < 2) continue;
       var band = document.createElement('div');
       band.className = 'ayah-tband';
-      band.style.top = bx.top + 'px';
-      band.style.left = bx.left + 'px';
-      band.style.width = bx.width + 'px';
-      band.style.height = bx.height + 'px';
-      lines[n].appendChild(band);
+      band.style.cssText = 'position:absolute;border-radius:4px;pointer-events:none;' +
+        'background:rgba(208,154,38,.28);box-shadow:inset 0 0 0 1px rgba(184,145,47,.35);' +
+        'top:' + (box.t - pad) + 'px;left:' + l + 'px;width:' + (rr - l) + 'px;height:' + (box.b - box.t + pad * 2) + 'px';
+      layer.appendChild(band);
     }
+    return true;
   }
-
-  /* التحديد بيتحسب من مكان الكلمات، فأي حاجة تغيّر التخطيط (خط الصفحة يوصل،
-     دوران الشاشة، تغيير المقاس، إعادة رسم) لازم تعيد حسابه — وإلا بيفضل مكانه
-     القديم والكلام بيتحرك تحته. */
+  function markAyah(vk, on) {
+    markedVk = (on && vk) ? String(vk) : '';
+    if (!markedVk || !/^[0-9]+:[0-9]+$/.test(markedVk)) { clearBands(); return; }
+    drawBands(markedVk);
+  }
   function remarkAyah() {
-    if (!markedVk) return;
-    if (!document.querySelector('#mbody .w[data-vk="' + markedVk + '"]')) return;
-    markAyah(markedVk, true);
+    if (!markedVk) { clearBands(); return; }
+    if (!document.getElementById('s-mushaf')) { clearBands(); return; }
+    drawBands(markedVk);
   }
   App.remarkAyah = remarkAyah;
-  /* حارس: أي إعادة رسم (من أي مسار جوه التطبيق) بتمسح الشريط، فبنرجّعه */
-  try {
-    setInterval(function () {
-      if (!markedVk) return;
-      if (!document.getElementById('s-mushaf')) return;
-      if (document.querySelector('#s-mushaf .ayah-tband')) return;
-      remarkAyah();
-    }, 400);
-  } catch (e) {}
+  /* متابعة: لف الصفحة، تغيير المقاس، وصول خط الصفحة، وأي إعادة بناء للصفحة */
   (function () {
-    function wrapR(obj, key) {
-      if (!obj || typeof obj[key] !== 'function') return;
-      var r = obj[key];
-      if (r.__remarkWrapped) return;
-      var w = function () {
-        var out = r.apply(this, arguments);
-        try { if (markedVk && document.getElementById('s-mushaf')) setTimeout(remarkAyah, 0); } catch (e) {}
-        return out;
-      };
-      w.__remarkWrapped = 1;
-      obj[key] = w;
+    var raf = 0;
+    function soon() {
+      if (raf) return;
+      raf = requestAnimationFrame(function () { raf = 0; try { remarkAyah(); } catch (e) {} });
     }
-    wrapR(A, 'render');
-    wrapR(App, 'render');
-    wrapR(App._, 'render');
+    try {
+      window.addEventListener('scroll', soon, { passive: true });
+      window.addEventListener('resize', function () { setTimeout(remarkAyah, 60); });
+      window.addEventListener('orientationchange', function () { setTimeout(remarkAyah, 220); });
+      if (document.fonts && document.fonts.addEventListener) {
+        document.fonts.addEventListener('loadingdone', function () { setTimeout(remarkAyah, 0); });
+      }
+      if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+        document.fonts.ready.then(function () { remarkAyah(); });
+      }
+      /* الصفحة بتتبني من جديد من مسارات كتير جوه التطبيق، فبنراقب الشجرة نفسها */
+      var mo = new MutationObserver(function () { soon(); });
+      var host = document.getElementById('s-mushaf') || document.body;
+      mo.observe(host, { childList: true, subtree: true });
+    } catch (e) {}
   })();
-  try {
-    window.addEventListener('resize', function () { setTimeout(remarkAyah, 60); });
-    window.addEventListener('orientationchange', function () { setTimeout(remarkAyah, 220); });
-    if (document.fonts && document.fonts.addEventListener) {
-      document.fonts.addEventListener('loadingdone', function () { setTimeout(remarkAyah, 0); });
-    }
-    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
-      document.fonts.ready.then(function () { remarkAyah(); });
-    }
-  } catch (e) {}
   try { window.__markAyah = markAyah; window.__remarkAyah = remarkAyah; } catch (e) {}
 
   function bindReadingPress(wrap) {
@@ -9350,7 +9370,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.141';
+  var VERSION = '1.13.142';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
