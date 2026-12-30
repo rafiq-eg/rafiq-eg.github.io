@@ -9416,7 +9416,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.150';
+  var VERSION = '1.13.152';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -24464,6 +24464,11 @@
     if (r.n === 2) return 'مرتين';
     return an(r.n) + ' مرات';
   }
+  /* عدد الختمات المختار من جدول ختم القرآن — مصدر واحد تستخدمه خطة رمضان (p75) */
+  App.hzKhatmaN = function () {
+    var r = khatmaRow();
+    return r ? r.n : 1;
+  };
 
   /* ---------- ورد القرآن تابع لعدد الختمات ----------
      الختمة الواحدة = ٤ صفحات بعد كل صلاة = ٢٠ صفحة في اليوم.
@@ -26821,17 +26826,57 @@
   }
 
   /* ---------- عدّاد التقدم ---------- */
+  /* ---------- الختمة: تتبع عدد الختمات المختار في جدول ختم القرآن ---------- */
+  function copiesN() {
+    var n = 1;
+    try { if (App.hzKhatmaN) n = +App.hzKhatmaN() || 1; } catch (e) {}
+    return Math.max(1, Math.min(10, Math.round(n)));
+  }
+  function kSchedule() {
+    var D = len(), N = copiesN(), total = 30 * N;
+    var base = Math.floor(total / D), extra = total - base * D, arr = [], i = 0, d;
+    for (d = 1; d <= D; d++) {
+      var c = base + (d <= extra ? 1 : 0);
+      arr.push({ d: d, from: i + 1, to: i + c, count: c });
+      i += c;
+    }
+    return { D: D, N: N, total: total, base: base, extra: extra, days: arr };
+  }
+  function juzOf(i) { return { comp: Math.ceil(i / 30), juz: ((i - 1) % 30) + 1 }; }
+  function kRangeLabel(from, to) {
+    var N = copiesN(), a = juzOf(from), b = juzOf(to), jl;
+    jl = (a.juz === b.juz) ? ('الجزء ' + an(a.juz)) : ('الأجزاء ' + an(a.juz) + '–' + an(b.juz));
+    if (N === 1) return jl;
+    if (a.comp === b.comp) return jl + ' · الختمة ' + an(a.comp);
+    return 'الختمة ' + an(a.comp) + ': ' + an(a.juz) + '–' + an(30) + ' · الختمة ' + an(b.comp) + ': ١–' + an(b.juz);
+  }
   function khatmaStats() {
-    var N = len(), ti = todayIndex(), done = 0, i;
-    for (i = 1; i <= 30; i++) if (getVal('khatma.done.' + i, false)) done++;
+    var ks = kSchedule(), ti = todayIndex(), done = 0, doneJuz = 0, d;
+    for (d = 1; d <= ks.D; d++) if (getVal('khatma.done.' + d, false)) { done++; doneJuz += ks.days[d - 1].count; }
     var elapsed = 0;
     if (ti) elapsed = Math.max(0, ti - 1);
-    else if (days().length) {
-      var last = days()[days().length - 1];
-      if (new Date() > last.date) elapsed = N;
-    }
-    var due = Math.min(30, elapsed);
-    return { done: done, elapsed: elapsed, due: due, behind: Math.max(0, due - done), today: ti, juz: Math.min(30, ti || 1) };
+    else if (days().length) { var last = days()[days().length - 1]; if (new Date() > last.date) elapsed = ks.D; }
+    var expected = 0;
+    for (d = 1; d <= elapsed; d++) expected += ks.days[d - 1].count;
+    var behind = Math.max(0, expected - doneJuz);
+    var day = Math.min(ti || 1, ks.D);
+    return { ks: ks, done: done, doneJuz: doneJuz, expected: expected, behind: behind, today: ti, day: day, td: ks.days[day - 1] };
+  }
+  function behindLine(st) {
+    var ks = st.ks, td = st.td;
+    if (st.behind <= 0) return '<div class="rdp-tj">ماشي على الخطة، مفيش تعويض مطلوب.</div>';
+    var rem = ks.D - st.day;
+    var add = rem > 0 ? Math.ceil(st.behind / rem) : st.behind;
+    return '<div class="rdp-tj" style="color:#B4443A">متأخر ' + an(st.behind) + ' جزء. ورد النهاردة ' + an(td.count) +
+      ' جزء. عشان تلحق: زوّد ' + an(add) + ' جزء كل يوم على الأيام الباقية (' + an(rem) + ' يوم)، أو اقرأ ' +
+      an(td.count + st.behind) + ' جزء النهاردة وتخلص التعويض كله مرة واحدة.</div>';
+  }
+  function copiesLabel(n) { return n === 1 ? 'مرة واحدة' : (n === 2 ? 'مرتين' : an(n) + ' مرات'); }
+  function tile(lab, val, sub) {
+    return '<div style="background:var(--field);border:1px solid var(--line);border-radius:11px;padding:7px 8px">' +
+      '<div style="font-size:10px;color:var(--muted);font-weight:700">' + esc(lab) + '</div>' +
+      '<div style="font-size:13px;font-weight:800;color:var(--ink)">' + val + '</div>' +
+      (sub ? '<div style="font-size:10px;color:var(--muted);font-weight:700">' + sub + '</div>' : '') + '</div>';
   }
 
   function progress() {
@@ -26861,11 +26906,11 @@
     h += '</div>';
 
     if (ti) {
-      var ks0 = khatmaStats(), jz0 = Math.min(30, ti);
+      var ks0 = khatmaStats();
       h += '<div class="rdp-c" style="border-color:var(--teal)"><h3>النهاردة · اليوم ' + an(ti) + ' من ' + an(pr.n) + '</h3>' +
-        '<p>' + dateLabel((dayInfo(ti) || {}).date || new Date()) + ' · الجزء ' + an(jz0) + ' · ' + KHATMA[jz0 - 1][0] + '</p>' +
+        '<p>' + dateLabel((dayInfo(ti) || {}).date || new Date()) + ' · ' + kRangeLabel(ks0.td.from, ks0.td.to) + ' · ' + KHATMA[juzOf(ks0.td.from).juz - 1][0] + '</p>' +
         '<div class="rdp-grid">' + F.map(function (f) { return chk('days.' + ti + '.' + f[0], f[1]); }).join('') + '</div>' +
-        (ks0.behind > 0 ? '<div class="rdp-tj" style="margin-top:9px;color:#B4443A">متأخر ' + an(ks0.behind) + ' جزء — اقرأ ' + an(Math.min(30, ks0.behind + 1)) + ' جزء النهاردة عشان تلحق الختمة.</div>' : '') +
+        '<div style="margin-top:6px">' + behindLine(ks0) + '</div>' +
         '<button class="rdp-go" data-act="rdpSec" data-arg="' + arg(['day']) + '">افتح صفحة اليوم</button></div>';
     } else {
       var ds0 = days(), first0 = ds0.length ? ds0[0] : null;
@@ -26910,30 +26955,35 @@
 
   /* ---------- ٢. الختمة ---------- */
   function khatmaScreen() {
-    var done = 0;
-    for (var i = 1; i <= 30; i++) if (getVal('khatma.done.' + i, false)) done++;
-    var ks = khatmaStats(), jz = ks.juz;
-    var h = '<div class="rdp-c"><h3>خطة ختم القرآن الكريم</h3><p>ثلاثون جزءًا في ثلاثين يومًا · جزء واحد كل يوم، ويُقرأ في أي وقت من اليوم</p>';
+    var st = khatmaStats(), ks = st.ks, td = st.td;
+    var h = '<div class="rdp-c"><h3>خطة ختم القرآن الكريم</h3>' +
+      '<p>' + an(ks.total) + ' جزء على ' + an(ks.D) + ' يوم · ' + copiesLabel(ks.N) + '</p>';
     h += ayah(73, 4);
-    h += '<label class="rdp-lab">رقم الختمة</label>' + inp('khatma.no', 'مثال: ١');
-    h += '<div class="rdp-kv"><span>الأيام المكتملة</span><b>' + an(done) + ' من ' + an(30) + '</b></div>' +
-      '<div class="rdp-bar"><i style="width:' + Math.round(done * 100 / 30) + '%"></i></div>' +
-      '<div class="rdp-kv"><span>المطلوب النهاردة</span><b>الجزء ' + an(jz) + ' · ' + KHATMA[jz - 1][0] + '</b></div>' +
-      (ks.behind > 0
-        ? '<div class="rdp-tj" style="color:#B4443A">متأخر ' + an(ks.behind) + ' جزء — اقرأ ' + an(Math.min(30, ks.behind + 1)) + ' جزء النهاردة (المطلوب + واحد تعويض) لحد ما تلحق.</div>'
-        : '<div class="rdp-tj">ماشي على الخطة، مفيش تعويض مطلوب.</div>') +
-      '<div class="rdp-grid" style="margin-top:9px">' + chk('khatma.done.' + jz, 'تم جزئي النهاردة') + '</div></div>';
+    h += '<div class="rdp-grid" style="margin-top:9px">' +
+      tile('عدد الختمات', copiesLabel(ks.N)) +
+      tile('إجمالي الأجزاء', an(ks.total)) +
+      tile('كل يوم', an(ks.base) + (ks.extra ? '–' + an(ks.base + 1) : '') + ' جزء') +
+      tile('اللي خلصته', an(st.doneJuz) + ' من ' + an(ks.total)) +
+      '</div>' +
+      '<div class="rdp-bar" style="margin-top:9px"><i style="width:' + (ks.total ? Math.round(st.doneJuz * 100 / ks.total) : 0) + '%"></i></div>' +
+      '<div class="rdp-tj" style="margin-top:8px">عدد الختمات بيتحدد من «جدول ختم القرآن» في قسم القرآن، والخطة بتتحسب عليه لوحده.</div>' +
+      '<button class="rdp-go" data-act="go" data-arg="[&quot;quran&quot;]">افتح جدول ختم القرآن</button></div>';
 
-    h += '<div class="rdp-c"><h3>جدول الختمة</h3><p>علّم اليوم لما تخلص جزئه</p>';
-    for (var n = 1; n <= 30; n++) {
-      var on = !!getVal('khatma.done.' + n, false);
+    h += '<div class="rdp-c" style="border-color:var(--teal)"><h3>المطلوب النهاردة · اليوم ' + an(st.day) + '</h3>' +
+      '<p>' + kRangeLabel(td.from, td.to) + ' · ' + KHATMA[juzOf(td.from).juz - 1][0] + '</p>' +
+      behindLine(st) +
+      '<div class="rdp-grid" style="margin-top:9px">' + chk('khatma.done.' + st.day, 'تم ورد النهاردة') + '</div></div>';
+
+    h += '<div class="rdp-c"><h3>ورد كل يوم</h3><p>علّم اليوم لما تخلص ورده · ' + an(ks.D) + ' يوم</p>';
+    for (var d = 1; d <= ks.D; d++) {
+      var row = ks.days[d - 1], on = !!getVal('khatma.done.' + d, false);
       h += '<div class="rdp-row' + (on ? ' on' : '') + '">' +
-        '<span class="rdp-dn">' + an(n) + '</span>' +
-        '<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:800;color:var(--ink)">الجزء ' + an(n) + ' · ' + KHATMA[n - 1][0] + '</div>' +
-        '<div style="font-size:10.5px;color:var(--muted);font-weight:700">يبدأ من ' + KHATMA[n - 1][1] + '</div></div>' +
-        '<button class="rdp-cell' + (on ? ' on' : '') + '" style="flex:none;width:56px" data-act="rdpT" data-arg="' + arg(['khatma.done.' + n]) + '">' + (on ? 'تم' : '') + '</button></div>';
+        '<span class="rdp-dn">' + an(d) + '</span>' +
+        '<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:800;color:var(--ink)">' + kRangeLabel(row.from, row.to) + '</div>' +
+        '<div style="font-size:10.5px;color:var(--muted);font-weight:700">' + an(row.count) + ' جزء · يبدأ من ' + KHATMA[juzOf(row.from).juz - 1][0] + ' ' + KHATMA[juzOf(row.from).juz - 1][1] + '</div></div>' +
+        '<button class="rdp-cell' + (on ? ' on' : '') + '" style="flex:none;width:56px" data-act="rdpT" data-arg="' + arg(['khatma.done.' + d]) + '">' + (on ? 'تم' : '') + '</button></div>';
     }
-    h += '<div class="rdp-tj" style="margin-top:9px">إن فاتك يوم: اقرأ جزأين في اليوم التالي حتى تكتمل الثلاثون.</div></div>';
+    h += '<div class="rdp-tj" style="margin-top:9px">إن فاتك يوم: اقرأ ورد اليوم اللي بعده مع ورد اليوم اللي فاتك حتى تلحق.</div></div>';
     return h;
   }
 
@@ -26995,10 +27045,10 @@
       '</div></div>';
 
     /* الختمة */
-    var kst = khatmaStats(), jz = Math.min(30, n);
-    h += '<div class="rdp-c"><h3>الختمة</h3><p>الجزء ' + an(jz) + ' · ' + KHATMA[jz - 1][0] + ' · يبدأ من ' + KHATMA[jz - 1][1] + '</p>' +
-      '<div class="rdp-grid">' + chk('khatma.done.' + jz, 'تم الجزء') + '</div>' +
-      (kst.behind > 0 ? '<div class="rdp-tj" style="margin-top:8px;color:#B4443A">متأخر ' + an(kst.behind) + ' جزء عن خطة الختمة.</div>' : '') +
+    var kst = khatmaStats(), ktd = kst.ks.days[Math.min(n, kst.ks.D) - 1];
+    h += '<div class="rdp-c"><h3>الختمة</h3><p>' + kRangeLabel(ktd.from, ktd.to) + ' · يبدأ من ' + KHATMA[juzOf(ktd.from).juz - 1][0] + ' ' + KHATMA[juzOf(ktd.from).juz - 1][1] + '</p>' +
+      '<div class="rdp-grid">' + chk('khatma.done.' + Math.min(n, kst.ks.D), 'تم ورد اليوم') + '</div>' +
+      '<div style="margin-top:6px">' + behindLine(kst) + '</div>' +
       '</div>';
 
     /* الصلوات */
@@ -27114,7 +27164,8 @@
       }).join('') +
       '<div style="background:var(--field);border:1px solid var(--line);border-radius:11px;padding:7px 8px">' +
       '<div style="font-size:10px;color:var(--muted);font-weight:700">أجزاء الختمة</div>' +
-      '<div style="font-size:13px;font-weight:800;color:var(--ink)">' + an(ks.done) + ' من ' + an(30) + '</div></div>' +
+      '<div style="font-size:13px;font-weight:800;color:var(--ink)">' + an(ks.doneJuz) + ' من ' + an(ks.ks.total) + '</div>' +
+      '<div style="font-size:10px;color:var(--muted);font-weight:700">' + copiesLabel(ks.ks.N) + '</div></div>' +
       '<div style="background:var(--field);border:1px solid var(--line);border-radius:11px;padding:7px 8px">' +
       '<div style="font-size:10px;color:var(--muted);font-weight:700">الصدقات</div>' +
       '<div style="font-size:13px;font-weight:800;color:var(--ink)">' + (sad ? an(sad) + ' صدقة' : 'مفيش') + '</div>' +
