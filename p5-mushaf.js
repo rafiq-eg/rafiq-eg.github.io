@@ -3829,17 +3829,21 @@
   }
   App.remarkAyah = remarkAyah;
   (function () {
-    var r = A.render;
-    if (typeof r === 'function' && !r.__remarkWrapped) {
+    function wrapR(obj, key) {
+      if (!obj || typeof obj[key] !== 'function') return;
+      var r = obj[key];
+      if (r.__remarkWrapped) return;
       var w = function () {
         var out = r.apply(this, arguments);
         try { if (markedVk && document.getElementById('s-mushaf')) setTimeout(remarkAyah, 0); } catch (e) {}
         return out;
       };
       w.__remarkWrapped = 1;
-      A.render = w;
-      try { if (App._ && App._.render === r) App._.render = w; } catch (e) {}
+      obj[key] = w;
     }
+    wrapR(A, 'render');
+    wrapR(App, 'render');
+    wrapR(App._, 'render');
   })();
   try {
     window.addEventListener('resize', function () { setTimeout(remarkAyah, 60); });
