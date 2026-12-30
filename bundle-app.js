@@ -2305,6 +2305,7 @@
       { k: 'prayer', h: tile('prayer', 'مواقيت الصلاة', pi.next.n + ' ' + A.fmtT(pi.next.h), A.IC.icPrayer, 'tint-teal') },
       { k: 'qibla', h: tile('qibla', 'القبلة', A.arNum(Math.round(A.qiblaDeg())) + '° من الشمال', A.IC.icQibla, 'tint-teal') },
       { k: 'adhkar', h: tile('adhkar', 'أذكاري', 'أذكار ' + adhkarCat, A.IC.icAdhkar, 'tint-gold') },
+      { k: 'duas', h: tile('duas', 'أدعية', ((window.DUA_LIB && window.DUA_LIB.items) ? A.arNum(window.DUA_LIB.items.length) : '٢٤') + ' دعاء موثّق', A.IC.icAdhkar, 'tint-teal') },
       { k: 'mushaf', h: tile('mushaf', 'المصحف', '٦٠٤ صفحة', A.IC.icMushaf, 'tint-teal') },
       { k: 'tasbih', h: tile('tasbih', 'المسبحة', misbahaSub(), A.IC.icTasbih, 'tint-gold') },
       { k: 'goals', h: tile('goals', 'أهدافي', A.arNum(s.goals.length) + ' أهداف', A.IC.icGoals, 'tint-gold') },
@@ -2333,7 +2334,7 @@
   /* أسماء المربعات للعرض في شاشة التخصيص */
   App.homeTileDefs = function () {
     return [
-      { k: 'tasks', label: 'مهامي' }, { k: 'prayer', label: 'مواقيت الصلاة' }, { k: 'qibla', label: 'القبلة' }, { k: 'adhkar', label: 'أذكاري' },
+      { k: 'tasks', label: 'مهامي' }, { k: 'prayer', label: 'مواقيت الصلاة' }, { k: 'qibla', label: 'القبلة' }, { k: 'adhkar', label: 'أذكاري' }, { k: 'duas', label: 'أدعية' },
       { k: 'mushaf', label: 'المصحف' }, { k: 'tasbih', label: 'المسبحة' }, { k: 'goals', label: 'أهدافي' },
       { k: 'habits', label: 'العادات' }, { k: 'notes', label: 'المفكرة' },
       { k: 'board', label: 'لوحة المحتوى' }, { k: 'quran', label: 'ورد القرآن' }, { k: 'ramadan', label: 'شهر رمضان' }, { k: 'library', label: 'المكتبة' },
@@ -9273,7 +9274,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.121';
+  var VERSION = '1.13.122';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
