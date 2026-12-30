@@ -279,6 +279,22 @@
     ensureBar();
   }, 900);
 
+
+  /* الشاشة بتتبني من جديد مع كل render، فبنرجّع الشريط فورًا بعد الرسم */
+  (function () {
+    var r = A.render;
+    if (typeof r === 'function' && !r.__qcfWrapped) {
+      var w = function () {
+        var out = r.apply(this, arguments);
+        try { if (mushafHost()) ensureBar(); } catch (e) {}
+        return out;
+      };
+      w.__qcfWrapped = 1;
+      A.render = w;
+      try { if (App._ && App._.render === r) App._.render = w; } catch (e) {}
+    }
+  })();
+
   App.qcfStart = start;
   App.qcfCancel = stop;
   App.qcfClear = clear;
