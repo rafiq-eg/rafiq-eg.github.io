@@ -89,20 +89,5 @@
     A.save(); A.closeSheet(); A.render(); A.toast('اتحذف');
   };
 
-  /* كارت المدخل في شاشة الأذكار */
-  App.duasCard = function () {
-    var n = list().length;
-    return '<div class="card" style="cursor:pointer" data-act="go" data-arg="[&quot;duas&quot;]">' +
-      '<div class="msb-card"><div class="msb-card-ic">' + A.IC.icAdhkar + '</div>' +
-      '<div class="msb-card-t"><b>أدعيتي</b><span>' +
-      (n ? A.arNum(n) + ' دعاء محفوظ' : 'احفظ أدعيتك الخاصة هنا') + '</span></div>' +
-      '<span class="mchev" style="color:var(--muted)">‹</span></div></div>';
-  };
-
-  var base = App.screens.adhkar;
-  App.screens.adhkar = function () {
-    base.apply(this, arguments);
-    var el = document.getElementById('s-adhkar');
-    if (el && App.duasCard) el.insertAdjacentHTML('beforeend', App.duasCard() + '<div style="height:14px"></div>');
-  };
+  /* «أدعيتي» بقت قسم مستقل (شاشة الأدعية) — الكارت القديم اتشال من الأذكار. */
 })();
