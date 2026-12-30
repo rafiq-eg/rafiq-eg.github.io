@@ -3828,6 +3828,15 @@
     markAyah(markedVk, true);
   }
   App.remarkAyah = remarkAyah;
+  /* حارس: أي إعادة رسم (من أي مسار جوه التطبيق) بتمسح الشريط، فبنرجّعه */
+  try {
+    setInterval(function () {
+      if (!markedVk) return;
+      if (!document.getElementById('s-mushaf')) return;
+      if (document.querySelector('#s-mushaf .ayah-tband')) return;
+      remarkAyah();
+    }, 400);
+  } catch (e) {}
   (function () {
     function wrapR(obj, key) {
       if (!obj || typeof obj[key] !== 'function') return;
