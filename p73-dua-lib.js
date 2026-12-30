@@ -305,7 +305,7 @@
     if (k === 'mine') {
       if (typeof base === 'function') base.apply(this, arguments);
       var el = document.getElementById('s-duas');
-      if (el) el.insertAdjacentHTML('afterbegin', backBar('أدعيتي', A.arNum(mineCount()) + ' دعاء محفوظ'));
+      if (el) el.insertAdjacentHTML('afterbegin', '<div style="margin-bottom:6px"><button class="pill p-low" data-act="duaSec" data-arg="' + esc(JSON.stringify(['home'])) + '">رجوع</button></div>');
       return;
     }
     var html = k === 'lib' ? libScreen()
