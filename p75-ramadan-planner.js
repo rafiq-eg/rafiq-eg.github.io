@@ -1,4 +1,4 @@
-/* Khaled Yousry — «بلانر رمضان»: النسخة الرقمية التفاعلية من مفكرة رمضان الورقية.
+/* Khaled Yousry — «خطة رمضان»: نسخة رقمية تفاعلية من مفكرة رمضان الورقية.
    كل حقل بيتكتب ويتحفظ في حالة التطبيق (state.ramadan.planner) وبيفضل بعد إعادة التحميل.
    مواقيت الإمساكية بتتحسب بنفس محرك مواقيت الصلاة بتاع الموقع لنفس المدينة والإعدادات
    (App.rdTimesAt من p72) — مفيش جدول ثابت. نصوص القرآن بتتقرأ من بيانات القرآن
@@ -180,11 +180,24 @@
     }).join('') + '</div>';
   }
   function hdr(sub) {
-    return '<div class="hdr"><div><div class="sub">' + esc(sub) + '</div><h1>بلانر رمضان</h1></div>' +
+    return '<div class="hdr"><div><div class="sub">' + esc(sub) + '</div><h1>خطة رمضان</h1></div>' +
       '<button class="round-btn" data-act="go" data-arg="[&quot;ramadan&quot;]" aria-label="رجوع">' + A.IC.chev + '</button></div>';
   }
 
   /* ---------- عدّاد التقدم ---------- */
+  function khatmaStats() {
+    var N = len(), ti = todayIndex(), done = 0, i;
+    for (i = 1; i <= 30; i++) if (getVal('khatma.done.' + i, false)) done++;
+    var elapsed = 0;
+    if (ti) elapsed = Math.max(0, ti - 1);
+    else if (days().length) {
+      var last = days()[days().length - 1];
+      if (new Date() > last.date) elapsed = N;
+    }
+    var due = Math.min(30, elapsed);
+    return { done: done, elapsed: elapsed, due: due, behind: Math.max(0, due - done), today: ti, juz: Math.min(30, ti || 1) };
+  }
+
   function progress() {
     var n = len(), c = { sawm: 0, qiyam: 0, wird: 0, sadaqa: 0 };
     for (var d = 1; d <= n; d++) for (var i = 0; i < F.length; i++) if (getVal('days.' + d + '.' + F[i][0], false)) c[F[i][0]]++;
@@ -198,7 +211,7 @@
     h += '<div class="rdp-c" style="text-align:center;background:linear-gradient(135deg,var(--teal-tint),var(--card))">' +
       '<div style="font-size:11.5px;color:var(--muted);font-weight:700">بسم الله الرحمن الرحيم</div>' +
       '<div style="font-size:22px;font-weight:800;color:var(--ink);margin-top:6px">رمضان كريم</div>' +
-      '<div style="font-size:13px;font-weight:800;color:var(--teal);margin-top:2px">مفكرة رمضان</div>' +
+      '<div style="font-size:13px;font-weight:800;color:var(--teal);margin-top:2px">خطة رمضان</div>' +
       '<div style="font-size:11.5px;color:var(--muted);font-weight:700;margin-top:5px">خطة عبادة وتنظيم لثلاثين يومًا · قرآن · قيام · صيام · صدقة</div>' +
       '<div style="font-size:11.5px;color:var(--muted);font-weight:700;margin-top:3px">' +
       (ds.length ? 'رمضان ' + an((function () { try { return App.rdHijri ? App.rdHijri() : 1448; } catch (e) { return 1448; } })()) + ' هـ · ' + an(ds[0].date.getFullYear()) + ' م' : '') + '</div></div>';
@@ -211,23 +224,39 @@
     }).join('');
     h += '</div>';
 
-    h += '<div class="rdp-c" style="cursor:pointer" data-act="rdpSec" data-arg="' + arg(['day']) + '">' +
-      '<h3>صفحة اليوم' + (ti ? ' · اليوم ' + an(ti) : '') + '</h3>' +
-      '<p>وردك وصلواتك وأذكارك، وما تعلمته، ودعوة اليوم</p></div>';
+    if (ti) {
+      var ks0 = khatmaStats(), jz0 = Math.min(30, ti);
+      h += '<div class="rdp-c" style="border-color:var(--teal)"><h3>النهاردة · اليوم ' + an(ti) + ' من ' + an(pr.n) + '</h3>' +
+        '<p>' + dateLabel((dayInfo(ti) || {}).date || new Date()) + ' · الجزء ' + an(jz0) + ' · ' + KHATMA[jz0 - 1][0] + '</p>' +
+        '<div class="rdp-grid">' + F.map(function (f) { return chk('days.' + ti + '.' + f[0], f[1]); }).join('') + '</div>' +
+        (ks0.behind > 0 ? '<div class="rdp-tj" style="margin-top:9px;color:#B4443A">متأخر ' + an(ks0.behind) + ' جزء — اقرأ ' + an(Math.min(30, ks0.behind + 1)) + ' جزء النهاردة عشان تلحق الختمة.</div>' : '') +
+        '<button class="rdp-go" data-act="rdpSec" data-arg="' + arg(['day']) + '">افتح صفحة اليوم</button></div>';
+    } else {
+      var ds0 = days(), first0 = ds0.length ? ds0[0] : null;
+      var left = 0;
+      if (first0) {
+        var t0 = new Date();
+        left = Math.ceil((new Date(first0.date.getFullYear(), first0.date.getMonth(), first0.date.getDate()) - new Date(t0.getFullYear(), t0.getMonth(), t0.getDate())) / 86400000);
+      }
+      h += '<div class="rdp-c" style="border-color:var(--teal)"><h3>' +
+        (left > 0 ? 'فاضل ' + an(left) + ' يوم على رمضان' : (first0 ? 'رمضان بدأ' : 'جدول أم القرى مش محمّل')) + '</h3>' +
+        '<p>' + (first0 ? 'أول يوم: ' + dateLabel(first0.date) + ' · ' + an(ds0.length) + ' يوم' : 'مش قادر أحدد أيام رمضان') + '</p>' +
+        '<button class="rdp-go" data-act="rdpSec" data-arg="' + arg(['day']) + '">افتح صفحة اليوم الأول</button></div>';
+    }
     h += '<div class="rdp-c" style="cursor:pointer" data-act="rdpSec" data-arg="' + arg(['table']) + '">' +
       '<h3>جدول أيام رمضان</h3><p>صيام · قيام · ورد · صدقة: علامة واحدة في كل خانة تكفي</p></div>';
 
     /* إهداء ودعاء */
     h += '<div class="rdp-c"><h3>إهداء ودعاء</h3>' +
       '<p>إلى كل قلب ينتظر رمضان بشوق، وكل نفس تريد أن تبدأ من جديد.</p>' +
-      '<div class="rdp-t">هذه المفكرة ليست حسابًا تحاسب عليه نفسك، بل رفيقة لثلاثين يومًا: دوّن فيها ما تستطيع، واترك ما عجز عنه يومك، وابدأ من حيث توقفت.</div>' +
+      '<div class="rdp-t">هذه الخطة ليست حسابًا تحاسب عليه نفسك، بل رفيقة لثلاثين يومًا: دوّن فيها ما تستطيع، واترك ما عجز عنه يومك، وابدأ من حيث توقفت.</div>' +
       '<div class="rdp-t" style="margin-top:9px;color:var(--teal)">اللهم اجعل هذا الشهر بدايةً لا نعود بعدها إلى ما كنّا عليه.</div>' +
       '<div style="margin-top:10px">' + ayah(2, 185) + '</div>' +
       '<div class="rdp-t" style="margin-top:10px;text-align:center">اللهم أعني على ذكرك وشكرك وحسن عبادتك</div>' +
       '<div class="rdp-tj" style="text-align:center">رواه أبو داود، وصححه الألباني</div></div>';
 
-    /* كيف تستخدم المفكرة */
-    h += '<div class="rdp-c"><h3>كيف تستخدم المفكرة</h3><p>خمس خطوات، ودقيقتان كل يوم</p><ul class="rdp-steps">' +
+    /* كيف تستخدم الخطة */
+    h += '<div class="rdp-c"><h3>كيف تستخدم الخطة</h3><p>خمس خطوات، ودقيقتان كل يوم</p><ul class="rdp-steps">' +
       [['ابدأ بخطة الختمة', 'حدّد وقتًا ثابتًا لوردك اليومي، واكتب في صفحة الختمة الجزء الذي ستقرأه كل يوم.'],
        ['سجّل يومك في جدول الثلاثين', 'صيام، قيام، ورد، صدقة: علامة واحدة في كل خانة تكفي، ودقيقة واحدة من وقتك.'],
        ['افتح صفحة اليوم في المساء', 'اكتب وردك وصلواتك وأذكارك، وما تعلمته، ودعوة واحدة تدعو بها.'],
@@ -236,7 +265,10 @@
         .map(function (s, i) {
           return '<li><span class="n">' + an(i + 1) + '</span><span class="x"><b>' + s[0] + '</b><span>' + s[1] + '</span></span></li>';
         }).join('') +
-      '</ul><div class="rdp-tj" style="margin-top:8px">المفكرة للمساعدة لا للمحاسبة: ما فاتك يُقضى، وما أتممته يُشكر.</div></div>';
+      '</ul><div class="rdp-tj" style="margin-top:8px">الخطة للمساعدة لا للمحاسبة: ما فاتك يُقضى، وما أتممته يُشكر.</div></div>';
+    h += '<div class="rdp-c" style="cursor:pointer" data-act="rdpResetAsk">' +
+      '<h3 style="font-size:13px;color:#B4443A">تصفير خطة الشهر</h3>' +
+      '<p style="margin:0">يمسح كل العلامات والكتابة عشان تبدأ من جديد في رمضان اللي بعده.</p></div>';
     return h;
   }
 
@@ -244,11 +276,17 @@
   function khatmaScreen() {
     var done = 0;
     for (var i = 1; i <= 30; i++) if (getVal('khatma.done.' + i, false)) done++;
+    var ks = khatmaStats(), jz = ks.juz;
     var h = '<div class="rdp-c"><h3>خطة ختم القرآن الكريم</h3><p>ثلاثون جزءًا في ثلاثين يومًا · جزء واحد كل يوم، ويُقرأ في أي وقت من اليوم</p>';
     h += ayah(73, 4);
     h += '<label class="rdp-lab">رقم الختمة</label>' + inp('khatma.no', 'مثال: ١');
     h += '<div class="rdp-kv"><span>الأيام المكتملة</span><b>' + an(done) + ' من ' + an(30) + '</b></div>' +
-      '<div class="rdp-bar"><i style="width:' + Math.round(done * 100 / 30) + '%"></i></div></div>';
+      '<div class="rdp-bar"><i style="width:' + Math.round(done * 100 / 30) + '%"></i></div>' +
+      '<div class="rdp-kv"><span>المطلوب النهاردة</span><b>الجزء ' + an(jz) + ' · ' + KHATMA[jz - 1][0] + '</b></div>' +
+      (ks.behind > 0
+        ? '<div class="rdp-tj" style="color:#B4443A">متأخر ' + an(ks.behind) + ' جزء — اقرأ ' + an(Math.min(30, ks.behind + 1)) + ' جزء النهاردة (المطلوب + واحد تعويض) لحد ما تلحق.</div>'
+        : '<div class="rdp-tj">ماشي على الخطة، مفيش تعويض مطلوب.</div>') +
+      '<div class="rdp-grid" style="margin-top:9px">' + chk('khatma.done.' + jz, 'تم جزئي النهاردة') + '</div></div>';
 
     h += '<div class="rdp-c"><h3>جدول الختمة</h3><p>علّم اليوم لما تخلص جزئه</p>';
     for (var n = 1; n <= 30; n++) {
@@ -267,8 +305,13 @@
   function tableScreen() {
     var n = len(), ti = todayIndex(), pr = progress();
     var h = '<div class="rdp-c"><h3>جدول أيام رمضان</h3><p>صيام · قيام · ورد القرآن · صدقة — اضغط على العلامة لتعلّمها، وكل حاجة بتتحفظ لوحدها</p>' +
-      '<div class="rdp-kv"><span>الصيام</span><b>' + an(pr.c.sawm) + ' من ' + an(n) + '</b></div>' +
-      '<div class="rdp-bar"><i style="width:' + (pr.c.sawm * 100 / n) + '%"></i></div></div>';
+      '<div class="rdp-grid" style="margin-top:6px">' + F.map(function (f) {
+        var v = pr.c[f[0]], pct = n ? Math.round(v * 100 / n) : 0;
+        return '<div style="background:var(--field);border:1px solid var(--line);border-radius:11px;padding:7px 8px">' +
+          '<div style="font-size:10px;color:var(--muted);font-weight:700">' + f[1] + '</div>' +
+          '<div style="font-size:13px;font-weight:800;color:var(--ink)">' + an(v) + ' من ' + an(n) + '</div>' +
+          '<div class="rdp-bar"><i style="width:' + pct + '%"></i></div></div>';
+      }).join('') + '</div></div>';
     h += '<div class="rdp-c" style="padding:10px 11px">';
     h += '<div style="display:flex;gap:8px;padding:2px 0 4px"><span style="width:24px"></span>' +
       F.map(function (f) {
@@ -314,6 +357,13 @@
       '</div><div class="rdp-grid" style="margin-top:9px">' +
       chk(P2 + 'qDone', 'تم الورد') + chk(P2 + 'qMasjid', 'قرأته في المسجد') +
       '</div></div>';
+
+    /* الختمة */
+    var kst = khatmaStats(), jz = Math.min(30, n);
+    h += '<div class="rdp-c"><h3>الختمة</h3><p>الجزء ' + an(jz) + ' · ' + KHATMA[jz - 1][0] + ' · يبدأ من ' + KHATMA[jz - 1][1] + '</p>' +
+      '<div class="rdp-grid">' + chk('khatma.done.' + jz, 'تم الجزء') + '</div>' +
+      (kst.behind > 0 ? '<div class="rdp-tj" style="margin-top:8px;color:#B4443A">متأخر ' + an(kst.behind) + ' جزء عن خطة الختمة.</div>' : '') +
+      '</div>';
 
     /* الصلوات */
     h += '<div class="rdp-c"><h3>الصلوات</h3><p>علّم اللي صليته في وقته</p><div class="rdp-grid">' +
@@ -380,23 +430,31 @@
 
   /* ---------- ٨. سجل الصدقة ---------- */
   function sadaqaScreen() {
-    var p = P(), total = 0;
-    p.sadaqa.forEach(function (x) { total += +x.amount || 0; });
+    var p = P(), total = 0, fitr = 0;
+    p.sadaqa.forEach(function (x) { total += +x.amount || 0; if (x.type === 'fitr') fitr += +x.amount || 0; });
+    var ty = ['sadaqa', 'iftar', 'fitr'], tl = { sadaqa: 'صدقة', iftar: 'إفطار صائم', fitr: 'زكاة الفطر' };
+    var cur = tl[getVal('sadType', 'sadaqa')] ? getVal('sadType', 'sadaqa') : 'sadaqa';
     var h = '<div class="rdp-c"><h3>سجل الصدقة</h3><p>ما أنفقته، ولمن، وأثره في قلبك</p>' +
       '<div class="rdp-t" style="font-size:13px;text-align:center">كان رسول الله ﷺ أجود الناس، وكان أجود ما يكون في رمضان</div>' +
       '<div class="rdp-tj" style="text-align:center">رواه البخاري</div>' +
-      '<div class="rdp-kv"><span>إجمالي ما أنفقته في الشهر</span><b>' + an(Math.round(total)) + '</b></div></div>';
+      '<div class="rdp-kv"><span>إجمالي ما أنفقته في الشهر</span><b>' + an(Math.round(total)) + '</b></div>' +
+      '<div class="rdp-kv"><span>منها زكاة الفطر</span><b>' + an(Math.round(fitr)) + '</b></div>' +
+      '<div class="rdp-tj">سجّل كل صدقة، صغيرة أو كبيرة، واكتب لمن كانت.</div></div>';
     h += '<div class="rdp-c"><h3 style="font-size:13.5px">سجّل صدقة</h3>' +
+      '<div class="rdp-grid" style="margin-bottom:2px">' + ty.map(function (k) {
+        return '<button class="rdp-chk' + (cur === k ? ' on' : '') + '" data-act="rdpSadType" data-arg="' + arg([k]) + '">' +
+          '<i>' + (cur === k ? '✓' : '') + '</i><span>' + tl[k] + '</span></button>';
+      }).join('') + '</div>' +
       '<div class="rdp-grid"><div><label class="rdp-lab">المبلغ</label><input class="rdp-in" type="number" inputmode="numeric" id="rdpSadAmt" placeholder="١٠٠"></div>' +
       '<div><label class="rdp-lab">لمن</label><input class="rdp-in" type="text" id="rdpSadWho" placeholder="محتاج · جار · صندوق"></div></div>' +
       '<label class="rdp-lab">ملاحظة</label><input class="rdp-in" type="text" id="rdpSadNote" placeholder="اختياري">' +
       '<button class="rdp-go" data-act="rdpSadAdd">إضافة</button></div>';
-    if (!p.sadaqa.length) h += '<div class="rdp-c"><p style="margin:0">لسه مفيش صدقات مسجّلة. سجّل كل صدقة، صغيرة أو كبيرة، واكتب لمن كانت.</p></div>';
+    if (!p.sadaqa.length) h += '<div class="rdp-c"><p style="margin:0">لسه مفيش صدقات مسجّلة.</p></div>';
     else {
       h += '<div class="rdp-c"><h3 style="font-size:13.5px">الصدقات المسجّلة</h3>';
       h += p.sadaqa.slice().reverse().map(function (x, i) {
         var idx = p.sadaqa.length - 1 - i;
-        return '<div class="rdp-sad"><div class="l"><b>' + esc(x.who || 'صدقة') + '</b>' +
+        return '<div class="rdp-sad"><div class="l"><b>' + esc(x.who || tl[x.type] || 'صدقة') + '</b>' +
           '<span>' + esc(x.date || '') + (x.note ? ' · ' + esc(x.note) : '') + '</span></div>' +
           '<span class="a">' + an(Math.round(+x.amount || 0)) + '</span>' +
           '<button class="rdp-del" data-act="rdpSadDel" data-arg="' + arg([idx]) + '">حذف</button></div>';
@@ -409,7 +467,24 @@
   function reviewScreen() {
     var WK = [['1', 'الأسبوع الأول', '١–٧'], ['2', 'الأسبوع الثاني', '٨–١٤'], ['3', 'الأسبوع الثالث', '١٥–٢١'], ['4', 'الأسبوع الرابع', '٢٢–٣٠']];
     var Q = [['a', 'ما أجمل ما كان فيه؟'], ['b', 'ما الذي فاتني وأريد قضاءه؟'], ['c', 'ما خطتي للأسبوع القادم؟']];
-    var h = '<div class="rdp-c"><h3>مراجعة الأسبوع</h3><p>أربع وقفات في الشهر</p></div>';
+    var pr = progress(), ks = khatmaStats(), sad = P().sadaqa.length, sadT = 0;
+    P().sadaqa.forEach(function (x) { sadT += +x.amount || 0; });
+    var h = '<div class="rdp-c"><h3>حصيلة الشهر</h3><p>أرقام بتتحسب لوحدها من اللي علّمته</p>' +
+      '<div class="rdp-grid">' +
+      F.map(function (f) {
+        return '<div style="background:var(--field);border:1px solid var(--line);border-radius:11px;padding:7px 8px">' +
+          '<div style="font-size:10px;color:var(--muted);font-weight:700">' + f[1] + '</div>' +
+          '<div style="font-size:13px;font-weight:800;color:var(--ink)">' + an(pr.c[f[0]]) + ' من ' + an(pr.n) + '</div></div>';
+      }).join('') +
+      '<div style="background:var(--field);border:1px solid var(--line);border-radius:11px;padding:7px 8px">' +
+      '<div style="font-size:10px;color:var(--muted);font-weight:700">أجزاء الختمة</div>' +
+      '<div style="font-size:13px;font-weight:800;color:var(--ink)">' + an(ks.done) + ' من ' + an(30) + '</div></div>' +
+      '<div style="background:var(--field);border:1px solid var(--line);border-radius:11px;padding:7px 8px">' +
+      '<div style="font-size:10px;color:var(--muted);font-weight:700">الصدقات</div>' +
+      '<div style="font-size:13px;font-weight:800;color:var(--ink)">' + an(sad) + ' صدقة</div>' +
+      '<div style="font-size:10px;color:var(--muted);font-weight:700">' + an(Math.round(sadT)) + ' جنيه</div></div>' +
+      '</div></div>';
+    h += '<div class="rdp-c"><h3>مراجعة الأسبوع</h3><p>أربع وقفات في الشهر</p></div>';
     h += WK.map(function (w) {
       return '<div class="rdp-c"><h3 style="font-size:13.5px">' + w[1] + ' · ' + w[2] + '</h3>' +
         Q.map(function (q) {
@@ -492,10 +567,29 @@
     var a = document.getElementById('rdpSadAmt'), w = document.getElementById('rdpSadWho'), nt = document.getElementById('rdpSadNote');
     var amt = a ? +a.value || 0 : 0, who = w ? String(w.value || '').trim() : '', note = nt ? String(nt.value || '').trim() : '';
     if (!amt && !who) { try { A.toast('اكتب المبلغ أو الجهة الأول'); } catch (e) {} return; }
-    P().sadaqa.push({ amount: amt, who: who, note: note, date: A.ymd(new Date()) });
+    P().sadaqa.push({ amount: amt, who: who, note: note, type: getVal('sadType', 'sadaqa'), date: A.ymd(new Date()) });
     save(); try { A.render(); A.toast('اتضافت'); } catch (e) {}
   };
   App.action('rdpSadAdd', function () { App.rdpSadAdd(); });
+  App.rdpSadType = function (k) { setVal('sadType', String(k || 'sadaqa')); save(); try { A.render(); } catch (e) {} };
+  App.action('rdpSadType', function (a) { var v = A.arg1(a); App.rdpSadType(Array.isArray(v) ? v[0] : v); });
+  App.rdpResetAsk = function () {
+    var h = '<h3>تصفير خطة الشهر</h3>' +
+      '<div class="muted" style="font-size:12.5px;line-height:1.85;margin-bottom:10px">هيتشال كل اللي كتبته وعلّمته في خطة رمضان: الجدول، صفحة اليوم، الختمة، العشر الأواخر، دعواتي، الصدقة، المراجعة، العيد، والصفحات الحرة. الخطوة دي مش بترجع.</div>' +
+      '<div class="sh-list"><button class="sh-row danger" data-act="rdpResetGo" data-arg="[]">' +
+      '<span class="sh-row-ic">' + (A.IC.trash || '') + '</span><span class="sh-row-tx"><b>امسح كل حاجة</b><span>تبدأ من جديد</span></span></button></div>' +
+      '<button class="sh-cancel" data-act="closeSheet" data-arg="[]">إلغاء</button>';
+    A.openSheet(h);
+  };
+  App.action('rdpResetAsk', function () { App.rdpResetAsk(); });
+  App.rdpResetGo = function () {
+    var st = S();
+    if (st.ramadan && typeof st.ramadan === 'object') st.ramadan.planner = {};
+    save();
+    try { A.closeSheet(); } catch (e) {}
+    try { A.render(); A.toast('اتصفّرت الخطة'); } catch (e) {}
+  };
+  App.action('rdpResetGo', function () { App.rdpResetGo(); });
   App.rdpSadDel = function (i) {
     var p = P();
     i = +i;
