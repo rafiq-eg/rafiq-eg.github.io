@@ -2308,6 +2308,7 @@
       { k: 'mushaf', h: tile('mushaf', 'المصحف', '٦٠٤ صفحة', A.IC.icMushaf, 'tint-teal') },
       { k: 'tasbih', h: tile('tasbih', 'المسبحة', misbahaSub(), A.IC.icTasbih, 'tint-gold') },
       { k: 'goals', h: tile('goals', 'أهدافي', A.arNum(s.goals.length) + ' أهداف', A.IC.icGoals, 'tint-gold') },
+      { k: 'wishes', h: tile('wishes', 'رغباتي', wishSub(), A.IC.icGoals, 'tint-gold') },
       { k: 'habits', h: tile('habits', 'العادات', A.arNum(s.habits.length) + ' عادات', A.IC.icHabits, 'tint-gold') },
       { k: 'notes', h: tile('notes', 'المفكرة', A.arNum(s.notes.length) + ' تسجيلات', A.IC.icNotes, 'tint-teal') },
       { k: 'board', h: tile('board', 'لوحة المحتوى', A.arNum(s.board.length) + ' أفكار', A.IC.icBoard, 'tint-gold') },
@@ -2334,13 +2335,19 @@
   App.homeTileDefs = function () {
     return [
       { k: 'tasks', label: 'مهامي' }, { k: 'prayer', label: 'مواقيت الصلاة' }, { k: 'qibla', label: 'القبلة' }, { k: 'adhkar', label: 'أذكاري' }, { k: 'duas', label: 'أدعية' },
-      { k: 'mushaf', label: 'المصحف' }, { k: 'tasbih', label: 'المسبحة' }, { k: 'goals', label: 'أهدافي' },
+      { k: 'mushaf', label: 'المصحف' }, { k: 'tasbih', label: 'المسبحة' }, { k: 'goals', label: 'أهدافي' }, { k: 'wishes', label: 'رغباتي' },
       { k: 'habits', label: 'العادات' }, { k: 'notes', label: 'المفكرة' },
       { k: 'board', label: 'لوحة المحتوى' }, { k: 'quran', label: 'ورد القرآن' }, { k: 'ramadan', label: 'شهر رمضان' }, { k: 'library', label: 'المكتبة' },
       { k: 'seerah', label: 'السيرة النبوية' }, { k: 'expenses', label: 'المصروفات' }, { k: 'stats', label: 'الإحصاءات' },
       { k: 'asma', label: 'أسماء الله الحسنى' }
     ];
   };
+
+  function wishSub() {
+    var w = (S().wishes || []), want = 0, i;
+    for (i = 0; i < w.length; i++) if ((w[i].st || 'want') === 'want') want++;
+    return want ? A.arNum(want) + ' أرغب فيها' : 'قائمة رغباتك';
+  }
 
   function tilesHTML() {
     var p = homePrefs();
