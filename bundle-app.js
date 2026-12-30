@@ -9416,7 +9416,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.149';
+  var VERSION = '1.13.150';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -27073,8 +27073,8 @@
     var h = '<div class="rdp-c"><h3>سجل الصدقة</h3><p>ما أنفقته، ولمن، وأثره في قلبك</p>' +
       '<div class="rdp-t" style="font-size:13px;text-align:center">كان رسول الله ﷺ أجود الناس، وكان أجود ما يكون في رمضان</div>' +
       '<div class="rdp-tj" style="text-align:center">رواه البخاري</div>' +
-      '<div class="rdp-kv"><span>إجمالي ما أنفقته في الشهر</span><b>' + an(Math.round(total)) + ' جنيه</b></div>' +
-      '<div class="rdp-kv"><span>منها زكاة الفطر</span><b>' + an(Math.round(fitr)) + ' جنيه</b></div>' +
+      '<div class="rdp-kv"><span>إجمالي ما أنفقته في الشهر</span><b>' + (total ? an(Math.round(total)) + ' جنيه' : 'لسه مفيش') + '</b></div>' +
+      '<div class="rdp-kv"><span>منها زكاة الفطر</span><b>' + (fitr ? an(Math.round(fitr)) + ' جنيه' : 'لسه مفيش') + '</b></div>' +
       '<div class="rdp-tj">سجّل كل صدقة، صغيرة أو كبيرة، واكتب لمن كانت.</div></div>';
     h += '<div class="rdp-c"><h3 style="font-size:13.5px">سجّل صدقة</h3>' +
       '<div class="rdp-grid" style="margin-bottom:2px">' + ty.map(function (k) {
@@ -27117,8 +27117,8 @@
       '<div style="font-size:13px;font-weight:800;color:var(--ink)">' + an(ks.done) + ' من ' + an(30) + '</div></div>' +
       '<div style="background:var(--field);border:1px solid var(--line);border-radius:11px;padding:7px 8px">' +
       '<div style="font-size:10px;color:var(--muted);font-weight:700">الصدقات</div>' +
-      '<div style="font-size:13px;font-weight:800;color:var(--ink)">' + an(sad) + ' صدقة</div>' +
-      '<div style="font-size:10px;color:var(--muted);font-weight:700">' + an(Math.round(sadT)) + ' جنيه</div></div>' +
+      '<div style="font-size:13px;font-weight:800;color:var(--ink)">' + (sad ? an(sad) + ' صدقة' : 'مفيش') + '</div>' +
+      (sadT ? '<div style="font-size:10px;color:var(--muted);font-weight:700">' + an(Math.round(sadT)) + ' جنيه</div>' : '') + '</div>' +
       '</div></div>';
     h += '<div class="rdp-c"><h3>مراجعة الأسبوع</h3><p>أربع وقفات في الشهر</p></div>';
     h += WK.map(function (w) {
