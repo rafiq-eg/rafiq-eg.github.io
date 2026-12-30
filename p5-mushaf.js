@@ -3841,11 +3841,19 @@
       var lr = lines[n].getBoundingClientRect();
       l = Math.max(l, lr.left); rr = Math.min(rr, lr.right);
       if (rr - l < 2) continue;
+      /* صندوق الكلمة أطول من الحبر نفسه (خط الصفحة بيحجز مكان التشكيل فوق الحروف)،
+         فالشريط بياخد الجزء اللي فيه الحبر بس — مش الصندوق كله — عشان ما يطلعش
+         على السطر اللي فوق ولا ينزل على اللي تحت */
+      var boxH = box.b - box.t;
+      var fs = 0;
+      try { fs = parseFloat(getComputedStyle(lines[n]).fontSize) || 0; } catch (e) {}
+      var inkH = fs ? Math.min(boxH, fs * 1.3) : boxH * 0.72;
+      var inkTop = box.t + (boxH - inkH) * 0.62;
       var band = document.createElement('div');
       band.className = 'ayah-tband';
       band.style.cssText = 'position:absolute;border-radius:4px;pointer-events:none;' +
-        'background:rgba(208,154,38,.28);box-shadow:inset 0 0 0 1px rgba(184,145,47,.35);' +
-        'top:' + (box.t - pad) + 'px;left:' + l + 'px;width:' + (rr - l) + 'px;height:' + (box.b - box.t + pad * 2) + 'px';
+        'background:rgba(208,154,38,.26);box-shadow:inset 0 0 0 1px rgba(184,145,47,.32);' +
+        'top:' + inkTop + 'px;left:' + l + 'px;width:' + (rr - l) + 'px;height:' + inkH + 'px';
       layer.appendChild(band);
     }
     return true;
