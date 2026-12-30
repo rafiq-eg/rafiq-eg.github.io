@@ -247,7 +247,7 @@
       var on = key === active;
       return '<button class="rd-tab' + (on ? ' on' : '') + '" data-act="go" data-arg="' + A.esc(JSON.stringify([key])) + '">' + label + '</button>';
     }
-    return '<div class="rd-tabs">' + t('ramadan', 'شهر رمضان') + t('imsakiya', 'الإمساكية') + '</div>';
+    return '<div class="rd-tabs">' + t('ramadan', 'شهر رمضان') + t('imsakiya', 'الإمساكية') + t('ramadanplanner', 'بلانر رمضان') + '</div>';
   }
 
 
@@ -478,6 +478,12 @@
     try { App.render(); } catch (e) {}
   });
 
+
+  /* مواضع مشتركة مع بلانر رمضان (p75) عشان يحسب بنفس الأيام والمواقيت */
+  App.rdDays = ramadanDays;
+  App.rdCity = effCity;
+  App.rdTimesAt = timesAt;
+  App.rdHijri = hijriYear;
 
   /* للتشخيص */
   App.ramadanData = function () {
