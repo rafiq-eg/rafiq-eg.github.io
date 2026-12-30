@@ -122,7 +122,7 @@
         city: '', method: 'egypt', lang: 'ar', madhab: 'shafii', h24: false, tasbeehTarget: 33,
         reciter: 4, adhanSound: 5, adhanOn: true, audioMode: 'quran', lastPlay: null,
         adhanPer: { fajr: true, dhuhr: true, asr: true, maghrib: true, isha: true },
-        reminderMin: 15, reminderSound: 'ayah', hijriShift: 0, theme: 'auto', palette: 'classic', mushafSize: 1, vibrate: true, budget: 0,
+        reminderMin: 15, reminderSound: 'ayah', hijriShift: 0, theme: 'auto', palette: 'classic', mushafSize: 1, budget: 0,
         gps: false, lat: null, lng: null, place: '',
         locState: '', locating: false, locAcc: 0, locAge: 0
       },
@@ -551,10 +551,12 @@
     vid: function () { var vs = this.vids(); return vs.length ? vs[0] : null; },
     paint: function () {
       var b = document.querySelectorAll('[data-snd]');
+      var pr = this.on ? 'true' : 'false', lb = this.on ? 'إيقاف الصوت' : 'تشغيل الصوت';
       for (var i = 0; i < b.length; i++) {
-        b[i].classList.toggle('on', this.on);
-        b[i].setAttribute('aria-pressed', this.on ? 'true' : 'false');
-        b[i].setAttribute('aria-label', this.on ? 'إيقاف الصوت' : 'تشغيل الصوت');
+        /* كل ثانية بتنادي هنا: مفيش كتابة لو الحالة هى هى، عشان الصفحة متتهزش */
+        if (b[i].classList.contains('on') !== this.on) b[i].classList.toggle('on', this.on);
+        if (b[i].getAttribute('aria-pressed') !== pr) b[i].setAttribute('aria-pressed', pr);
+        if (b[i].getAttribute('aria-label') !== lb) b[i].setAttribute('aria-label', lb);
       }
     },
     /* the card's video is the background: it always plays and loops, so the
@@ -567,9 +569,11 @@
     /* keeps a single clip alive and matches it to the button's state */
     one: function (v) {
       if (!v) return;
-      v.loop = true;
-      v.muted = !this.on;
-      try { v.volume = this.on ? 1 : 0; } catch (e) {}
+      if (!v.loop) v.loop = true;
+      var wm = !this.on;
+      if (v.muted !== wm) v.muted = wm;
+      var wv = this.on ? 1 : 0;
+      if (v.volume !== wv) { try { v.volume = wv; } catch (e) {} }
       if (!v.__keep) {
         v.__keep = 1;
         var self = this;
@@ -605,6 +609,7 @@
     }
   };
   App.cardSound = cardSound;
+
 
   /* ---------- the one clip element, kept across re-renders ---------- */
   var cardEl = null, cardElSrc = '';
@@ -792,7 +797,8 @@
     var arc = ringEl.querySelector('svg circle:last-child');
     if (!arc) return;
     var r = parseFloat(arc.getAttribute('r')), c = 2 * Math.PI * r;
-    arc.setAttribute('stroke-dashoffset', (c * (1 - Math.max(0, Math.min(1, pct)))).toFixed(1));
+    var val = (c * (1 - Math.max(0, Math.min(1, pct)))).toFixed(1);
+    if (arc.getAttribute('stroke-dashoffset') !== val) arc.setAttribute('stroke-dashoffset', val);
   }
 
   var cdTimer = null, cdKey = '';
@@ -879,8 +885,9 @@
       var v = vs[i];
       var active = v.hasAttribute('data-active');
       var want = (cardSound.on && active);
-      v.muted = !want;
-      try { v.volume = want ? 1 : 0; } catch (e) {}
+      if (v.muted !== !want) v.muted = !want;
+      var wv = want ? 1 : 0;
+      if (v.volume !== wv) { try { v.volume = wv; } catch (e) {} }
     }
   }
   App.applySound = applySound;
@@ -981,11 +988,12 @@
       v = vs[i];
       if (!v.hasAttribute('data-active')) {
         if (!v.paused) { try { v.pause(); } catch (e) {} }
-        v.muted = true; try { v.volume = 0; } catch (e) {}
+        if (!cardSound.on) { if (!v.muted) v.muted = true; if (v.volume !== 0) { try { v.volume = 0; } catch (e) {} } }
+      else { if (v.muted) v.muted = false; if (v.volume !== 1) { try { v.volume = 1; } catch (e) {} } }
         continue;
       }
-      if (!cardSound.on) { v.muted = true; try { v.volume = 0; } catch (e) {} }
-      else { v.muted = false; try { v.volume = 1; } catch (e) {} }
+      if (!v.muted) v.muted = true;
+      if (v.volume !== 0) { try { v.volume = 0; } catch (e) {} }
     }
     window.__clipAudit = { playing: playing, audible: audible };
     applySound();
@@ -2124,25 +2132,6 @@
     toast(code === 'ar' ? 'اللغة: العربية' : (window.I18N_LANGS || []).filter(function (x) { return x[0] === code; }).map(function (x) { return x[1]; })[0] || '');
   };
 
-  /* ---------- الاهتزاز ----------
-     في المتصفح الاهتزاز بيمشي بـnavigator.vibrate، ولازم يتنادى جوه نفس لمسة
-     المستخدم وإلا كروم بيتجاهله — فبينادى من pointerdown مباشرة. جسر أندرويد
-     لسه الأول لو موجود، فالسلوك في التطبيق زي ما هو. ولو المتصفح مش بيوفر
-     الـAPI (سفاري على آيفون، أو متصفح جوه تطبيق) بنقولها للمستخدم صريحة. */
-  App.canVibrate = function () {
-    try {
-      if (window.Android && window.Android.vibrate) return true;
-      return !!navigator.vibrate;
-    } catch (e) { return false; }
-  };
-  App.haptic = function (ms, force) {
-    var stt = state.settings || {};
-    if (!force && stt.vibrate === false) return false;
-    var pat = ms || 20;
-    try { if (window.Android && window.Android.vibrate) { window.Android.vibrate(pat); return true; } } catch (e) {}
-    try { if (navigator.vibrate) return navigator.vibrate(pat) !== false; } catch (e) { return false; }
-    return false;
-  };
   App.defaults = defaults;
   App.applyState = function (n) { state = n; save(); };
   App.validState = validShape;
@@ -2496,7 +2485,6 @@
       if (s.tasks[i].id === id) {
         s.tasks[i].done = !s.tasks[i].done;
         s.tasks[i].doneDate = s.tasks[i].done ? A.today() : '';
-        if (s.tasks[i].done) { try { App.haptic(20); } catch (e) {} }
         if (!s.taskHistory) s.taskHistory = {};
         var hd = A.today();
         s.taskHistory[hd] = Math.max(0, (s.taskHistory[hd] || 0) + (s.tasks[i].done ? 1 : -1));
@@ -3027,14 +3015,6 @@
       '<div class="msb-card-ic">' + A.IC.icTasbih + '</div>' +
       '<div class="msb-card-t"><b>المسبحة</b><span>' + (mToday ? 'عدّيت النهارده ' + A.arNum(mToday) + ' تسبيحة' : 'افتح المسبحة وابدأ العدّ') + '</span></div>' +
       '<span class="mchev" style="color:var(--muted)">‹</span></div>';
-    /* مفتاح الاهتزاز هنا كمان (نفس مفتاح المسبحة والإعدادات) */
-    var canVib = (window.App && App.canVibrate) ? App.canVibrate() : !!navigator.vibrate;
-    h += '<div class="card" style="padding:2px 14px;margin-top:10px"><div class="srow" style="border:0">' +
-      '<span>اهتزاز عند التسبيح</span>' +
-      (canVib
-        ? '<button class="switch' + (S().settings.vibrate !== false ? ' on' : '') + '" data-act="toggleVibrate" data-arg="[]" aria-pressed="' + (S().settings.vibrate !== false ? 'true' : 'false') + '"><i></i></button>'
-        : '<b style="font-size:12px;color:var(--muted);max-width:62%;text-align:left;line-height:1.6">المتصفح ده مش بيدعم الاهتزاز — بيشتغل في تطبيق أندرويد</b>') +
-      '</div></div>';
     document.getElementById('s-adhkar').innerHTML = h + '<div style="height:14px"></div>';
   };
 
@@ -3226,9 +3206,9 @@
       st._seeded = false; A.save();
       setTimeout(function () { if (A.current() === 'home') A.toast('توجد أمثلة في أقسام التطبيق — يمكنك تعديلها أو حذفها'); }, 1200);
     }
-    setInterval(function () {
-      if (A.current() === 'home' || A.current() === 'prayer') A.render();
-    }, 30000);
+    /* مفيش إعادة رسم دورية: إعادة بناء الرئيسية كل ٣٠ ثانية كانت بتكسر
+       التمرير (الصفحة تقفز لفوق). العدّاد بيتحدّث بنصه لوحده كل ثانية من
+       cdTick، ولما الصلاة تتغيّر cdTick بيرسم مرة واحدة. */
   }
   /* the opening screen holds for ~1.1s from the moment the code starts running,
      then fades out; it never waits on the network or on any data */
