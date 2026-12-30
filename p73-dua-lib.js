@@ -15,14 +15,15 @@
 
   function tabBar() {
     var t = tab();
-    var rows = [['lib', 'المكتبة'], ['mine', 'أدعيتي'], ['ruq', 'الرقية الشرعية']];
+    var rows = [['lib', 'المكتبة'], ['mine', 'أدعيتي'], ['audio', 'أدعية صوتية'], ['ruq', 'الرقية الشرعية']];
     return '<div class="chips" style="flex-wrap:wrap;margin-bottom:12px">' + rows.map(function (r) {
       return '<button class="chip' + (t === r[0] ? ' on' : '') + '" data-act="duaTab" data-arg="' + esc(JSON.stringify([r[0]])) + '">' + r[1] + '</button>';
     }).join('') + '</div>';
   }
 
   App.duaTab = function (k) { A.uiSet('dua.tab', k); A.render(); };
-  App.duaCat = function (k) { A.uiSet('dua.cat', k); A.render(); };
+  App.action('goDuaAudio', function () { A.uiSet('dua.tab', 'audio'); App.go('duas'); });
+  App.duaCat = function (k) { A.uiSet('dua.cat', k); A.uiSet('dua.limit', 30); A.render(); };
 
   function catName(k) {
     for (var i = 0; i < CATS.length; i++) if (CATS[i].k === k) return CATS[i].n;
@@ -49,9 +50,67 @@
     return null;
   }
 
+  var STEP = 30;
+  function limit() { return Number(A.uiGet('dua.limit', STEP)) || STEP; }
+  App.duaLibMore = function () { A.uiSet('dua.limit', limit() + STEP); A.render(); };
+
+  /* الصوتيات: نفس أدعية المصحف + إضافات (رقية وتلاوات) — كلها أونلاين */
+  var AUDIO_EXTRA = [
+    { t: 'الرقية الشرعية — خالد القحطاني', r: 'خالد القحطاني', d: 'كاملة', u: 'https://archive.org/download/aladdin_201503/%D8%A7%D9%84%D8%B1%D9%82%D9%8A%D8%A9%20%D8%A7%D9%84%D8%B4%D8%B1%D8%B9%D9%8A%D8%A9%20-%20%D8%AE%D8%A7%D9%84%D8%AF%20%D8%A7%D9%84%D9%82%D8%AD%D8%B7%D8%A7%D9%86%D9%8A.mp3' },
+    { t: 'الرقية الشرعية (١)', r: 'تلاوة رقية', d: '', u: 'https://archive.org/download/rouqia_mp3/1.mp3' },
+    { t: 'سورة الفاتحة', r: 'مشاري العفاسي', d: '', u: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/001.mp3' },
+    { t: 'سورة الإخلاص', r: 'مشاري العفاسي', d: '', u: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/112.mp3' },
+    { t: 'سورة الفلق', r: 'مشاري العفاسي', d: '', u: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/113.mp3' },
+    { t: 'سورة الناس', r: 'مشاري العفاسي', d: '', u: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/114.mp3' }
+  ];
+  function audioAll() {
+    var base = (window.DUAS || []).map(function (x) { return { t: x.t, r: x.r, d: x.d, u: x.u }; });
+    return AUDIO_EXTRA.concat(base);
+  }
+  var aEl = null, aIdx = -1;
+  function audioStop() { if (aEl) { try { aEl.pause(); } catch (e) {} } aIdx = -1; }
+
+  function audioScreen() {
+    var list = audioAll();
+    var h = '<div class="hdr"><div><div class="sub">' + A.arNum(list.length) + ' دعاء صوتي · تشتغل أونلاين</div><h1>أدعية صوتية</h1></div>' +
+      '<div class="round-btn">' + A.IC.icAdhkar + '</div></div>' + tabBar();
+    h += '<div class="card" style="background:var(--teal-tint)"><div style="font-size:12.5px;line-height:1.9">' +
+      'الضغط على ▶ بيشغّل الدعاء على طول من غير تحميل. لو عايز تحفظه على جهازك، اضغط «تنزيل».</div></div>';
+    h += list.map(function (x, i) {
+      var on = (aIdx === i && aEl && !aEl.paused);
+      return '<div class="card" style="padding:12px 14px;display:flex;align-items:center;gap:10px">' +
+        '<button class="round-btn" style="width:40px;height:40px;box-shadow:none;background:var(--soft)" data-act="duaAudio" data-arg="' + esc(JSON.stringify([i])) + '">' + (on ? A.IC.pause : A.IC.play) + '</button>' +
+        '<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(x.t) + '</div>' +
+        '<div class="muted" style="font-size:11.5px">' + esc((x.r || '') + (x.d ? ' · ' + x.d : '')) + '</div></div>' +
+        '<a class="pill p-low" href="' + esc(x.u) + '" download target="_blank" rel="noopener">تنزيل</a>' +
+        '</div>';
+    }).join('');
+    h += '<div style="height:14px"></div>';
+    return h;
+  }
+
+  App.duaAudio = function (i) {
+    var list = audioAll(), x = list[i];
+    if (!x) return;
+    if (aEl && aIdx === i && !aEl.paused) { aEl.pause(); A.render(); return; }
+    if (!aEl) {
+      aEl = new Audio();
+      aEl.preload = 'none';
+      aEl.onended = function () { aIdx = -1; A.render(); };
+      aEl.onerror = function () { A.toast('تعذّر تشغيل الدعاء — اتأكد من النت'); aIdx = -1; A.render(); };
+    }
+    aIdx = i;
+    aEl.src = x.u;
+    try { var pr = aEl.play(); if (pr && pr.catch) pr.catch(function () { A.toast('تعذّر التشغيل — اضغط تاني'); }); } catch (e) {}
+    A.render();
+  };
+
   function libScreen() {
     var c = cat();
     var shown = c === 'all' ? ITEMS : ITEMS.filter(function (x) { return x.c === c; });
+    var lim = limit();
+    var total = shown.length;
+    var page = shown.slice(0, lim);
     var h = '<div class="hdr"><div><div class="sub">' + A.arNum(ITEMS.length) + ' دعاء موثّق</div><h1>الأدعية</h1></div>' +
       '<div class="round-btn">' + A.IC.icAdhkar + '</div></div>' + tabBar();
     h += '<div class="chips" style="flex-wrap:wrap">' +
@@ -59,7 +118,11 @@
       CATS.map(function (x) {
         return '<button class="chip' + (c === x.k ? ' on' : '') + '" data-act="duaCat" data-arg="' + esc(JSON.stringify([x.k])) + '">' + esc(x.n) + '</button>';
       }).join('') + '</div>';
-    h += shown.length ? shown.map(cardItem).join('') : '<div class="card"><div class="muted">مفيش أدعية في القسم ده.</div></div>';
+    h += page.length ? page.map(cardItem).join('') : '<div class="card"><div class="muted">مفيش أدعية في القسم ده.</div></div>';
+    if (total > page.length) {
+      h += '<button class="btn-line" style="width:100%;margin:4px 0 10px" data-act="duaLibMore" data-arg="[]">' +
+        'المزيد (' + A.arNum(total - page.length) + ' باقي)</button>';
+    }
     h += '<div style="height:14px"></div>';
     return h;
   }
@@ -90,7 +153,7 @@
       if (el) el.insertAdjacentHTML('afterbegin', tabBar());
       return;
     }
-    document.getElementById('s-duas').innerHTML = (t === 'ruq' ? ruqScreen() : libScreen());
+    document.getElementById('s-duas').innerHTML = (t === 'ruq' ? ruqScreen() : (t === 'audio' ? audioScreen() : libScreen()));
   };
 
   App.duaLibOpen = function (id) {

@@ -2392,9 +2392,9 @@
         '</div>' +
       '</div>' +
       '<div class="card">' +
-        '<div style="font-size:13.5px;font-weight:800;margin-bottom:8px">' + A.t('الأدعية') + '</div>' +
-        '<div class="dlhsub" style="margin:0 0 10px">' + A.arNum((window.DUAS || []).length) + ' ' + A.t('دعاء مشهور بصوت قرّاء ومشايخ مختلفين') + '</div>' +
-        '<button class="btn-line" style="width:100%" data-act="duaSheet" data-arg="[]">' + A.t('عرض قائمة الأدعية') + '</button>' +
+        '<div style="font-size:13.5px;font-weight:800;margin-bottom:8px">' + A.t('الأدعية الصوتية') + '</div>' +
+        '<div class="dlhsub" style="margin:0 0 10px">اتنقلت جوه «أدعيتي» ← تاب «أدعية صوتية»</div>' +
+        '<button class="btn-line" style="width:100%" data-act="goDuaAudio" data-arg="[]">افتح الأدعية الصوتية</button>' +
       '</div>';
   }
 
@@ -4250,7 +4250,16 @@
     var rec = st.reciter || 0;
     var marks = marksSorted();
     var last = savedPos();
-    A.openSheet('<h3>إعدادات المصحف</h3>' +
+    /* الأدوات الأربعة (الصوتيات · بحث · التحميل · الختمة) أول حاجة في إعدادات
+       المصحف، وبعدها إعدادات القراءة نفسها في أقسام. إعدادات المصحف منفصلة
+       تمامًا عن إعدادات التطبيق ومش بتشترك معاها في أي مفتاح. */
+    var TOOLS = [['audio', 'الصوتيات'], ['ayat', 'بحث'], ['dl', 'التحميل'], ['khatma', 'الختمة']];
+    var toolsH = '<div class="mtools">' + TOOLS.map(function (t) {
+      var ic = t[0] === 'audio' ? A.IC.hp : t[0] === 'ayat' ? A.IC.search
+        : t[0] === 'dl' ? A.IC.dl : A.IC.target;
+      return '<button class="mtool" data-act="mushafTool" data-arg="[&quot;' + t[0] + '&quot;]">' + ic + '<span>' + t[1] + '</span></button>';
+    }).join('') + '</div>';
+    A.openSheet('<h3>إعدادات المصحف</h3>' + toolsH +
       '<div class="grp">حجم خط المصحف</div>' +
       segHTML(SZ.map(function (s2, i) { return [i, s2.n]; }), idx, 'App.setMushafSize') +
       '<div class="mushafPrev" style="font-size:' + SZ[idx].px + 'px">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' +
@@ -4267,6 +4276,12 @@
           }).join('') + '</div>'
         : '<div class="muted" style="font-size:14px;line-height:1.9;margin-bottom:10px">مفيش صفحات محفوظة.</div>') +
       '<button class="go ghost" style="margin-top:10px" data-act="closeSheet" data-arg="[]">إغلاق</button>', App.mushafSettings);
+  };
+  /* من إعدادات المصحف على الأداة نفسها: الشيت بيتقفل ولوحة المصحف بتفتح على
+     التبويب المطلوب، فمفيش نسخة تانية من نفس الشاشة. */
+  App.mushafTool = function (t) {
+    A.closeSheet();
+    App.mushafTab(t);
   };
   /* «المزيد»: كل الأدوات الأقل استخدامًا في مكان واحد، عشان الشريط يفضل خمسة
      عناصر بس. مفيش زر إعدادات التطبيق العام هنا (مكانه الشريط الرئيسي). */
