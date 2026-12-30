@@ -9281,7 +9281,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.123';
+  var VERSION = '1.13.124';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -25969,14 +25969,14 @@
     var sum = 0;
     for (var i = 0; i < shown.length; i++) sum += Number(shown[i].price) || 0;
 
-    var h = '<div class="hdr"><div><div class="sub">' + A.arNum(l.length) + ' رغبة · ' + A.arNum(shown.length) + ' في «' + stName(t) + '»</div>' +
+    var h = '<div class="hdr"><div><div class="sub">' + A.arNum(l.length) + ' رغبة (' + A.arNum(shown.length) + ' في «' + stName(t) + '»)</div>' +
       '<h1>رغباتي</h1></div><div class="round-btn">' + A.IC.icGoals + '</div></div>';
 
     /* التبويبات بعدّاد كل واحدة */
     h += '<div class="chips" style="flex-wrap:wrap;margin-bottom:10px">' + ST.map(function (s2) {
       var n = count(s2[0]);
       return '<button class="chip' + (t === s2[0] ? ' on' : '') + '" data-act="wishTab" data-arg="' + esc(JSON.stringify([s2[0]])) + '">' +
-        s2[1] + ' <b style="opacity:.75">· ' + A.arNum(n) + '</b></button>';
+        s2[1] + ' <b style="opacity:.75">(' + A.arNum(n) + ')</b></button>';
     }).join('') + '</div>';
 
     h += '<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px">' +
