@@ -3239,6 +3239,8 @@
       var q = fontWait[p] || [];
       fontWait[p] = [];
       for (var i = 0; i < q.length; i++) { try { q[i](ok); } catch (e) {} }
+      /* الخط جه: الشريط بيتحسب تاني بعد ما المتصفح يطبّقه فعلاً */
+      if (ok) setTimeout(function () { try { remarkAyah(); } catch (e) {} }, 0);
     };
     var fam = 'q' + p, srcs = fontSources(p), i = 0;
     var tryNext = function () {
@@ -3804,11 +3806,34 @@
     var el = document.getElementById('mbandLayer');
     if (el) el.innerHTML = '';
   }
+  /* خط الصفحة لازم يكون جاهز: قبل كده المتصفح بيرسم بخط بديل، فأي قياس بيطلع
+     غلط، والشريط بيبان في مكانه الغلط أول مرة. */
+  function pageFontReady() {
+    try {
+      if (fontState[page] === 'ok') return true;      /* الخط اتحمّل واتأكدنا إن فيه الحروف */
+      if (fontState[page] === 'fail') return true;    /* مش هييجي: نرسم بخط بديل بدل ما نستنى */
+      if (!document.fonts || !document.fonts.check) return true;
+      /* check() بيستخدم نص لاتيني افتراضي، وخطوط الصفحة مفيهاش لاتيني، فبنختبر بحرف عربي */
+      return document.fonts.check('1em q' + page, 'ب');
+    } catch (e) { return true; }
+  }
+  var bandWaitTimer = null;
+  function waitForFont() {
+    if (bandWaitTimer) return;
+    bandWaitTimer = setInterval(function () {
+      if (!markedVk || pageFontReady()) {
+        clearInterval(bandWaitTimer); bandWaitTimer = null;
+        remarkAyah();
+      }
+    }, 120);
+    setTimeout(function () { if (bandWaitTimer) { clearInterval(bandWaitTimer); bandWaitTimer = null; } }, 6000);
+  }
   function drawBands(vk) {
     var layer = bandLayer();
     layer.innerHTML = '';
     var cur = document.querySelectorAll('#mbody .w[data-vk="' + vk + '"]');
     if (!cur.length) return false;
+    if (!pageFontReady()) { waitForFont(); return false; }
     var byLine = [], lines = [];
     for (var k = 0; k < cur.length; k++) {
       var line = cur[k].closest ? cur[k].closest('.mline') : null;
@@ -3855,6 +3880,13 @@
         'background:rgba(208,154,38,.26);box-shadow:inset 0 0 0 1px rgba(184,145,47,.32);' +
         'top:' + inkTop + 'px;left:' + l + 'px;width:' + (rr - l) + 'px;height:' + inkH + 'px';
       layer.appendChild(band);
+    }
+    /* أول فريمين بعد الرسم: الخط ممكن يكون لسه بيطبّق، فبنعيد القياس فورًا */
+    if (!drawBands.__again) {
+      drawBands.__again = 1;
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { drawBands.__again = 0; try { if (markedVk) drawBands(markedVk); } catch (e) {} });
+      });
     }
     return true;
   }
