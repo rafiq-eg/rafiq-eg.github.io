@@ -1650,8 +1650,18 @@
     seerah: 'فصول السيرة اللي ما اتقرتش قبل كده محتاجة إنترنت أول مرة',
     quran: 'ورد القرآن بيتحسب من غير نت، بس نص جديد محتاج تحميل'
   };
+  /* حالة الشبكة: navigator.onLine هو الأساس، ومعاه آخر نتيجة شبكة حقيقية.
+     الكارت بيظهر بس لو الجهاز فعلاً أوف لاين — وبيختفي فورًا لما النت يرجع. */
+  var netDown = false;
+  function netIsOffline() {
+    if (navigator.onLine === false) return true;
+    if (netDown && navigator.onLine !== true) return true;
+    return false;
+  }
+  App.netMark = function (ok) { netDown = !ok; };
+  App.netOffline = netIsOffline;
   function netNote() {
-    if (navigator.onLine !== false) return '';
+    if (!netIsOffline()) return '';
     var msg = NET_NEEDS[current];
     if (!msg) return '';
     /* لو المصحف كله متخزّن (٦٠٤ خط في atr-qcf-fonts-v1) مفيش حاجة «محتاجة إنترنت»،
@@ -1666,6 +1676,16 @@
       '<div style="font-size:12.5px;font-weight:700;color:#6B5312">أوفلاين · ' + msg + '</div></div>';
   }
   App.netNote = netNote;
+  try {
+    window.addEventListener('online', function () {
+      netDown = false;
+      try { App._.render(); } catch (e) {}
+    });
+    window.addEventListener('offline', function () {
+      netDown = true;
+      try { App._.render(); } catch (e) {}
+    });
+  } catch (e) {}
 
   /* أي خطأ في رسم شاشة يبان على الشاشة نفسها بدل ما تطلع فاضية */
   function renderError(err) {
