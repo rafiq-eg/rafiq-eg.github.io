@@ -1775,7 +1775,7 @@
     var title = (a >= 0) ? (A.esc(surahName(s)) + ' · آية ' + A.arNum(a + 1)) : A.esc(surahName(s));
     /* قارئ ملفه سورة كاملة ومن غير جدول أوقات: سطر صريح بدل ما المستخدم
        يستنى تحديد مش موجود */
-    var noMarkLine = (player.surahMode && !player.timed) ? 'التلاوة كاملة للسورة · مفيش تحديد آية' : '';
+    var noMarkLine = (player.surahMode && !player.timed && playing) ? 'التلاوة كاملة للسورة · مفيش تحديد آية' : '';
     bar.innerHTML =
       '<div class="pbar">' +
         '<button class="pb-btn" data-act="rateCycle" data-arg="[]" aria-label="سرعة القراءة" style="font-size:11px;font-weight:800;min-width:28px;width:28px;height:28px">' + (App.rateLabel ? App.rateLabel() : '١×') + '</button>' +
@@ -3786,7 +3786,9 @@
              width: rr - l, height: box.b - box.t + pad * 2 };
   }
 
+  var markedVk = '';
   function markAyah(vk, on) {
+    markedVk = (on && vk) ? String(vk) : '';
     /* التحديد واحد بس: كان بيفضل شريط الآية القديم مرسوم لو كان اتعلّم قبل
        إعادة رسم، فكان ممكن يبان أكتر من آية متعلّمة في نفس الوقت */
     var old = document.querySelectorAll('.ayah-tband');
@@ -3816,6 +3818,40 @@
       lines[n].appendChild(band);
     }
   }
+
+  /* التحديد بيتحسب من مكان الكلمات، فأي حاجة تغيّر التخطيط (خط الصفحة يوصل،
+     دوران الشاشة، تغيير المقاس، إعادة رسم) لازم تعيد حسابه — وإلا بيفضل مكانه
+     القديم والكلام بيتحرك تحته. */
+  function remarkAyah() {
+    if (!markedVk) return;
+    if (!document.querySelector('#mbody .w[data-vk="' + markedVk + '"]')) return;
+    markAyah(markedVk, true);
+  }
+  App.remarkAyah = remarkAyah;
+  (function () {
+    var r = A.render;
+    if (typeof r === 'function' && !r.__remarkWrapped) {
+      var w = function () {
+        var out = r.apply(this, arguments);
+        try { if (markedVk && document.getElementById('s-mushaf')) setTimeout(remarkAyah, 0); } catch (e) {}
+        return out;
+      };
+      w.__remarkWrapped = 1;
+      A.render = w;
+      try { if (App._ && App._.render === r) App._.render = w; } catch (e) {}
+    }
+  })();
+  try {
+    window.addEventListener('resize', function () { setTimeout(remarkAyah, 60); });
+    window.addEventListener('orientationchange', function () { setTimeout(remarkAyah, 220); });
+    if (document.fonts && document.fonts.addEventListener) {
+      document.fonts.addEventListener('loadingdone', function () { setTimeout(remarkAyah, 0); });
+    }
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+      document.fonts.ready.then(function () { remarkAyah(); });
+    }
+  } catch (e) {}
+  try { window.__markAyah = markAyah; window.__remarkAyah = remarkAyah; } catch (e) {}
 
   function bindReadingPress(wrap) {
     var root = document.getElementById('s-mushaf') || wrap;
