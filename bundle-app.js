@@ -7144,6 +7144,9 @@
       raf = requestAnimationFrame(function () { raf = 0; try { remarkAyah(); } catch (e) {} });
     }
     try {
+      /* المصحف بيتلفّ جوه حاوية (#mwrap) مش النافذة، فلازم نسمع الـscroll في
+         مرحلة الالتقاط عشان أي حاوية تتلفّ نحدّث مكان الشريط فورًا */
+      document.addEventListener('scroll', soon, { passive: true, capture: true });
       window.addEventListener('scroll', soon, { passive: true });
       window.addEventListener('resize', function () { setTimeout(remarkAyah, 60); });
       window.addEventListener('orientationchange', function () { setTimeout(remarkAyah, 220); });
@@ -9370,7 +9373,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.142';
+  var VERSION = '1.13.143';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 

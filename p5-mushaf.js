@@ -3869,6 +3869,9 @@
       raf = requestAnimationFrame(function () { raf = 0; try { remarkAyah(); } catch (e) {} });
     }
     try {
+      /* المصحف بيتلفّ جوه حاوية (#mwrap) مش النافذة، فلازم نسمع الـscroll في
+         مرحلة الالتقاط عشان أي حاوية تتلفّ نحدّث مكان الشريط فورًا */
+      document.addEventListener('scroll', soon, { passive: true, capture: true });
       window.addEventListener('scroll', soon, { passive: true });
       window.addEventListener('resize', function () { setTimeout(remarkAyah, 60); });
       window.addEventListener('orientationchange', function () { setTimeout(remarkAyah, 220); });
