@@ -9,7 +9,13 @@
   function TF(x, v) { return A.tf(x, v); }
   function esc(x) { return A.esc(x == null ? '' : String(x)); }
 
-  var SITS = ['سفر', 'كرب', 'طلب علم', 'استخارة', 'مرض', 'أخرى'];
+  var DEF_SITS = ['سفر', 'كرب', 'طلب علم', 'استخارة', 'مرض', 'أخرى'];
+  /* أقسام أدعيتي: المستخدم بيضيف ويمسح ويرتّب — بتتحفظ في state.duaSits */
+  function sits() {
+    var s = S();
+    if (!Array.isArray(s.duaSits) || !s.duaSits.length) { s.duaSits = DEF_SITS.slice(); A.save(); }
+    return s.duaSits;
+  }
 
   function list() {
     var s = S();
@@ -53,9 +59,11 @@
 
     /* شرائح المواقف */
     h += '<div class="chips" style="flex-wrap:wrap">' +
-      ['الكل'].concat(SITS).map(function (x) {
+      ['الكل'].concat(sits()).map(function (x) {
         return '<button class="chip' + (filter === x ? ' on' : '') + '" data-act="duaFilter" data-arg="' + App._.esc(JSON.stringify([x])) + '">' + T(x) + '</button>';
       }).join('') + '</div>';
+
+    h += '<div style="display:flex;justify-content:flex-end;margin:-4px 0 8px"><button class="pill p-low" data-act="duaSitsManage">' + T('إدارة الأقسام') + '</button></div>';
 
     /* الجلسة */
     if (sess().on && sc.total) {
@@ -67,8 +75,6 @@
           '<button class="btn-teal" style="flex:1.4" data-act="duaSessionOpen">' + TF('كمّل الجلسة ({a}/{b})', { a: A.arNum(sc.done), b: A.arNum(sc.total) }) + '</button>' +
           '<button class="btn-line" style="flex:1" data-act="duaSessionEnd">' + T('إنهاء') + '</button>' +
         '</div></div>';
-    } else {
-      h += '<button class="btn-teal" style="width:100%;margin-bottom:10px" data-act="duaSessionStart">' + T('ابدأ جلسة أدعية') + '</button>';
     }
 
     /* المجموعات */
@@ -102,7 +108,7 @@
     }
     if (!body) body = '<div class="card"><div class="empty">' + (filter === 'الكل' ? T('مفيش أدعية محفوظة بعد.') : T('مفيش أدعية بالموقف ده.')) + '</div></div>';
 
-    h += '<button class="btn-teal" style="width:100%;margin:4px 0 10px" data-act="duaNew">' + T('دعاء جديد') + '</button>' + body + '<div style="height:14px"></div>';
+    h += '<button class="btn-teal" style="width:100%;margin:4px 0 10px" data-act="duaAddMenu">' + T('إضافة دعاء') + '</button>' + body + '<div style="height:14px"></div>';
     document.getElementById('s-duas').innerHTML = h;
   };
 
@@ -116,7 +122,7 @@
     var x = id ? byId(id) : null;
     editId = id || '';
     window.__duaTags = x ? (x.tags || []).slice() : [];
-    var chips = SITS.map(function (tg) {
+    var chips = sits().map(function (tg) {
       var on = (window.__duaTags || []).indexOf(tg) >= 0;
       return '<button class="chip' + (on ? ' on' : '') + '" data-sit="' + tg + '" data-act="duaTag" data-arg="' + App._.esc(JSON.stringify([tg])) + '">' + T(tg) + '</button>';
     }).join('');
@@ -184,7 +190,7 @@
     A.openSheet('<h3>' + T('مواقف الدعاء') + '</h3>' +
       '<div class="muted" style="font-size:12.5px;margin-bottom:8px">' + esc(x.t) + '</div>' +
       '<div class="chips" style="flex-wrap:wrap">' +
-        SITS.map(function (tg) {
+        sits().map(function (tg) {
           var on = (x.tags || []).indexOf(tg) >= 0;
           return '<button class="chip' + (on ? ' on' : '') + '" data-act="duaTagToggle" data-arg="' + App._.esc(JSON.stringify([id, tg])) + '">' + T(tg) + '</button>';
         }).join('') +
@@ -301,6 +307,69 @@
         '<button class="btn-line" style="flex:1" data-act="duaSessionNext">' + T('التالي') + '</button>' +
       '</div>');
   }
+  /* ---------- إدارة أقسام أدعيتي ---------- */
+  function sitsSheet() {
+    var arr = sits();
+    var h = '<h3 style="margin-bottom:10px">' + T('أقسام أدعيتي') + '</h3>';
+    h += '<div class="muted" style="font-size:12px;line-height:1.8;margin-bottom:8px">' + T('امسح أو رتّب أو ضيف قسم جديد. «الكل» ثابت.') + '</div>';
+    h += arr.map(function (tg, i) {
+      return '<div class="srow" style="gap:6px"><span style="flex:1;font-weight:700;font-size:13.5px">' + esc(tg) + '</span>' +
+        '<button class="btn-line mini" data-act="duaSitMove" data-arg="' + App._.esc(JSON.stringify([tg, -1])) + '">↑</button>' +
+        '<button class="btn-line mini" data-act="duaSitMove" data-arg="' + App._.esc(JSON.stringify([tg, 1])) + '">↓</button>' +
+        '<button class="btn-line mini" data-act="duaSitDel" data-arg="' + App._.esc(JSON.stringify([tg])) + '">' + T('حذف') + '</button></div>';
+    }).join('');
+    h += '<input type="text" id="newsit" placeholder="' + T('اسم قسم جديد…') + '" style="width:100%;margin-top:10px;font-family:inherit;font-size:14px;border:1px solid var(--line);border-radius:14px;padding:11px;background:var(--field);color:var(--ink)">' +
+      '<button class="go" style="margin-top:10px" data-act="duaSitAdd">' + T('إضافة قسم') + '</button>';
+    A.openSheet(h);
+  }
+  App.duaSitsManage = function () { sitsSheet(); };
+  App.duaSitAdd = function () {
+    var el = document.getElementById('newsit');
+    var v = el ? String(el.value || '').trim() : '';
+    if (!v) { A.toast(T('اكتب اسم القسم')); return; }
+    var arr = sits();
+    if (arr.indexOf(v) >= 0) { A.toast(T('القسم موجود')); return; }
+    arr.push(v); A.save(); A.render(); sitsSheet(); A.toast(T('اتضاف'));
+  };
+  App.duaSitMove = function (arg) {
+    var a = App._.arg1(arg), tg = String(a[0]), d = Number(a[1]) || 0;
+    var arr = sits(), i = arr.indexOf(tg);
+    if (i < 0) return;
+    var j = i + d;
+    if (j < 0 || j >= arr.length) return;
+    arr[i] = arr[j]; arr[j] = tg; A.save(); A.render(); sitsSheet();
+  };
+  App.duaSitDel = function (arg) {
+    var tg = String(App._.arg1(arg));
+    var arr = sits();
+    var used = list().filter(function (x) { return (x.tags || []).indexOf(tg) >= 0; });
+    if (!used.length) {
+      var i = arr.indexOf(tg); if (i >= 0) arr.splice(i, 1);
+      A.save(); A.render(); sitsSheet(); A.toast(T('اتمسح')); return;
+    }
+    var h = '<h3 style="margin-bottom:8px">' + TF('في {n} دعاء في القسم ده', { n: A.arNum(used.length) }) + '</h3>' +
+      '<div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:10px">' + T('تنقلها لقسم تاني ولا تفضل بدون قسم؟') + '</div>';
+    h += arr.filter(function (x) { return x !== tg; }).map(function (x) {
+      return '<button class="btn-line" style="width:100%;margin-bottom:6px" data-act="duaSitDelTo" data-arg="' + App._.esc(JSON.stringify([tg, x])) + '">' + esc(x) + '</button>';
+    }).join('');
+    h += '<button class="btn-line" style="width:100%;margin-bottom:6px" data-act="duaSitDelTo" data-arg="' + App._.esc(JSON.stringify([tg, ''])) + '">' + T('بدون قسم') + '</button>';
+    h += '<button class="btn-line" style="width:100%;opacity:.7" data-act="duaSitsManage">' + T('إلغاء') + '</button>';
+    A.openSheet(h);
+  };
+  App.duaSitDelTo = function (arg) {
+    var a = App._.arg1(arg), tg = String(a[0]), to = String(a[1] || '');
+    list().forEach(function (x) {
+      var i = (x.tags || []).indexOf(tg);
+      if (i < 0) return;
+      x.tags.splice(i, 1);
+      if (to && x.tags.indexOf(to) < 0) x.tags.push(to);
+    });
+    var arr = sits(), k = arr.indexOf(tg);
+    if (k >= 0) arr.splice(k, 1);
+    if (!arr.length) { arr.push('أخرى'); }
+    A.save(); A.closeSheet(); A.render(); A.toast(T('اتنقلت واتمسح القسم'));
+  };
+
   App.action('duaSessionStart', function () {
     var ids = list().map(function (x) { return x.id; });
     if (!ids.length) { A.toast(T('مفيش أدعية محفوظة')); return; }

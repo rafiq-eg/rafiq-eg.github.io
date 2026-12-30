@@ -9281,7 +9281,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.128';
+  var VERSION = '1.13.129';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -16411,7 +16411,13 @@
   function TF(x, v) { return A.tf(x, v); }
   function esc(x) { return A.esc(x == null ? '' : String(x)); }
 
-  var SITS = ['سفر', 'كرب', 'طلب علم', 'استخارة', 'مرض', 'أخرى'];
+  var DEF_SITS = ['سفر', 'كرب', 'طلب علم', 'استخارة', 'مرض', 'أخرى'];
+  /* أقسام أدعيتي: المستخدم بيضيف ويمسح ويرتّب — بتتحفظ في state.duaSits */
+  function sits() {
+    var s = S();
+    if (!Array.isArray(s.duaSits) || !s.duaSits.length) { s.duaSits = DEF_SITS.slice(); A.save(); }
+    return s.duaSits;
+  }
 
   function list() {
     var s = S();
@@ -16455,9 +16461,11 @@
 
     /* شرائح المواقف */
     h += '<div class="chips" style="flex-wrap:wrap">' +
-      ['الكل'].concat(SITS).map(function (x) {
+      ['الكل'].concat(sits()).map(function (x) {
         return '<button class="chip' + (filter === x ? ' on' : '') + '" data-act="duaFilter" data-arg="' + App._.esc(JSON.stringify([x])) + '">' + T(x) + '</button>';
       }).join('') + '</div>';
+
+    h += '<div style="display:flex;justify-content:flex-end;margin:-4px 0 8px"><button class="pill p-low" data-act="duaSitsManage">' + T('إدارة الأقسام') + '</button></div>';
 
     /* الجلسة */
     if (sess().on && sc.total) {
@@ -16469,8 +16477,6 @@
           '<button class="btn-teal" style="flex:1.4" data-act="duaSessionOpen">' + TF('كمّل الجلسة ({a}/{b})', { a: A.arNum(sc.done), b: A.arNum(sc.total) }) + '</button>' +
           '<button class="btn-line" style="flex:1" data-act="duaSessionEnd">' + T('إنهاء') + '</button>' +
         '</div></div>';
-    } else {
-      h += '<button class="btn-teal" style="width:100%;margin-bottom:10px" data-act="duaSessionStart">' + T('ابدأ جلسة أدعية') + '</button>';
     }
 
     /* المجموعات */
@@ -16504,7 +16510,7 @@
     }
     if (!body) body = '<div class="card"><div class="empty">' + (filter === 'الكل' ? T('مفيش أدعية محفوظة بعد.') : T('مفيش أدعية بالموقف ده.')) + '</div></div>';
 
-    h += '<button class="btn-teal" style="width:100%;margin:4px 0 10px" data-act="duaNew">' + T('دعاء جديد') + '</button>' + body + '<div style="height:14px"></div>';
+    h += '<button class="btn-teal" style="width:100%;margin:4px 0 10px" data-act="duaAddMenu">' + T('إضافة دعاء') + '</button>' + body + '<div style="height:14px"></div>';
     document.getElementById('s-duas').innerHTML = h;
   };
 
@@ -16518,7 +16524,7 @@
     var x = id ? byId(id) : null;
     editId = id || '';
     window.__duaTags = x ? (x.tags || []).slice() : [];
-    var chips = SITS.map(function (tg) {
+    var chips = sits().map(function (tg) {
       var on = (window.__duaTags || []).indexOf(tg) >= 0;
       return '<button class="chip' + (on ? ' on' : '') + '" data-sit="' + tg + '" data-act="duaTag" data-arg="' + App._.esc(JSON.stringify([tg])) + '">' + T(tg) + '</button>';
     }).join('');
@@ -16586,7 +16592,7 @@
     A.openSheet('<h3>' + T('مواقف الدعاء') + '</h3>' +
       '<div class="muted" style="font-size:12.5px;margin-bottom:8px">' + esc(x.t) + '</div>' +
       '<div class="chips" style="flex-wrap:wrap">' +
-        SITS.map(function (tg) {
+        sits().map(function (tg) {
           var on = (x.tags || []).indexOf(tg) >= 0;
           return '<button class="chip' + (on ? ' on' : '') + '" data-act="duaTagToggle" data-arg="' + App._.esc(JSON.stringify([id, tg])) + '">' + T(tg) + '</button>';
         }).join('') +
@@ -16703,6 +16709,69 @@
         '<button class="btn-line" style="flex:1" data-act="duaSessionNext">' + T('التالي') + '</button>' +
       '</div>');
   }
+  /* ---------- إدارة أقسام أدعيتي ---------- */
+  function sitsSheet() {
+    var arr = sits();
+    var h = '<h3 style="margin-bottom:10px">' + T('أقسام أدعيتي') + '</h3>';
+    h += '<div class="muted" style="font-size:12px;line-height:1.8;margin-bottom:8px">' + T('امسح أو رتّب أو ضيف قسم جديد. «الكل» ثابت.') + '</div>';
+    h += arr.map(function (tg, i) {
+      return '<div class="srow" style="gap:6px"><span style="flex:1;font-weight:700;font-size:13.5px">' + esc(tg) + '</span>' +
+        '<button class="btn-line mini" data-act="duaSitMove" data-arg="' + App._.esc(JSON.stringify([tg, -1])) + '">↑</button>' +
+        '<button class="btn-line mini" data-act="duaSitMove" data-arg="' + App._.esc(JSON.stringify([tg, 1])) + '">↓</button>' +
+        '<button class="btn-line mini" data-act="duaSitDel" data-arg="' + App._.esc(JSON.stringify([tg])) + '">' + T('حذف') + '</button></div>';
+    }).join('');
+    h += '<input type="text" id="newsit" placeholder="' + T('اسم قسم جديد…') + '" style="width:100%;margin-top:10px;font-family:inherit;font-size:14px;border:1px solid var(--line);border-radius:14px;padding:11px;background:var(--field);color:var(--ink)">' +
+      '<button class="go" style="margin-top:10px" data-act="duaSitAdd">' + T('إضافة قسم') + '</button>';
+    A.openSheet(h);
+  }
+  App.duaSitsManage = function () { sitsSheet(); };
+  App.duaSitAdd = function () {
+    var el = document.getElementById('newsit');
+    var v = el ? String(el.value || '').trim() : '';
+    if (!v) { A.toast(T('اكتب اسم القسم')); return; }
+    var arr = sits();
+    if (arr.indexOf(v) >= 0) { A.toast(T('القسم موجود')); return; }
+    arr.push(v); A.save(); A.render(); sitsSheet(); A.toast(T('اتضاف'));
+  };
+  App.duaSitMove = function (arg) {
+    var a = App._.arg1(arg), tg = String(a[0]), d = Number(a[1]) || 0;
+    var arr = sits(), i = arr.indexOf(tg);
+    if (i < 0) return;
+    var j = i + d;
+    if (j < 0 || j >= arr.length) return;
+    arr[i] = arr[j]; arr[j] = tg; A.save(); A.render(); sitsSheet();
+  };
+  App.duaSitDel = function (arg) {
+    var tg = String(App._.arg1(arg));
+    var arr = sits();
+    var used = list().filter(function (x) { return (x.tags || []).indexOf(tg) >= 0; });
+    if (!used.length) {
+      var i = arr.indexOf(tg); if (i >= 0) arr.splice(i, 1);
+      A.save(); A.render(); sitsSheet(); A.toast(T('اتمسح')); return;
+    }
+    var h = '<h3 style="margin-bottom:8px">' + TF('في {n} دعاء في القسم ده', { n: A.arNum(used.length) }) + '</h3>' +
+      '<div class="muted" style="font-size:12.5px;line-height:1.8;margin-bottom:10px">' + T('تنقلها لقسم تاني ولا تفضل بدون قسم؟') + '</div>';
+    h += arr.filter(function (x) { return x !== tg; }).map(function (x) {
+      return '<button class="btn-line" style="width:100%;margin-bottom:6px" data-act="duaSitDelTo" data-arg="' + App._.esc(JSON.stringify([tg, x])) + '">' + esc(x) + '</button>';
+    }).join('');
+    h += '<button class="btn-line" style="width:100%;margin-bottom:6px" data-act="duaSitDelTo" data-arg="' + App._.esc(JSON.stringify([tg, ''])) + '">' + T('بدون قسم') + '</button>';
+    h += '<button class="btn-line" style="width:100%;opacity:.7" data-act="duaSitsManage">' + T('إلغاء') + '</button>';
+    A.openSheet(h);
+  };
+  App.duaSitDelTo = function (arg) {
+    var a = App._.arg1(arg), tg = String(a[0]), to = String(a[1] || '');
+    list().forEach(function (x) {
+      var i = (x.tags || []).indexOf(tg);
+      if (i < 0) return;
+      x.tags.splice(i, 1);
+      if (to && x.tags.indexOf(to) < 0) x.tags.push(to);
+    });
+    var arr = sits(), k = arr.indexOf(tg);
+    if (k >= 0) arr.splice(k, 1);
+    if (!arr.length) { arr.push('أخرى'); }
+    A.save(); A.closeSheet(); A.render(); A.toast(T('اتنقلت واتمسح القسم'));
+  };
+
   App.action('duaSessionStart', function () {
     var ids = list().map(function (x) { return x.id; });
     if (!ids.length) { A.toast(T('مفيش أدعية محفوظة')); return; }
@@ -25812,9 +25881,9 @@
 ;
 /* ==== p73-dua-lib.js ==== */
 /* Khaled Yousry — مكتبة الأدعية والرقية الشرعية.
-   المحتوى كله من data/dua-lib.js: القرآن من بيانات القرآن جوه الموقع،
-   والسنة من حصن المسلم بصفحات sunnah.com بنفس التخريج.
-   التابات: المكتبة · أدعيتي · الرقية الشرعية. */
+   المحتوى كله من data/dua-lib.js: القرآن من بيانات القرآن جوه الموقع (رسم عثماني بالحرف)،
+   والسنة من حصن المسلم بنفس التخريج.
+   التنقّل: قائمة أقسام ← صفحة لكل قسم (مفيش شريط تابات ملزوق فوق). */
 (function () {
   'use strict';
   var App = window.App, A = App._;
@@ -25823,35 +25892,63 @@
   var LIB = window.DUA_LIB || { cats: [], items: [], ruqya: [] };
   var ITEMS = LIB.items || [], RUQ = LIB.ruqya || [], CATS = LIB.cats || [];
 
-  function tab() { return A.uiGet('dua.tab', 'lib'); }
+  function sec() { return A.uiGet('dua.sec', 'home'); }
   function cat() { return A.uiGet('dua.cat', 'all'); }
+  function q() { return A.uiGet('dua.q', ''); }
+  function pick() { return !!A.uiGet('dua.pick', 0); }
 
-  function tabBar() {
-    var t = tab();
-    var rows = [['lib', 'المكتبة'], ['mine', 'أدعيتي'], ['audio', 'أدعية صوتية'], ['ruq', 'الرقية الشرعية']];
-    return '<div class="chips" style="flex-wrap:wrap;margin-bottom:12px">' + rows.map(function (r) {
-      return '<button class="chip' + (t === r[0] ? ' on' : '') + '" data-act="duaTab" data-arg="' + esc(JSON.stringify([r[0]])) + '">' + r[1] + '</button>';
-    }).join('') + '</div>';
-  }
-
-  App.duaTab = function (k) { A.uiSet('dua.tab', k); A.render(); };
-  App.action('goDuaAudio', function () { A.uiSet('dua.tab', 'audio'); App.go('duas'); });
+  App.duaSec = function (k) {
+    if (k === 'home') { A.uiSet('dua.pick', 0); A.uiSet('dua.q', ''); }
+    A.uiSet('dua.sec', k);
+    if (typeof A.go === 'function') A.go('duas'); else A.render();
+  };
+  App.duaTab = App.duaSec;                       /* توافق مع الكود القديم */
+  App.goDuaAudio = function () { App.duaSec('audio'); };
   App.duaCat = function (k) { A.uiSet('dua.cat', k); A.uiSet('dua.limit', 30); A.render(); };
+  App.duaSearch = function (v) { A.uiSet('dua.q', String(v || '')); A.uiSet('dua.limit', 30); A.render(); };
 
   function catName(k) {
     for (var i = 0; i < CATS.length; i++) if (CATS[i].k === k) return CATS[i].n;
     return '';
   }
-
   function srcLine(s) {
     return s ? '<div class="muted" style="font-size:11.5px;margin-top:6px">' + esc(s) + '</div>' : '';
   }
+  function mineCount() { var s = S(); return (s.duas || []).length; }
 
+  function backBar(title, sub) {
+    return '<div class="hdr" style="align-items:center"><div><div class="sub">' + esc(sub || '') + '</div><h1>' + esc(title) + '</h1></div>' +
+      '<button class="pill p-low" data-act="duaSec" data-arg="' + esc(JSON.stringify(['home'])) + '">رجوع</button></div>';
+  }
+
+  /* ---------------- قائمة الأقسام ---------------- */
+  function homeScreen() {
+    var rows = [
+      ['lib', 'المكتبة', A.arNum(ITEMS.length) + ' دعاء موثّق · ' + A.arNum(CATS.length) + ' قسم'],
+      ['mine', 'أدعيتي', mineCount() ? A.arNum(mineCount()) + ' دعاء محفوظ' : 'لسه فاضية — اكتب دعاءك أو اختار من المكتبة'],
+      ['audio', 'أدعية صوتية', A.arNum(audioAll().length) + ' دعاء صوتي'],
+      ['ruq', 'الرقية الشرعية', A.arNum(RUQ.length) + ' رقية مكتوبة'],
+      ['ruqa', 'الرقية الشرعية صوت', A.arNum(RUQA_AUDIO.length) + ' مقطع بالترتيب']
+    ];
+    var h = '<div class="hdr"><div><div class="sub">أدعية وأذكار ورقية</div><h1>الأدعية</h1></div>' +
+      '<div class="round-btn">' + A.IC.icAdhkar + '</div></div>';
+    h += rows.map(function (r) {
+      return '<div class="card" style="padding:15px 16px;display:flex;align-items:center;gap:12px;cursor:pointer" data-act="duaSec" data-arg="' + esc(JSON.stringify([r[0]])) + '">' +
+        '<div style="flex:1;min-width:0"><div style="font-size:15.5px;font-weight:800">' + esc(r[1]) + '</div>' +
+        '<div class="muted" style="font-size:12px;margin-top:3px">' + esc(r[2]) + '</div></div>' +
+        '<div class="muted" style="font-size:19px;line-height:1">‹</div></div>';
+    }).join('');
+    h += '<div style="height:14px"></div>';
+    return h;
+  }
+
+  /* ---------------- المكتبة ---------------- */
   function cardItem(it) {
     var body = String(it.x || '');
     var short = body.length > 110 ? body.slice(0, 110) + '…' : body;
+    var addBtn = pick() ? '<button class="pill p-mid" data-act="duaLibAdd" data-arg="' + esc(JSON.stringify([it.i])) + '">+ ضيف</button>' : '';
     return '<div class="card" style="padding:14px 16px;cursor:pointer" data-act="duaLibOpen" data-arg="' + esc(JSON.stringify([it.i])) + '">' +
-      '<div class="card-h" style="margin-bottom:4px"><h3 style="font-size:15px">' + esc(it.t) + '</h3>' +
+      '<div class="card-h" style="margin-bottom:4px"><h3 style="font-size:15px">' + esc(it.t) + '</h3>' + addBtn +
       '<span class="pill p-low">' + esc(catName(it.c)) + '</span></div>' +
       '<div style="font-size:13.5px;line-height:1.95;color:var(--ink)">' + esc(short) + '</div>' +
       srcLine(it.s) + '</div>';
@@ -25867,65 +25964,25 @@
   function limit() { return Number(A.uiGet('dua.limit', STEP)) || STEP; }
   App.duaLibMore = function () { A.uiSet('dua.limit', limit() + STEP); A.render(); };
 
-  /* الصوتيات: نفس أدعية المصحف + إضافات (رقية وتلاوات) — كلها أونلاين */
-  var AUDIO_EXTRA = [
-    { t: 'الرقية الشرعية — خالد القحطاني', r: 'خالد القحطاني', d: 'كاملة', u: 'https://archive.org/download/aladdin_201503/%D8%A7%D9%84%D8%B1%D9%82%D9%8A%D8%A9%20%D8%A7%D9%84%D8%B4%D8%B1%D8%B9%D9%8A%D8%A9%20-%20%D8%AE%D8%A7%D9%84%D8%AF%20%D8%A7%D9%84%D9%82%D8%AD%D8%B7%D8%A7%D9%86%D9%8A.mp3' },
-    { t: 'الرقية الشرعية (١)', r: 'تلاوة رقية', d: '', u: 'https://archive.org/download/rouqia_mp3/1.mp3' },
-    { t: 'سورة الفاتحة', r: 'مشاري العفاسي', d: '', u: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/001.mp3' },
-    { t: 'سورة الإخلاص', r: 'مشاري العفاسي', d: '', u: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/112.mp3' },
-    { t: 'سورة الفلق', r: 'مشاري العفاسي', d: '', u: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/113.mp3' },
-    { t: 'سورة الناس', r: 'مشاري العفاسي', d: '', u: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/114.mp3' }
-  ];
-  function audioAll() {
-    var base = (window.DUAS || []).map(function (x) { return { t: x.t, r: x.r, d: x.d, u: x.u }; });
-    return AUDIO_EXTRA.concat(base);
-  }
-  var aEl = null, aIdx = -1;
-  function audioStop() { if (aEl) { try { aEl.pause(); } catch (e) {} } aIdx = -1; }
-
-  function audioScreen() {
-    var list = audioAll();
-    var h = '<div class="hdr"><div><div class="sub">' + A.arNum(list.length) + ' دعاء صوتي · تشتغل أونلاين</div><h1>أدعية صوتية</h1></div>' +
-      '<div class="round-btn">' + A.IC.icAdhkar + '</div></div>' + tabBar();
-    h += '<div class="card" style="background:var(--teal-tint)"><div style="font-size:12.5px;line-height:1.9">' +
-      'الضغط على ▶ بيشغّل الدعاء على طول من غير تحميل. لو عايز تحفظه على جهازك، اضغط «تنزيل».</div></div>';
-    h += list.map(function (x, i) {
-      var on = (aIdx === i && aEl && !aEl.paused);
-      return '<div class="card" style="padding:12px 14px;display:flex;align-items:center;gap:10px">' +
-        '<button class="round-btn" style="width:40px;height:40px;box-shadow:none;background:var(--soft)" data-act="duaAudio" data-arg="' + esc(JSON.stringify([i])) + '">' + (on ? A.IC.pause : A.IC.play) + '</button>' +
-        '<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(x.t) + '</div>' +
-        '<div class="muted" style="font-size:11.5px">' + esc((x.r || '') + (x.d ? ' · ' + x.d : '')) + '</div></div>' +
-        '<a class="pill p-low" href="' + esc(x.u) + '" download target="_blank" rel="noopener">تنزيل</a>' +
-        '</div>';
-    }).join('');
-    h += '<div style="height:14px"></div>';
-    return h;
-  }
-
-  App.duaAudio = function (i) {
-    var list = audioAll(), x = list[i];
-    if (!x) return;
-    if (aEl && aIdx === i && !aEl.paused) { aEl.pause(); A.render(); return; }
-    if (!aEl) {
-      aEl = new Audio();
-      aEl.preload = 'none';
-      aEl.onended = function () { aIdx = -1; A.render(); };
-      aEl.onerror = function () { A.toast('تعذّر تشغيل الدعاء — اتأكد من النت'); aIdx = -1; A.render(); };
-    }
-    aIdx = i;
-    aEl.src = x.u;
-    try { var pr = aEl.play(); if (pr && pr.catch) pr.catch(function () { A.toast('تعذّر التشغيل — اضغط تاني'); }); } catch (e) {}
-    A.render();
-  };
-
   function libScreen() {
-    var c = cat();
-    var shown = c === 'all' ? ITEMS : ITEMS.filter(function (x) { return x.c === c; });
-    var lim = limit();
-    var total = shown.length;
-    var page = shown.slice(0, lim);
-    var h = '<div class="hdr"><div><div class="sub">' + A.arNum(ITEMS.length) + ' دعاء موثّق</div><h1>الأدعية</h1></div>' +
-      '<div class="round-btn">' + A.IC.icAdhkar + '</div></div>' + tabBar();
+    var c = cat(), text = q().trim();
+    var shown = ITEMS;
+    if (c !== 'all') shown = shown.filter(function (x) { return x.c === c; });
+    if (text) {
+      var t2 = text.replace(/[\u064B-\u0652\u0640]/g, '');
+      shown = shown.filter(function (x) {
+        return (x.t + ' ' + x.x).replace(/[\u064B-\u0652\u0640]/g, '').indexOf(t2) >= 0;
+      });
+    }
+    var lim = limit(), total = shown.length, page = shown.slice(0, lim);
+    var h = backBar('المكتبة', A.arNum(ITEMS.length) + ' دعاء موثّق');
+    h += '<input type="text" id="duaq" value="' + esc(text) + '" placeholder="دوّر في الأدعية…" oninput="App.duaSearch(this.value)" ' +
+      'style="width:100%;margin-bottom:10px;font-family:inherit;font-size:14px;border:1px solid var(--line);border-radius:14px;padding:11px;background:var(--field);color:var(--ink)">';
+    if (pick()) {
+      h += '<div class="card" style="background:var(--teal-tint);display:flex;align-items:center;gap:10px">' +
+        '<div style="flex:1;font-size:12.5px;line-height:1.8">وضع الاختيار: اضغط «+ ضيف» على أي دعاء، وتقدر تضيف أكتر من واحد.</div>' +
+        '<button class="btn-teal mini" data-act="duaPickDone">خلصت</button></div>';
+    }
     h += '<div class="chips" style="flex-wrap:wrap">' +
       '<button class="chip' + (c === 'all' ? ' on' : '') + '" data-act="duaCat" data-arg="' + esc(JSON.stringify(['all'])) + '">الكل</button>' +
       CATS.map(function (x) {
@@ -25940,9 +25997,9 @@
     return h;
   }
 
+  /* ---------------- الرقية المكتوبة ---------------- */
   function ruqScreen() {
-    var h = '<div class="hdr"><div><div class="sub">' + A.arNum(RUQ.length) + ' رقية ثابتة</div><h1>الرقية الشرعية</h1></div>' +
-      '<div class="round-btn">' + A.IC.icAdhkar + '</div></div>' + tabBar();
+    var h = backBar('الرقية الشرعية', A.arNum(RUQ.length) + ' رقية ثابتة');
     h += '<div class="card" style="background:var(--teal-tint)"><div style="font-size:13px;line-height:1.95">' +
       'تُقرأ على المريض أو على ماء أو زيت، بلا طلاسم ولا استعانة بغير الله. ما كان منها قرآناً يُقرأ كما هو، وما كان دعاءً يُدعى به.' +
       '</div></div>';
@@ -25957,18 +26014,191 @@
     return h;
   }
 
-  var base = App.screens.duas;
-  App.screens.duas = function () {
-    var t = tab();
-    if (t === 'mine' && typeof base === 'function') {
-      base.apply(this, arguments);
-      var el = document.getElementById('s-duas');
-      if (el) el.insertAdjacentHTML('afterbegin', tabBar());
-      return;
+  /* ---------------- الصوت ---------------- */
+  /* كل الملفات أونلاين؛ التنزيل بيحفظها في الكاش وبتشتغل أوف لاين. */
+  var GAZA = (window.DUAS || []).filter(function (x) { return /غزة|غزّة/.test(x.t); });
+  var AUDIO = (window.DUAS || []).filter(function (x) { return !/غزة|غزّة/.test(x.t); });
+
+  /* الرقية الصوتية بالترتيب المعروف: الفاتحة، آية الكرسي، خواتيم البقرة، الإخلاص، الفلق، الناس،
+     ثم الرقية الكاملة. المصادر السريعة (mp3quran / verses.quran.com) أولاً. */
+  var RUQA_AUDIO = [
+    { t: 'الفاتحة', r: 'مشاري العفاسي', d: '', u: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/001.mp3' },
+    { t: 'آية الكرسي', r: 'مشاري العفاسي', d: '', u: 'https://verses.quran.com/Alafasy/mp3/002255.mp3' },
+    { t: 'خواتيم سورة البقرة (٢٨٥)', r: 'مشاري العفاسي', d: '', u: 'https://verses.quran.com/Alafasy/mp3/002285.mp3' },
+    { t: 'خواتيم سورة البقرة (٢٨٦)', r: 'مشاري العفاسي', d: '', u: 'https://verses.quran.com/Alafasy/mp3/002286.mp3' },
+    { t: 'الإخلاص', r: 'مشاري العفاسي', d: '', u: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/112.mp3' },
+    { t: 'الفلق', r: 'مشاري العفاسي', d: '', u: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/113.mp3' },
+    { t: 'الناس', r: 'مشاري العفاسي', d: '', u: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/114.mp3' },
+    { t: 'الرقية الشرعية كاملة — خالد القحطاني', r: 'خالد القحطاني', d: 'ملف كبير', u: 'https://archive.org/download/aladdin_201503/%D8%A7%D9%84%D8%B1%D9%82%D9%8A%D8%A9%20%D8%A7%D9%84%D8%B4%D8%B1%D8%B9%D9%8A%D8%A9%20-%20%D8%AE%D8%A7%D9%84%D8%AF%20%D8%A7%D9%84%D9%82%D8%AD%D8%B7%D8%A7%D9%86%D9%8A.mp3' },
+    { t: 'الرقية الشرعية (١)', r: 'تلاوة رقية', d: '', u: 'https://archive.org/download/rouqia_mp3/1.mp3' }
+  ];
+
+  function audioAll() { return GAZA.concat(AUDIO); }
+
+  /* التنزيل: Cache API (أو جسر DuaDl في التطبيق) — من غير أي تنقّل. */
+  var DL_KEY = 'rafiq.dua.audio.dl', dlRun = {};
+  function dlMap() { try { return JSON.parse(localStorage.getItem(DL_KEY) || '{}'); } catch (e) { return {}; } }
+  function dlSave(m) { try { localStorage.setItem(DL_KEY, JSON.stringify(m)); } catch (e) {} }
+  function nativeDl() { return window.DuaDl && typeof window.DuaDl.duaHave === 'function'; }
+  function isDl(u) {
+    if (nativeDl()) { try { return !!window.DuaDl.duaHave(u); } catch (e) {} }
+    return !!dlMap()[u];
+  }
+  function dlBytes(u) { var m = dlMap()[u]; return (m && m.size) || 0; }
+  function totalDl() { var m = dlMap(), n = 0, b = 0; for (var k in m) { n++; b += (m[k].size || 0); } return { n: n, b: b }; }
+  function mb(b) { return (b / 1048576).toFixed(1) + ' م.ب'; }
+
+  function dlPut(u, blob) {
+    return caches.open('rafiq-dua-audio').then(function (c) {
+      return c.put(new Request(u), new Response(blob));
+    }).then(function () {
+      var m = dlMap(); m[u] = { size: blob.size, ts: Date.now() }; dlSave(m);
+      delete dlRun[u]; A.render();
+    });
+  }
+
+  App.duaDl = function (i) {
+    var list = window.__duaList || [], x = list[i];
+    if (!x) return;
+    if (nativeDl()) {
+      try { window.DuaDl.duaDl(x.u, x.t); } catch (e) {}
+      A.toast('بدأ التنزيل'); return;
     }
-    document.getElementById('s-duas').innerHTML = (t === 'ruq' ? ruqScreen() : (t === 'audio' ? audioScreen() : libScreen()));
+    if (!window.fetch || !window.caches) { A.toast('المتصفح ده مش بيدعم التنزيل'); return; }
+    dlRun[x.u] = 0; A.render();
+    fetch(x.u, { mode: 'cors' }).then(function (res) {
+      if (!res.ok) throw new Error('http ' + res.status);
+      var total = Number(res.headers.get('content-length') || 0);
+      if (!res.body || !res.body.getReader) return res.blob();
+      var reader = res.body.getReader(), chunks = [], got = 0;
+      return (function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) return new Blob(chunks, { type: 'audio/mpeg' });
+          chunks.push(r.value); got += r.value.length;
+          if (total) { dlRun[x.u] = Math.min(99, Math.round(got / total * 100)); A.render(); }
+          return pump();
+        });
+      })();
+    }).then(function (blob) { return dlPut(x.u, blob); })
+      .then(function () { A.toast('اتحمّل — بيشتغل أوف لاين'); })
+      .catch(function () { delete dlRun[x.u]; A.render(); A.toast('التنزيل فشل — جرّب تاني'); });
   };
 
+  App.duaDlDel = function (i) {
+    var list = window.__duaList || [], x = list[i];
+    if (!x) return;
+    if (nativeDl()) { try { window.DuaDl.duaDel(x.u); } catch (e) {} A.render(); return; }
+    caches.open('rafiq-dua-audio').then(function (c) { return c.delete(x.u); }).then(function () {
+      var m = dlMap(); delete m[x.u]; dlSave(m); A.render(); A.toast('اتمسح من الجهاز');
+    });
+  };
+
+  App.duaDlAll = function () { var t = totalDl(); A.toast(t.n ? 'محمّل عندك ' + A.arNum(t.n) + ' ملف · ' + mb(t.b) : 'مفيش ملفات محمّلة'); };
+
+  function localUrl(u) {
+    return caches.open('rafiq-dua-audio').then(function (c) { return c.match(new Request(u)); })
+      .then(function (r) { return r ? r.blob() : null; })
+      .then(function (b) { return b ? URL.createObjectURL(b) : null; });
+  }
+
+  var aEl = null, aIdx = -1, aState = 'idle', aKind = '';
+  function audioStop() { if (aEl) { try { aEl.pause(); } catch (e) {} } aIdx = -1; aState = 'idle'; }
+
+  function ensureEl() {
+    if (aEl) return aEl;
+    aEl = new Audio();
+    aEl.preload = 'metadata';
+    try { window.__duaAudio = aEl; } catch (e) {}
+    aEl.onplaying = function () { aState = 'playing'; A.render(); };
+    aEl.onended = function () { aIdx = -1; aState = 'idle'; A.render(); };
+    aEl.onerror = function () { aState = 'idle'; aIdx = -1; A.toast('تعذّر التشغيل — اتأكد من النت'); A.render(); };
+    return aEl;
+  }
+
+  App.duaPlay = function (kind, i) {
+    var list = kind === 'ruqa' ? RUQA_AUDIO : audioAll();
+    var x = list[i]; if (!x) return;
+    if (aEl && aIdx === i && aKind === kind && !aEl.paused) { aEl.pause(); aState = 'idle'; A.render(); return; }
+    ensureEl(); aIdx = i; aKind = kind; aState = 'loading'; A.render();
+    var go = function (src) {
+      aEl.src = src;
+      var pr = aEl.play();
+      if (pr && pr.catch) pr.catch(function () { aState = 'idle'; A.toast('اضغط ▶ تاني'); A.render(); });
+    };
+    if (isDl(x.u) && !nativeDl()) {
+      localUrl(x.u).then(function (u2) { go(u2 || x.u); });
+    } else go(x.u);
+  };
+
+  function row(x, i, kind, list) {
+    var on = (aKind === kind && aIdx === i && aState === 'playing');
+    var loading = (aKind === kind && aIdx === i && aState === 'loading');
+    var pct = dlRun[x.u];
+    var have = isDl(x.u);
+    var badge;
+    if (pct != null) badge = '<span class="pill p-mid" style="font-size:10.5px">' + A.arNum(pct) + '٪</span>';
+    else if (have) badge = '<button class="pill p-mid" style="font-size:10.5px" data-act="duaDlDel" data-arg="' + esc(JSON.stringify([i])) + '">محمّل ✓ · ' + (dlBytes(x.u) ? mb(dlBytes(x.u)) : '') + ' · مسح</button>';
+    else badge = '<button class="pill p-low" style="font-size:10.5px" data-act="duaDl" data-arg="' + esc(JSON.stringify([i])) + '">تنزيل</button>';
+    var icon = on ? A.IC.pause : (loading ? '◌' : A.IC.play);
+    return '<div class="card" style="padding:12px 14px;display:flex;align-items:center;gap:10px">' +
+      '<button class="round-btn" style="width:40px;height:40px;box-shadow:none;background:var(--soft)" data-act="duaPlay" data-arg="' + esc(JSON.stringify([kind, i])) + '">' + icon + '</button>' +
+      '<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(x.t) + '</div>' +
+      '<div class="muted" style="font-size:11.5px">' + esc((x.r || '') + (x.d ? ' · ' + x.d : '') + (loading ? ' · بيجهّز…' : '')) + '</div></div>' + badge + '</div>';
+  }
+
+  function audioScreen() {
+    var g = GAZA, rest = AUDIO;
+    window.__duaList = g.concat(rest);
+    var t = totalDl();
+    var h = backBar('أدعية صوتية', A.arNum(g.length + rest.length) + ' دعاء · تشتغل أونلاين');
+    h += '<div class="card" style="background:var(--teal-tint)"><div style="font-size:12.5px;line-height:1.9">' +
+      'اضغط ▶ يشتغل على طول. «تنزيل» بيحفظ الملف على جهازك ويشتغل بعدها من غير نت.' +
+      (t.n ? '<br><b>محمّل عندك:</b> ' + A.arNum(t.n) + ' ملف · ' + mb(t.b) : '') + '</div></div>';
+    if (g.length) {
+      h += '<div class="muted" style="font-weight:800;font-size:13px;margin:6px 2px">أدعية غزة</div>';
+      h += g.map(function (x, i) { return row(x, i, 'a', g.concat(rest)); }).join('');
+    }
+    h += '<div class="muted" style="font-weight:800;font-size:13px;margin:10px 2px 6px">أدعية وقنوت</div>';
+    h += rest.map(function (x, i) { return row(x, g.length + i, 'a', g.concat(rest)); }).join('');
+    h += '<div style="height:14px"></div>';
+    return h;
+  }
+
+  function ruqaScreen() {
+    window.__duaList = RUQA_AUDIO;
+    var t = totalDl();
+    var h = backBar('الرقية الشرعية صوت', A.arNum(RUQA_AUDIO.length) + ' مقطع بالترتيب');
+    h += '<div class="card" style="background:var(--teal-tint)"><div style="font-size:12.5px;line-height:1.9">' +
+      'المقاطع مرتبة بترتيب الرقية: الفاتحة، آية الكرسي، خواتيم البقرة، الإخلاص، الفلق، الناس، ثم الرقية الكاملة.' +
+      (t.n ? '<br><b>محمّل عندك:</b> ' + A.arNum(t.n) + ' ملف · ' + mb(t.b) : '') + '</div></div>';
+    h += RUQA_AUDIO.map(function (x, i) {
+      return '<div style="display:flex;align-items:center;gap:8px">' +
+        '<div class="muted" style="width:20px;text-align:center;font-size:12px;font-weight:700">' + A.arNum(i + 1) + '</div>' +
+        '<div style="flex:1;min-width:0">' + row(x, i, 'ruqa', RUQA_AUDIO) + '</div></div>';
+    }).join('');
+    h += '<div style="height:14px"></div>';
+    return h;
+  }
+
+  /* ---------------- الشاشة ---------------- */
+  var base = App.screens.duas;
+  App.screens.duas = function () {
+    var k = sec();
+    if (k === 'mine') {
+      if (typeof base === 'function') base.apply(this, arguments);
+      var el = document.getElementById('s-duas');
+      if (el) el.insertAdjacentHTML('afterbegin', backBar('أدعيتي', A.arNum(mineCount()) + ' دعاء محفوظ'));
+      return;
+    }
+    var html = k === 'lib' ? libScreen()
+      : k === 'audio' ? audioScreen()
+        : k === 'ruq' ? ruqScreen()
+          : k === 'ruqa' ? ruqaScreen()
+            : homeScreen();
+    document.getElementById('s-duas').innerHTML = html;
+  };
+
+  /* ---------------- فتح دعاء / إضافة ---------------- */
   App.duaLibOpen = function (id) {
     var it = findItem(id);
     if (!it) return;
@@ -25984,13 +26214,28 @@
     var s = S();
     if (!Array.isArray(s.duas)) s.duas = [];
     for (var i = 0; i < s.duas.length; i++) {
-      if (s.duas[i].body === it.x) { A.closeSheet(); A.toast('الدعاء ده محفوظ عندك بالفعل'); return; }
+      if (s.duas[i].body === it.x) { A.toast('الدعاء ده محفوظ عندك بالفعل'); return; }
     }
     s.duas.push({ t: it.t, body: it.x, src: it.s || '', date: A.today(), tags: [] });
     A.save();
-    A.closeSheet();
     A.toast('اتضاف لأدعيتك');
-    A.render();
+    if (!pick()) { A.closeSheet(); A.render(); }
+  };
+
+  /* إضافة دعاء: اكتب أو اختار من المكتبة */
+  App.duaAddMenu = function () {
+    A.openSheet('<h3 style="margin-bottom:10px">إضافة دعاء</h3>' +
+      '<button class="go" style="margin-bottom:8px" data-act="duaNew">اكتب دعاءك</button>' +
+      '<button class="btn-line" style="width:100%" data-act="duaPickLib">اختار من الأدعية</button>');
+  };
+  App.duaPickLib = function () {
+    A.closeSheet();
+    A.uiSet('dua.pick', 1); A.uiSet('dua.q', ''); A.uiSet('dua.cat', 'all'); A.uiSet('dua.limit', 30);
+    App.duaSec('lib');
+  };
+  App.duaPickDone = function () {
+    A.uiSet('dua.pick', 0);
+    App.duaSec('mine');
   };
 
   App.duaCopy = function (id) {
