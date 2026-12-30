@@ -9301,7 +9301,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.136';
+  var VERSION = '1.13.138';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -20569,17 +20569,28 @@
       '<div dir="ltr" style="height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px">' +
       '<i style="display:block;height:100%;width:' + pct + '%;background:var(--teal);border-radius:99px;transition:width .2s linear"></i></div></div>';
   }
+  function sheetOpen() {
+    try {
+      if (A.isSheetOpen && A.isSheetOpen()) return true;
+      var w = document.getElementById('sheetWrap');
+      if (!w) return false;
+      var st = getComputedStyle(w);
+      return st.display !== 'none' && st.visibility !== 'hidden' && +st.opacity !== 0;
+    } catch (e) { return false; }
+  }
   function ensureBar() {
     var host = mushafHost();
     var n = count();
-    if (!host) { var x = document.getElementById('qcfBar'); if (x) x.remove(); return; }
+    var x0 = document.getElementById('qcfBar');
+    if (!host || sheetOpen()) { if (x0) x0.remove(); return; }
+    var x = x0;
     if (n >= TOTAL && !st.running) {
       var e0 = document.getElementById('qcfBar'); if (e0) e0.remove();
       if (!doneShown) {
         doneShown = 1;
         var d = document.createElement('div');
         d.id = 'qcfDone';
-        d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:74px;z-index:60;background:var(--teal-tint);border:1px solid var(--line);border-radius:14px;padding:9px 14px;font:700 12.5px/1.7 Tajawal,system-ui,sans-serif;text-align:center;color:var(--ink)';
+        d.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:45;background:var(--teal-tint);border:1px solid var(--line);border-radius:14px;padding:9px 14px;font:700 12.5px/1.7 Tajawal,system-ui,sans-serif;text-align:center;color:var(--ink)';
         d.textContent = 'المصحف محمّل ✓ — بيفتح من غير نت';
         document.body.appendChild(d);
         setTimeout(function () { if (d.parentNode) d.remove(); }, 5000);
@@ -20590,7 +20601,7 @@
     if (!el) {
       el = document.createElement('div');
       el.id = 'qcfBar';
-      el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:74px;z-index:60;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:9px 14px;box-shadow:0 6px 18px rgba(0,0,0,.08)';
+      el.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:45;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:9px 14px;box-shadow:0 6px 18px rgba(0,0,0,.08)';
       document.body.appendChild(el);
     }
     el.innerHTML = barHTML(n);
