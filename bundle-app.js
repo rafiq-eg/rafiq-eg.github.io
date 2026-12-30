@@ -9301,7 +9301,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.133';
+  var VERSION = '1.13.134';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -20408,7 +20408,7 @@
   }
   App.qcfSync = syncFromCache;
   function mb(bytes) { return (bytes / 1048576).toFixed(1); }
-  function wifiOnly() { return localStorage.getItem(K_WIFI) !== '0'; }
+  function wifiOnly() { return localStorage.getItem(K_WIFI) === '1'; }
   function onWifi() {
     var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (!c) return true;                       /* مش عارفين: منمنعش */
@@ -20554,6 +20554,52 @@
 
   /* على البوت: لو العلامة أقل من الكاش، بنظبّطها من غير ما المستخدم يفتح حاجة */
   setTimeout(function () { if (count() < TOTAL) syncFromCache(null); }, 3000);
+
+
+  /* ---------- تحميل تلقائي أول ما المصحف يتفتح + شريط غير مزعج ---------- */
+  var autoTried = false, doneShown = 0;
+  function curScreen() { try { return A.current || (App._ && App._.current) || window.__cur || ''; } catch (e) { return ''; } }
+  function mushafHost() { return document.getElementById('s-mushaf'); }
+  function barHTML(n) {
+    var pct = Math.round(n * 100 / TOTAL);
+    return '<div class="card" id="qcfBarCard" style="padding:10px 14px;margin-bottom:8px;background:var(--teal-tint)">' +
+      '<div style="display:flex;align-items:center;gap:8px"><div style="flex:1;font-size:12.5px;font-weight:700">' +
+      (n >= TOTAL ? 'المصحف محمّل ✓ — بيفتح من غير نت' : 'جارٍ تحميل المصحف… ' + A.arNum(n) + ' من ' + A.arNum(TOTAL) + ' · ' + A.arNum(mb(st.bytes)) + ' ميجا') +
+      '</div><div class="muted" style="font-size:11.5px">' + A.arNum(pct) + '٪</div></div>' +
+      '<div dir="ltr" style="height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px">' +
+      '<i style="display:block;height:100%;width:' + pct + '%;background:var(--teal);border-radius:99px;transition:width .2s linear"></i></div></div>';
+  }
+  function ensureBar() {
+    var host = mushafHost();
+    if (!host) return;
+    var n = count();
+    var el = document.getElementById('qcfBar');
+    if (n >= TOTAL && !st.running) {
+      if (el) el.remove();
+      if (!doneShown) {
+        doneShown = 1;
+        host.insertAdjacentHTML('afterbegin', '<div id="qcfDone" class="card" style="padding:10px 14px;margin-bottom:8px;background:var(--teal-tint);font-size:12.5px;font-weight:700">المصحف محمّل ✓ — بيفتح من غير نت</div>');
+        setTimeout(function () { var d = document.getElementById('qcfDone'); if (d) d.remove(); }, 5000);
+      }
+      return;
+    }
+    if (!el) { el = document.createElement('div'); el.id = 'qcfBar'; host.insertBefore(el, host.firstChild); }
+    el.innerHTML = barHTML(n);
+  }
+  function autoRun() {
+    if (autoTried) return;
+    if (!mushafHost()) return;
+    autoTried = true;
+    loadDone();
+    if (count() >= TOTAL || st.running) { ensureBar(); return; }
+    /* نبدأ في الخلفية على طول — المستخدم بيقرأ عادي وهو بينزّل */
+    setTimeout(function () { try { start(); } catch (e) {} }, 600);
+  }
+  setInterval(function () {
+    if (!mushafHost()) { autoTried = false; return; }
+    autoRun();
+    ensureBar();
+  }, 900);
 
   App.qcfStart = start;
   App.qcfCancel = stop;
