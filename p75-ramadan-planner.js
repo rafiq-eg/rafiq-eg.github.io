@@ -437,8 +437,8 @@
     var h = '<div class="rdp-c"><h3>سجل الصدقة</h3><p>ما أنفقته، ولمن، وأثره في قلبك</p>' +
       '<div class="rdp-t" style="font-size:13px;text-align:center">كان رسول الله ﷺ أجود الناس، وكان أجود ما يكون في رمضان</div>' +
       '<div class="rdp-tj" style="text-align:center">رواه البخاري</div>' +
-      '<div class="rdp-kv"><span>إجمالي ما أنفقته في الشهر</span><b>' + an(Math.round(total)) + '</b></div>' +
-      '<div class="rdp-kv"><span>منها زكاة الفطر</span><b>' + an(Math.round(fitr)) + '</b></div>' +
+      '<div class="rdp-kv"><span>إجمالي ما أنفقته في الشهر</span><b>' + an(Math.round(total)) + ' جنيه</b></div>' +
+      '<div class="rdp-kv"><span>منها زكاة الفطر</span><b>' + an(Math.round(fitr)) + ' جنيه</b></div>' +
       '<div class="rdp-tj">سجّل كل صدقة، صغيرة أو كبيرة، واكتب لمن كانت.</div></div>';
     h += '<div class="rdp-c"><h3 style="font-size:13.5px">سجّل صدقة</h3>' +
       '<div class="rdp-grid" style="margin-bottom:2px">' + ty.map(function (k) {
