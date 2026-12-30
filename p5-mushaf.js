@@ -3884,7 +3884,10 @@
       /* الصفحة بتتبني من جديد من مسارات كتير جوه التطبيق، فبنراقب الشجرة نفسها */
       var mo = new MutationObserver(function () { soon(); });
       var host = document.getElementById('s-mushaf') || document.body;
-      mo.observe(host, { childList: true, subtree: true });
+      mo.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+      /* شبكة أمان: أي إزاحة تخطيط (سطر بيتزح، شريط بيظهر) مش بالضرورة تطلع حدث،
+         فبنعيد الحساب كل نص ثانية — الشريط بره الصفحة فمفيش رفة */
+      setInterval(function () { if (markedVk) { try { remarkAyah(); } catch (e) {} } }, 500);
     } catch (e) {}
   })();
   try { window.__markAyah = markAyah; window.__remarkAyah = remarkAyah; } catch (e) {}
