@@ -3328,7 +3328,6 @@
     /* القرّاء الجدد (الدفعة التانية): ملف سورة واحد + جدول توقيتات 337 */
     { name: 'عبدالولي الأركاني', mq: 'abdulwali-arkani/r1', dir: 'golden-337', src: 'golden', gid: 337, short: 'الأركاني', key: 'g337', br: 128 },
     /* القرّاء الجدد (الدفعة التانية): ملف سورة واحد + جدول توقيتات 180 */
-    { name: 'عبدالله بصفر (مجوّد)', dir: 'golden-180', src: 'golden', gid: 180, short: 'بصفر مجوّد', key: 'g180', br: 128 },
     /* القرّاء الجدد (الدفعة التانية): ملف سورة واحد + جدول توقيتات 344 */
     { name: 'محمد الطبلاوي (مجوّد)', mq: 'muhammad-tablawi/r2', dir: 'golden-344', src: 'golden', gid: 344, short: 'الطبلاوي مجوّد', key: 'g344', br: 128 }
   ];
@@ -3349,6 +3348,15 @@
     }
   }
   syncHave();
+  /* القايمة اتغيّرت (اتشال قارئ): لو المحفوظ بقى خارج المدى نرجّعه لأول قارئ
+     بدل ما الشاشة تقع على قارئ مش موجود */
+  try {
+    var _st0 = App.state && App.state();
+    if (_st0 && _st0.settings && typeof _st0.settings.reciter === 'number' && _st0.settings.reciter >= RECITERS.length) {
+      _st0.settings.reciter = 0;
+      try { App._.save(); } catch (e) {}
+    }
+  } catch (e) {}
   /* ترتيب القايمة القديم (٤٣ قارئًا) — ما يتمسحش أبدًا: الإعداد المحفوظ عند
      الناس بيخزّن رقم القارئ في القايمة مش اسمه، والترحيل في app.js بيلاقي
      القارئ القديم بالترتيب ده ويحوّله للقايمة الجديدة، فاختيار القارئ ما يقلبش. */
@@ -9527,7 +9535,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.165';
+  var VERSION = '1.13.166';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
