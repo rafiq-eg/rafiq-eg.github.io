@@ -9618,7 +9618,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.183';
+  var VERSION = '1.13.184';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -27708,7 +27708,7 @@
     }).join('');
 
     var names = d.habits.map(function (h) {
-      var short = h.name.length > 11 ? h.name.slice(0, 11) + '…' : h.name;
+      var short = h.name.length > 18 ? h.name.slice(0, 18) + '…' : h.name;
       return '<div title="' + esc(h.name) + '">' + esc(short) + '<i>' + ar(s.perHabit[h.id]) + '</i></div>';
     }).join('');
 
