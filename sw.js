@@ -1,4 +1,4 @@
-const CACHE = 'atr-athar-v349';
+const CACHE = 'atr-athar-v350';
 /* كاش تنزيلات التلاوة على الويب (p36-downloads.js) — بيتحفظ بين التحديثات */
 const OFFLINE_AUDIO = 'atr-offline-audio';
 /* كاش خطوط المصحف الـ٦٠٤ (p57-offline.js) — بيانات المستخدم نزّلها بنفسه (٩٣ ميجا)،
@@ -389,6 +389,8 @@ function tellClientsStop() {
 
 self.addEventListener('message', function (event) {
   var d = (event.data && typeof event.data === 'object') ? event.data : null;
+  /* زرار التحديث: الـworker الجديد ياخد التحكم فورًا بدل ما يستنى إغلاق كل التبويبات */
+  if (d && d.type === 'skipWaiting') { try { self.skipWaiting(); } catch (e) {} return; }
   if (!d || d.type !== 'soundNotify') return;
   event.waitUntil(self.registration.showNotification(d.title || 'رفيق', {
     body: d.body || '',

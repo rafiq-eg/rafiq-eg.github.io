@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="رفيق">
 <title>رفيق</title>
 <link rel="stylesheet" href="qcf.css?v=177">
-<link rel="stylesheet" href="style.css?v=303">
+<link rel="stylesheet" href="style.css?v=304">
 </head>
 <body>
 <div id="splash">
@@ -370,7 +370,7 @@
      وبعده ملفات الشاشات بالترتيب اللي بتعتمد فيه على بعضها. مفيش async هنا
      لأن الترتيب هو اللي بيحمي الاعتماد بين الملفات. الملفات الثقيلة
      (quran / pages2 / mukhtasar / asbab) مش هنا خالص: بتتحمّل عند فتح المصحف. -->
-<script src="bundle-data.js?v=303"></script>
+<script src="bundle-data.js?v=304"></script>
 <!--
   ترتيب تحميل السكربتات جزء من السلوك، مش تفصيلة:
   كل ملف بياخد الشاشة أو الدالة اللي قبله ويوسّعها (App.screens.X / App.taskRow /
@@ -384,7 +384,7 @@
 <script src="data/ayah-times-gq.js?v=177"></script>
 <script src="data/prayer-cities.js?v=178"></script>
 <script src="data/page-ayah.js?v=1"></script>
-<script src="bundle-app.js?v=303"></script>
+<script src="bundle-app.js?v=304"></script>
 <script>
 /* مش بنعمل reload تحت إيد المستخدم: لو بيكتب أو شيت مفتوح، بنعرض زرار تحديث */
 function __atrBusy() {
@@ -411,29 +411,73 @@ function __atrHide(id) { var el = document.getElementById(id); if (el) el.style.
    المحفوظة في كاش المتصفح (atr-offline-audio). كان متعطّل، فالتنزيل كان
    بيتحفظ في الكاش ومحدش بيقدّمه أوفلاين. */
 if ('serviceWorker' in navigator) {
+  /* إصدار الصفحة اللى بتشتغل دلوقتى — بيتقارن بملف version.json الصغير
+     (أقل من ١٠٠ بايت) بدل ما نستنى تحميل الباندل والكاش كله */
+  var __atrVer = '1.13.168';
+  var __atrUpd = { busy: false, shown: false, reg: null };
+
+  function __atrApplyUpdate() {
+    var el = document.getElementById('atr-update');
+    if (__atrUpd.busy) return;            /* ضغطة تانية وهى شغالة: مفيش حاجة */
+    __atrUpd.busy = true;
+    if (el) { el.disabled = true; el.style.opacity = '.7'; el.textContent = 'بيتحدّث… استنى لحظة'; }
+    var reloaded = false;
+    function go() { if (reloaded) return; reloaded = true; location.reload(); }
+    /* الإعادة بتحصل مرة واحدة وبعد ما الـworker الجديد ياخد التحكم فعلاً —
+       قبل كده كانت الضغطة بتعمل reload والـworker القديم لسه هو اللى بيخدم
+       الصفحة، فيرجع على نفس النسخة ويحتاج ضغطات كتير */
+    navigator.serviceWorker.addEventListener('controllerchange', go);
+    var reg = __atrUpd.reg;
+    try { if (reg && reg.waiting) reg.waiting.postMessage({ type: 'skipWaiting' }); } catch (e) {}
+    try { if (reg && reg.installing) reg.installing.postMessage({ type: 'skipWaiting' }); } catch (e) {}
+    try { if (reg) reg.update(); } catch (e) {}
+    /* شبكة أمان: لو الـworker الجديد لسه بينزّل ملفاته، ما نسيبش الزرار
+       معلّق للأبد — بعد ٢٥ ثانية بنكمّل بالنسخة اللى اتحمّلت */
+    setTimeout(function () {
+      if (reloaded) return;
+      if (navigator.serviceWorker.controller) { go(); return; }
+      __atrUpd.busy = false;
+      if (el) { el.disabled = false; el.style.opacity = '1'; el.textContent = 'لسه بيتحدّث… اضغط تاني'; }
+    }, 25000);
+  }
+
+  function __atrShowUpdate(v) {
+    if (__atrUpd.shown) return;
+    __atrUpd.shown = true;
+    __atrPill('atr-update', v ? ('فيه نسخة جديدة (' + v + ') — اضغط للتحديث') : 'فيه نسخة جديدة — اضغط للتحديث', __atrApplyUpdate);
+  }
+
+  /* فحص سريع: ملف صغير جدًا، من غير كاش */
+  function __atrCheckVersion() {
+    if (__atrUpd.busy) return;
+    fetch('version.json?_=' + Date.now(), { cache: 'no-store' }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (j) {
+      if (j && j.v && j.v !== __atrVer) __atrShowUpdate(j.v);
+    }).catch(function () {});
+  }
+
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
-      /* a new build must land on the next load, not the one after it: when the
-         old worker is replaced while this page is already running, its scripts
-         are the old ones, so reload once the new worker takes control */
-      if (!navigator.serviceWorker.controller) return;
-      var done = false;
+      __atrUpd.reg = reg;
       navigator.serviceWorker.addEventListener('controllerchange', function () {
-        if (done) return;
-        done = true;
-        /* ممنوع أى إعادة تحميل تلقائية: التحديث بيظهر كشريط والمستخدم هو اللي
-           بيضغط عليه. الإعادة من غير ضغطته كانت بتقطع عليه قراءته وترجّعه لفوق. */
-        __atrPill('atr-update', 'فيه نسخة جديدة — اضغط للتحديث', function () { location.reload(); });
+        /* لو المستخدم ضغط، __atrApplyUpdate بيعمل reload بنفسه؛ ولو ما ضغطش
+           بنعرض الشريط وما بنعملش reload تحت إيده */
+        if (!__atrUpd.busy) __atrShowUpdate('');
       });
       try { reg.update(); } catch (e) {}
-      /* فحص تحديث دوري: النسخة الجديدة توصل من غير ما المستخدم يقفل التطبيق،
-         وكل ما يرجع للتبويب بنسأل تاني */
-      try {
-        setInterval(function () { try { reg.update(); } catch (e) {} }, 30 * 60 * 1000);
-        document.addEventListener('visibilitychange', function () {
-          if (!document.hidden) { try { reg.update(); } catch (e) {} }
-        });
-      } catch (e) {}
+      __atrCheckVersion();
+      /* فحص دورى خفيف: أول ٣ دقايق كل ٢٠ ثانية (أول ما المستخدم يفتح)، وبعدها
+         كل ٥ دقايق، وكل مرة يرجع للتبويب */
+      var fast = 0;
+      var t1 = setInterval(function () {
+        fast++;
+        __atrCheckVersion();
+        if (fast >= 9) { clearInterval(t1); setInterval(__atrCheckVersion, 5 * 60 * 1000); }
+      }, 20000);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) __atrCheckVersion();
+      });
     }).catch(function (e) { console.warn('SW', e); });
   });
 }
