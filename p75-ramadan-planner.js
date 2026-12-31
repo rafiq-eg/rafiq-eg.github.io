@@ -24,6 +24,13 @@
     ['العنكبوت', '29:46'], ['الأحزاب', '33:31'], ['يس', '36:28'], ['الزمر', '39:32'], ['فصلت', '41:47'],
     ['الأحقاف', '46:1'], ['الذاريات', '51:31'], ['المجادلة', '58:1'], ['الملك', '67:1'], ['النبأ', '78:1']
   ];
+  /* أساس عداد الحسنات (اختيار خالد): حديث ابن مسعود «مَن قرأ حرفًا … فله به حسنة، والحسنة بعشر أمثالها»،
+     وعدد حروف القرآن ٣٢٣٬٦٧١ (عدّ ابن عباس كما في الإتقان) → الختمة = ٣٬٢٣٦٬٧١٠ حسنة. */
+  var QURAN_LETTERS = 323671, H_PER_KHATMA = QURAN_LETTERS * 10, H_PER_JUZ = H_PER_KHATMA / 30;
+  function fmtNum(n) {
+    var s = Math.round(+n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '٬');
+    return an(s);
+  }
   var PRAY = [['fajr', 'الفجر'], ['dhuhr', 'الظهر'], ['asr', 'العصر'], ['maghrib', 'المغرب'], ['isha', 'العشاء']];
 
   /* ---------- الحالة ---------- */
@@ -90,6 +97,11 @@
   (function style() {
     if (document.getElementById('rdp-css')) return;
     var css = '' +
+      '.rdp-has{margin-top:10px;background:var(--teal-tint);border:1px solid var(--teal);border-radius:14px;padding:11px 12px}' +
+      '.rdp-has-l{font-size:10.5px;font-weight:800;color:var(--muted)}' +
+      '.rdp-has-v{font-size:19px;font-weight:800;color:var(--teal);margin-top:2px}' +
+      '.rdp-has-s{font-size:11.5px;font-weight:800;color:var(--ink);margin-top:5px}' +
+      '.rdp-has-n{font-size:10px;color:var(--muted);font-weight:700;line-height:1.85;margin-top:7px}' +
       '.rdp-sel{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}' +
       '.rdp-sel button{border:1px solid var(--line);background:var(--field);border-radius:11px;padding:8px 11px;font-family:inherit;font-size:12px;font-weight:800;color:var(--ink);cursor:pointer}' +
       '.rdp-sel button.on{background:var(--teal);border-color:var(--teal);color:#fff}' +
@@ -192,7 +204,7 @@
   function copiesN() {
     var n = 1;
     try { if (App.hzKhatmaN) n = +App.hzKhatmaN() || 1; } catch (e) {}
-    return Math.max(1, Math.min(10, Math.round(n)));
+    return Math.max(1, Math.min(100, Math.round(n)));
   }
   function kSchedule() {
     var D = len(), N = copiesN(), total = 30 * N;
@@ -328,6 +340,12 @@
       '<div class="rdp-sel">' + khatmaOpts().map(function (o) {
         return '<button class="' + (o.n === ks.N ? 'on' : '') + '" data-act="rdpKhatmaPick" data-arg="[' + o.i + ']">' + copiesLabel(o.n) + '</button>';
       }).join('') + '</div>' +
+      '<div class="rdp-has">' +
+      '<div class="rdp-has-l">حسنات ' + copiesLabel(ks.N) + ' — تقريبًا</div>' +
+      '<div class="rdp-has-v">حوالي ' + fmtNum(ks.N * H_PER_KHATMA) + ' حسنة</div>' +
+      '<div class="rdp-has-s">منها اللي قرأته: ' + (st.doneJuz ? ('حوالي ' + fmtNum(st.doneJuz * H_PER_JUZ) + ' حسنة (' + an(st.doneJuz) + ' من ' + an(ks.total) + ' جزء)') : 'لسه مفيش') + '</div>' +
+      '<div class="rdp-has-n">الأساس: حديث ابن مسعود «مَن قرأ حرفًا من كتاب الله فله به حسنة، والحسنة بعشر أمثالها، لا أقول الم حرف، ولكن ألف حرف ولام حرف وميم حرف» — رواه الترمذي وصححه الألباني · عدد حروف القرآن ٣٢٣٬٦٧١ · الرقم تقريبي لأن عدد الحروف مختلف فيه.</div>' +
+      '</div>' +
       '<div class="rdp-grid" style="margin-top:10px">' +
       tile('إجمالي الأجزاء', an(ks.total)) +
       tile('كل يوم', an(ks.base) + (ks.extra ? '–' + an(ks.base + 1) : '') + ' جزء') +
@@ -531,6 +549,10 @@
           '<div style="font-size:10px;color:var(--muted);font-weight:700">' + f[1] + '</div>' +
           '<div style="font-size:13px;font-weight:800;color:var(--ink)">' + an(pr.c[f[0]]) + ' من ' + an(pr.n) + '</div></div>';
       }).join('') +
+      '<div style="background:var(--field);border:1px solid var(--line);border-radius:11px;padding:7px 8px">' +
+      '<div style="font-size:10px;color:var(--muted);font-weight:700">حسنات (تقريبًا)</div>' +
+      '<div style="font-size:13px;font-weight:800;color:var(--teal)">' + (ks.doneJuz ? fmtNum(ks.doneJuz * H_PER_JUZ) : 'مفيش') + '</div>' +
+      '<div style="font-size:10px;color:var(--muted);font-weight:700">من ' + fmtNum(ks.ks.N * H_PER_KHATMA) + '</div></div>' +
       '<div style="background:var(--field);border:1px solid var(--line);border-radius:11px;padding:7px 8px">' +
       '<div style="font-size:10px;color:var(--muted);font-weight:700">أجزاء الختمة</div>' +
       '<div style="font-size:13px;font-weight:800;color:var(--ink)">' + an(ks.doneJuz) + ' من ' + an(ks.ks.total) + '</div>' +
