@@ -495,6 +495,9 @@
     return vkPage;
   }
   function pageOfVerse(vk) { return buildVkMap()[vk] || 1; }
+  /* نفس البحث بس من غير الاحتياطى الخطير: لو الآية مش موجودة فى الخريطة
+     نرجّع ٠ (مجهولة) بدل ١ — لأن ١ = الفاتحة، والقفزة ليها كانت باج */
+  function pageOfVerseSafe(vk) { return buildVkMap()[vk] || 0; }
 
   function surahOfPage(p) {
     var P = pages().p[p];
@@ -1738,7 +1741,7 @@
     /* الصفحة تتحدد قبل أول رسم: المصحف كان بيرسم صفحة ١ (الفاتحة) لحظة
        وبعدها يقفز لصفحة الآية المطلوبة — قفزة ظاهرة للمستخدم */
     try {
-      var _tp = pageOfVerse((s + 1) + ':' + (a + 1));
+      var _tp = pageOfVerseSafe((s + 1) + ':' + (a + 1));
       if (_tp && _tp !== page) App.openPage(_tp);
     } catch (e) {}
     stopAudio();
@@ -1834,7 +1837,7 @@
   /* keep the mushaf page on the ayah being recited */
   function followPlayer() {
     if (!player || view !== 'page') return;
-    var p = pageOfVerse(player.s + 1 + ':' + (player.a + 1));
+    var p = pageOfVerseSafe(player.s + 1 + ':' + (player.a + 1));
     if (p && p !== page) { page = p; A.render(); }
     else highlight();
   }
@@ -4588,7 +4591,8 @@
   });
 
   App.mushafOpenAt = function (s, a) {
-    App.openPage(pageOfVerse((s + 1) + ':' + (a + 1)));
+    var _p = pageOfVerseSafe((s + 1) + ':' + (a + 1));
+    if (_p) App.openPage(_p);
     setTimeout(function () {
       if (player) { player.s = s; player.a = a; highlight(); }
     }, 60);
