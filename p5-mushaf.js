@@ -1735,6 +1735,12 @@
     var now = Date.now();
     if (k === lastStart.k && now - lastStart.t < 400) return;
     lastStart.k = k; lastStart.t = now;
+    /* الصفحة تتحدد قبل أول رسم: المصحف كان بيرسم صفحة ١ (الفاتحة) لحظة
+       وبعدها يقفز لصفحة الآية المطلوبة — قفزة ظاهرة للمستخدم */
+    try {
+      var _tp = pageOfVerse((s + 1) + ':' + (a + 1));
+      if (_tp && _tp !== page) App.openPage(_tp);
+    } catch (e) {}
     stopAudio();
     if (isSurahMode(rec) && (!ayahSrc(RECITERS[rec]) || (timedSurah(rec) && surahAvailable(rec, s)))) {
       /* ملف واحد للسورة. القارئ المؤقّت عنده جدول أوقات، فبنبدأ من بداية الآية
