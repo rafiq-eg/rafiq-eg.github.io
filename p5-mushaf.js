@@ -3902,10 +3902,9 @@
      stops in the middle of the gap. The tap band and the playing band both come
      from here, so the same ayah is marked the same way either way. */
   function bandBox(line, els, pad) {
-    /* حدود الشريط = حدود كلمات الآية نفسها بالظبط، مش نص المسافة بينها وبين
-       الآية اللي جنبها (ده كان بيخلّيه ياخد جزء من الآية المجاورة أو يسيب
-       جزء من الآية). والآية اللي بتبدأ أو تخلص السطر شريطها يمتد لطرف السطر
-       عشان تتقرا كأنها متصلة. */
+    /* الشريط = حدود كلمات الآية نفسها. بنمتد لطرف السطر بس لو الكلمة نفسها
+       ملزوقة فى الطرف (يعنى الآية بتبدأ أو تخلص السطر)، وإلا نقف عند حدود
+       الكلمة بهامش بسيط — كده مستحيل يتداخل مع كلمة الآية اللي جنبها. */
     var box = null, i, r;
     for (i = 0; i < els.length; i++) {
       r = els[i].getBoundingClientRect();
@@ -3918,21 +3917,10 @@
     if (!box) return null;
     var lr = line.getBoundingClientRect();
     var l = box.l, rr = box.rr;
-    var hasBefore = false, hasAfter = false;   /* neighbours على نفس السطر */
-    var others = line.querySelectorAll('.w[data-vk]');
-    for (i = 0; i < others.length; i++) {
-      if (els.indexOf(others[i]) >= 0) continue;
-      r = others[i].getBoundingClientRect();
-      if (!r.width) continue;
-      /* من غير شرط التداخل الرأسى: أى كلمة تانية على نفس السطر بتمنع التمديد
-         لطرف السطر — وإلا الشريط كان بيمد على كلمة الآية اللي جنبه */
-      if (r.right <= box.l + 0.5) hasBefore = true;     /* كلام قبلنا (شمال فى RTL) */
-      else if (r.left >= box.rr - 0.5) hasAfter = true; /* كلام بعدنا (يمين) */
-    }
-    if (!hasAfter) rr = Math.max(rr, lr.right);   /* بداية السطر */
-    else rr = Math.max(box.rr - 2, Math.min(rr, box.rr - 2));
-    if (!hasBefore) l = Math.min(l, lr.left);     /* نهاية السطر */
-    else l = Math.min(box.l + 2, Math.max(l, box.l + 2));
+    if (Math.abs(box.rr - lr.right) < 4) rr = lr.right;      /* بداية السطر */
+    else rr = Math.min(rr, box.rr);
+    if (Math.abs(box.l - lr.left) < 4) l = lr.left;          /* نهاية السطر */
+    else l = Math.max(l, box.l);
     l = Math.max(l, lr.left); rr = Math.min(rr, lr.right);
     if (rr - l < 2) return null;
     var h = box.b - box.t;
@@ -4005,17 +3993,13 @@
           : { t: r.top, b: r.bottom, l: r.left, rr: r.right };
       }
       if (!box) continue;
-      var l = box.l - pad, rr = box.rr + pad;
-      var others = lines[n].querySelectorAll('.w[data-vk]');
-      for (var j = 0; j < others.length; j++) {
-        if (els.indexOf(others[j]) >= 0) continue;
-        r = others[j].getBoundingClientRect();
-        if (!r.width) continue;
-        if (r.bottom <= box.t + 0.5 || r.top >= box.b - 0.5) continue;
-        if (r.right <= box.l + 0.5) l = Math.max(l, (r.right + box.l) / 2);
-        else if (r.left >= box.rr - 0.5) rr = Math.min(rr, (box.rr + r.left) / 2);
-      }
+      /* نفس قاعدة شريط التشغيل: حدود كلمات الآية بالظبط، والامتداد لطرف
+         السطر بس لما الكلمة نفسها ملزوقة فى الطرف — عشان ما ياخدش كلمة
+         الآية اللي جنبها */
+      var l = box.l, rr = box.rr;
       var lr = lines[n].getBoundingClientRect();
+      if (Math.abs(box.rr - lr.right) < 4) rr = lr.right;
+      if (Math.abs(box.l - lr.left) < 4) l = lr.left;
       l = Math.max(l, lr.left); rr = Math.min(rr, lr.right);
       if (rr - l < 2) continue;
       /* صندوق الكلمة أطول من الحبر نفسه (خط الصفحة بيحجز مكان التشكيل فوق الحروف)،
