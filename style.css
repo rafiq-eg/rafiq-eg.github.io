@@ -2775,3 +2775,40 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 #s-habits .kt-editrow .kt-btn{flex:0 0 auto}
 
 /* ==== MONTH-GRID END ==== */
+
+/* TASKS-STATS2 START — أربع بطاقات أرقام + خريطة حرارية سنوية (١.١٣.١٨٥) */
+.ts2-stats{display:flex;flex-direction:column;gap:8px;margin:0 0 12px}
+.ts2-row{display:flex;gap:8px}
+.ts2-tile{flex:1;min-width:0;background:#F7F9F8;border:1px solid var(--soft,#E3E7E4);border-radius:14px;padding:10px 12px}
+.ts2-tile.big{padding:12px 14px}
+.ts2-k{font-family:Tajawal,system-ui,sans-serif;font-weight:500;font-size:11.5px;color:var(--muted,#666)}
+.ts2-tile.big .ts2-k{font-size:12.5px}
+.ts2-v{font-family:Tajawal,system-ui,sans-serif;font-weight:800;font-size:19px;line-height:1.25;color:var(--ink,#222)}
+.ts2-tile.big .ts2-v{font-size:24px}
+.ts2-v.teal{color:var(--teal-d,#216D57)}
+.ts2-v.gold{color:#A9822A}
+.ts2-sub{font-family:Tajawal,system-ui,sans-serif;font-weight:500;font-size:11px;color:var(--muted,#666)}
+.ts2-card{background:var(--card,#fff);border:1px solid var(--line,#CBCFCC);border-radius:16px;box-shadow:var(--sh-2,0 6px 18px rgba(23,36,31,.06));padding:14px;margin:0 0 12px;overflow:hidden}
+.ts2-hd{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+.ts2-hd h3{font-family:Tajawal,system-ui,sans-serif;font-weight:700;font-size:15.5px;color:var(--ink,#222);margin:0}
+.ts2-pill{font-family:Tajawal,system-ui,sans-serif;font-weight:600;font-size:11.5px;color:var(--muted,#666)}
+.ts2-body{display:flex;gap:6px;align-items:flex-start}
+.ts2-wd{display:flex;flex-direction:column;gap:3px;padding-top:19px}
+.ts2-wd span{height:12px;line-height:12px;font-family:Tajawal,system-ui,sans-serif;font-weight:500;font-size:8.5px;color:var(--muted,#999);white-space:nowrap}
+.ts2-scroll{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;direction:rtl;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding-bottom:4px}
+.ts2-inner{position:relative;width:max-content;direction:rtl;padding-top:15px}
+.ts2-months{position:absolute;top:0;left:0;right:0;height:12px}
+.ts2-months b{position:absolute;top:0;font-family:Tajawal,system-ui,sans-serif;font-weight:600;font-size:10.5px;color:var(--muted,#666);white-space:nowrap}
+.ts2-cols{display:flex;flex-direction:row;gap:3px}
+.ts2-col{display:flex;flex-direction:column;gap:3px}
+.ts2-cell{display:block;width:12px;height:12px;border-radius:3px;background:var(--soft,#E3E7E4)}
+.ts2-cell.l1{background:#BFDCCF}
+.ts2-cell.l2{background:#8FC5AE}
+.ts2-cell.l3{background:#55A98A}
+.ts2-cell.l4{background:var(--teal,#2A8C70)}
+.ts2-cell.pad{background:transparent}
+.ts2-cell.today{box-shadow:0 0 0 1.5px var(--gold,#F2C96D)}
+.ts2-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.ts2-foot span{font-family:Tajawal,system-ui,sans-serif;font-weight:500;font-size:11px;color:var(--muted,#666)}
+.ts2-lg{display:flex;align-items:center;gap:4px}
+/* TASKS-STATS2 END */
