@@ -1,4 +1,4 @@
-const CACHE = 'atr-athar-v342';
+const CACHE = 'atr-athar-v343';
 /* كاش تنزيلات التلاوة على الويب (p36-downloads.js) — بيتحفظ بين التحديثات */
 const OFFLINE_AUDIO = 'atr-offline-audio';
 /* كاش خطوط المصحف الـ٦٠٤ (p57-offline.js) — بيانات المستخدم نزّلها بنفسه (٩٣ ميجا)،
@@ -77,7 +77,11 @@ async function fontFor(p) {
     const lhit = await lc.match(local);
     if (lhit) return lhit;
     const lres = await fetch(local, { cache: 'reload' });
-    if (lres && lres.ok) { await lc.put(local, lres.clone()); return lres; }
+    if (lres && lres.ok) {
+      /* التخزين ممكن يرفض (الكاش مليان): الخط نفسه لازم يوصل للقارئ */
+      try { await lc.put(local, lres.clone()); } catch (e) {}
+      return lres;
+    }
   } catch (e) {}
   /* الكاش الكامل اللي المستخدم نزّله بزرار «تنزيل المصحف» بياخد الأولوية */
   try {
@@ -88,13 +92,17 @@ async function fontFor(p) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(key);
   if (hit) return hit;
+  let res = null;
   try {
-    const res = await fetch(key, { mode: 'cors' });
-    if (res && res.ok) { await cache.put(key, res.clone()); trimFonts(cache); }
-    return res;
+    res = await fetch(key, { mode: 'cors' });
   } catch (e) {
     return Response.error();
   }
+  if (res && res.ok) {
+    /* فشل الحفظ مش فشل تحميل: الصفحة بتتعرض من الرد اللى فى الإيد */
+    try { await cache.put(key, res.clone()); trimFonts(cache); } catch (e) {}
+  }
+  return res;
 }
 
 /* سقف خطوط المصحف: ٦٠٤ خط ممكن تكبّر الكاش كتير، فبنحتفظ بآخر ١٢٠ خط */
@@ -123,13 +131,14 @@ async function cacheFirst(req) {
   const cache = await caches.open(CACHE);
   const hit = await cache.match(req);
   if (hit) return hit;
+  let res = null;
   try {
-    const res = await fetch(req);
-    if (res && res.ok) await cache.put(req, res.clone());
-    return res;
+    res = await fetch(req);
   } catch (e) {
     return Response.error();
   }
+  if (res && res.ok) { try { await cache.put(req, res.clone()); } catch (e) {} }
+  return res;
 }
 
 self.addEventListener('install', function (event) {
