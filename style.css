@@ -2699,6 +2699,14 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 #mbody ::selection{background:transparent;color:inherit}
 #mbody ::-moz-selection{background:transparent;color:inherit}
 
+
+/* الفيديو ياخد الكارت بالكامل: مفيش إطار داخلى ولا حواف — القص عند كورنر الكارت */
+.hero.has-vid{overflow:hidden;border-radius:26px}
+.hero.has-vid .vid-band{position:relative;width:100%;padding:0;margin:0;overflow:hidden;border-radius:26px 26px 0 0;background:transparent}
+.hero.has-vid .vid-band>video,.hero.has-vid .vid-band>.sc-canvas,
+.hero.has-vid .vid-band .sc-vid{position:absolute;inset:0;width:100%;height:100%;min-width:100%;min-height:100%;
+  object-fit:cover;object-position:center;border-radius:0;display:block;margin:0;padding:0;transform:none}
+
 /* ==== MONTH-GRID START ==== */
 /* ============================================================================
    رفيق — «جدول الشهر» (تاب العادات) — ستايل مستقل
