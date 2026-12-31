@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="رفيق">
 <title>رفيق</title>
 <link rel="stylesheet" href="qcf.css?v=177">
-<link rel="stylesheet" href="style.css?v=304">
+<link rel="stylesheet" href="style.css?v=305">
 </head>
 <body>
 <div id="splash">
@@ -370,7 +370,7 @@
      وبعده ملفات الشاشات بالترتيب اللي بتعتمد فيه على بعضها. مفيش async هنا
      لأن الترتيب هو اللي بيحمي الاعتماد بين الملفات. الملفات الثقيلة
      (quran / pages2 / mukhtasar / asbab) مش هنا خالص: بتتحمّل عند فتح المصحف. -->
-<script src="bundle-data.js?v=304"></script>
+<script src="bundle-data.js?v=305"></script>
 <!--
   ترتيب تحميل السكربتات جزء من السلوك، مش تفصيلة:
   كل ملف بياخد الشاشة أو الدالة اللي قبله ويوسّعها (App.screens.X / App.taskRow /
@@ -384,7 +384,7 @@
 <script src="data/ayah-times-gq.js?v=177"></script>
 <script src="data/prayer-cities.js?v=178"></script>
 <script src="data/page-ayah.js?v=1"></script>
-<script src="bundle-app.js?v=304"></script>
+<script src="bundle-app.js?v=305"></script>
 <script>
 /* مش بنعمل reload تحت إيد المستخدم: لو بيكتب أو شيت مفتوح، بنعرض زرار تحديث */
 function __atrBusy() {
@@ -413,7 +413,7 @@ function __atrHide(id) { var el = document.getElementById(id); if (el) el.style.
 if ('serviceWorker' in navigator) {
   /* إصدار الصفحة اللى بتشتغل دلوقتى — بيتقارن بملف version.json الصغير
      (أقل من ١٠٠ بايت) بدل ما نستنى تحميل الباندل والكاش كله */
-  var __atrVer = '1.13.168';
+  var __atrVer = '1.13.169';
   var __atrUpd = { busy: false, shown: false, reg: null };
 
   function __atrApplyUpdate() {
@@ -458,12 +458,15 @@ if ('serviceWorker' in navigator) {
   }
 
   window.addEventListener('load', function () {
+    /* هل الصفحة كانت متحكَّم فيها بـworker قبل كده؟ أول تثبيت مش تحديث،
+       وكان بيطلّع شريط «فيه نسخة جديدة» لأى زائر جديد */
+    var __atrHadCtl = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
       __atrUpd.reg = reg;
       navigator.serviceWorker.addEventListener('controllerchange', function () {
-        /* لو المستخدم ضغط، __atrApplyUpdate بيعمل reload بنفسه؛ ولو ما ضغطش
-           بنعرض الشريط وما بنعملش reload تحت إيده */
-        if (!__atrUpd.busy) __atrShowUpdate('');
+        if (__atrUpd.busy) return;        /* الضغط بيتولّى الإعادة بنفسه */
+        if (!__atrHadCtl) return;         /* أول تثبيت: مفيش نسخة جديدة */
+        __atrShowUpdate('');
       });
       try { reg.update(); } catch (e) {}
       __atrCheckVersion();
