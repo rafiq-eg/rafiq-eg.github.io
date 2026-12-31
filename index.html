@@ -16,7 +16,7 @@
 <meta name="apple-mobile-web-app-title" content="رفيق">
 <title>رفيق</title>
 <link rel="stylesheet" href="qcf.css?v=177">
-<link rel="stylesheet" href="style.css?v=306">
+<link rel="stylesheet" href="style.css?v=307">
 </head>
 <body>
 <div id="splash">
@@ -370,7 +370,7 @@
      وبعده ملفات الشاشات بالترتيب اللي بتعتمد فيه على بعضها. مفيش async هنا
      لأن الترتيب هو اللي بيحمي الاعتماد بين الملفات. الملفات الثقيلة
      (quran / pages2 / mukhtasar / asbab) مش هنا خالص: بتتحمّل عند فتح المصحف. -->
-<script src="bundle-data.js?v=306"></script>
+<script src="bundle-data.js?v=307"></script>
 <!--
   ترتيب تحميل السكربتات جزء من السلوك، مش تفصيلة:
   كل ملف بياخد الشاشة أو الدالة اللي قبله ويوسّعها (App.screens.X / App.taskRow /
@@ -384,7 +384,7 @@
 <script src="data/ayah-times-gq.js?v=177"></script>
 <script src="data/prayer-cities.js?v=178"></script>
 <script src="data/page-ayah.js?v=1"></script>
-<script src="bundle-app.js?v=306"></script>
+<script src="bundle-app.js?v=307"></script>
 <script>
 /* مش بنعمل reload تحت إيد المستخدم: لو بيكتب أو شيت مفتوح، بنعرض زرار تحديث */
 function __atrBusy() {
@@ -413,7 +413,7 @@ function __atrHide(id) { var el = document.getElementById(id); if (el) el.style.
 if ('serviceWorker' in navigator) {
   /* إصدار الصفحة اللى بتشتغل دلوقتى — بيتقارن بملف version.json الصغير
      (أقل من ١٠٠ بايت) بدل ما نستنى تحميل الباندل والكاش كله */
-  var __atrVer = '1.13.170';
+  var __atrVer = '1.13.171';
   var __atrUpd = { busy: false, shown: false, reg: null };
 
   function __atrApplyUpdate() {
