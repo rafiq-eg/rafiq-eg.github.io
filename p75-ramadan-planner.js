@@ -340,12 +340,7 @@
       '<div class="rdp-sel">' + khatmaOpts().map(function (o) {
         return '<button class="' + (o.n === ks.N ? 'on' : '') + '" data-act="rdpKhatmaPick" data-arg="[' + o.i + ']">' + copiesLabel(o.n) + '</button>';
       }).join('') + '</div>' +
-      '<div class="rdp-has">' +
-      '<div class="rdp-has-l">حسنات ' + copiesLabel(ks.N) + ' — تقريبًا</div>' +
-      '<div class="rdp-has-v">حوالي ' + fmtNum(ks.N * H_PER_KHATMA) + ' حسنة</div>' +
-      '<div class="rdp-has-s">منها اللي قرأته: ' + (st.doneJuz ? ('حوالي ' + fmtNum(st.doneJuz * H_PER_JUZ) + ' حسنة (' + an(st.doneJuz) + ' من ' + an(ks.total) + ' جزء)') : 'لسه مفيش') + '</div>' +
-      '<div class="rdp-has-n">الأساس: حديث ابن مسعود «مَن قرأ حرفًا من كتاب الله فله به حسنة، والحسنة بعشر أمثالها، لا أقول الم حرف، ولكن ألف حرف ولام حرف وميم حرف» — رواه الترمذي وصححه الألباني · عدد حروف القرآن ٣٢٣٬٦٧١ · الرقم تقريبي لأن عدد الحروف مختلف فيه.</div>' +
-      '</div>' +
+      App.hasanatBlock({ n: ks.N, unit: 'juz', done: st.doneJuz, unitTotal: ks.total, label: copiesLabel(ks.N) }) +
       '<div class="rdp-grid" style="margin-top:10px">' +
       tile('إجمالي الأجزاء', an(ks.total)) +
       tile('كل يوم', an(ks.base) + (ks.extra ? '–' + an(ks.base + 1) : '') + ' جزء') +

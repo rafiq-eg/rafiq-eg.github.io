@@ -9416,7 +9416,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.156';
+  var VERSION = '1.13.157';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -24464,6 +24464,35 @@
     if (r.n === 2) return 'مرتين';
     return an(r.n) + ' مرات';
   }
+  /* ---------- عداد الحسنات: أساس واحد للقسمين ----------
+     حديث ابن مسعود «مَن قرأ حرفًا من كتاب الله فله به حسنة، والحسنة بعشر أمثالها…»
+     (رواه الترمذي وصححه الألباني) · عدد حروف القرآن ٣٢٣٬٦٧١ (عدّ ابن عباس كما في الإتقان)
+     → الختمة = ٣٬٢٣٦٬٧١٠ حسنة. الرقم تقريبي لأن عدد الحروف مختلف فيه، والحروف
+     مش موزّعة بالتساوي على الأجزاء/الصفحات، فحساب اللي اتقرأ نسبي. */
+  var Q_LETTERS = 323671, H_KHATMA = Q_LETTERS * 10;
+  function fmtThousands(n) {
+    var x = Math.round(+n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '٬');
+    return A.arNum ? A.arNum(x) : x;
+  }
+  App.hasanatBlock = function (o) {
+    var n = Math.max(1, Math.round(+o.n || 1));
+    var unit = (o.unit === 'page') ? 'page' : 'juz';
+    var perUnit = H_KHATMA / (unit === 'page' ? TOTAL : 30);
+    var unitWord = unit === 'page' ? 'صفحة' : 'جزء';
+    var totalUnits = Math.max(0, Math.round(+o.unitTotal || 0));
+    var done = Math.max(0, Math.round(+o.done || 0));
+    var lab = o.label || khatmaName({ n: n });
+    var h = '<div class="rdp-has">' +
+      '<div class="rdp-has-l">حسنات ' + lab + ' — تقريبًا</div>' +
+      '<div class="rdp-has-v">حوالي ' + fmtThousands(n * H_KHATMA) + ' حسنة</div>' +
+      '<div class="rdp-has-s">حصتك من اللي قرأته: ' +
+      (done ? ('حوالي ' + fmtThousands(done * perUnit) + ' حسنة (' + A.arNum(done) + ' من ' + A.arNum(totalUnits) + ' ' + unitWord + ')') : 'لسه مفيش') +
+      '</div>' +
+      '<div class="rdp-has-n">الأساس: حديث ابن مسعود «مَن قرأ حرفًا من كتاب الله فله به حسنة، والحسنة بعشر أمثالها، لا أقول الم حرف، ولكن ألف حرف ولام حرف وميم حرف» — رواه الترمذي وصححه الألباني · عدد حروف القرآن ٣٢٣٬٦٧١ · الرقم تقريبي لأن عدد الحروف مختلف فيه، والحروف مش موزّعة بالتساوي على الأجزاء والصفحات، فحساب اللي قرأته نسبي وتقريبي.</div>' +
+      '</div>';
+    return h;
+  };
+
   /* عدد الختمات المختار من جدول ختم القرآن — مصدر واحد تستخدمه خطة رمضان (p75) */
   App.hzKhatmaN = function () {
     var r = khatmaRow();
@@ -25159,6 +25188,7 @@
       '<div class="srow"><span>المدة</span><b>' + an(c.D) + ' يوم</b></div>' +
       '<div class="srow"><span>قراءة النهاردة</span><b style="color:var(--teal)">' + an(c.todayRead) + ' / ' + an(c.required) + ' صفحة</b></div>' +
       '<div class="bar" style="margin-top:8px"><i style="width:' + (pct * 100).toFixed(0) + '%"></i></div>' +
+      App.hasanatBlock({ n: n, unit: 'page', done: c.done, unitTotal: c.total, label: khatmaName({ n: n }) }) +
       '<div class="hz-start"><div class="hz-start-l"><b>بداية الخطة</b><span>' + esc(fullDate(c.start)) + '</span></div>' +
       '<button class="pill p-low" data-act="wirdStartEdit">تعديل</button></div>' +
       '<div class="muted" style="font-size:11.5px;margin-top:8px">' +
@@ -26990,12 +27020,7 @@
       '<div class="rdp-sel">' + khatmaOpts().map(function (o) {
         return '<button class="' + (o.n === ks.N ? 'on' : '') + '" data-act="rdpKhatmaPick" data-arg="[' + o.i + ']">' + copiesLabel(o.n) + '</button>';
       }).join('') + '</div>' +
-      '<div class="rdp-has">' +
-      '<div class="rdp-has-l">حسنات ' + copiesLabel(ks.N) + ' — تقريبًا</div>' +
-      '<div class="rdp-has-v">حوالي ' + fmtNum(ks.N * H_PER_KHATMA) + ' حسنة</div>' +
-      '<div class="rdp-has-s">منها اللي قرأته: ' + (st.doneJuz ? ('حوالي ' + fmtNum(st.doneJuz * H_PER_JUZ) + ' حسنة (' + an(st.doneJuz) + ' من ' + an(ks.total) + ' جزء)') : 'لسه مفيش') + '</div>' +
-      '<div class="rdp-has-n">الأساس: حديث ابن مسعود «مَن قرأ حرفًا من كتاب الله فله به حسنة، والحسنة بعشر أمثالها، لا أقول الم حرف، ولكن ألف حرف ولام حرف وميم حرف» — رواه الترمذي وصححه الألباني · عدد حروف القرآن ٣٢٣٬٦٧١ · الرقم تقريبي لأن عدد الحروف مختلف فيه.</div>' +
-      '</div>' +
+      App.hasanatBlock({ n: ks.N, unit: 'juz', done: st.doneJuz, unitTotal: ks.total, label: copiesLabel(ks.N) }) +
       '<div class="rdp-grid" style="margin-top:10px">' +
       tile('إجمالي الأجزاء', an(ks.total)) +
       tile('كل يوم', an(ks.base) + (ks.extra ? '–' + an(ks.base + 1) : '') + ' جزء') +
