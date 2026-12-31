@@ -547,8 +547,10 @@
       var starts = [], seq = [];
       for (var i = 0; i < tim.ayahs.length; i++) {
         var a = tim.ayahs[i][0], st = tim.ayahs[i][1], en = tim.ayahs[i][2];
-        if (a < 1) continue;                 /* 0 = البسملة، -1 = الاستعاذة */
+        /* 0 = البسملة، -1 = الاستعاذة. وفى الفاتحة البسملة نفسها آية ١ عندنا،
+           فبنحسبها آية أولى بدل ما نرميها. */
         var idx = a - 1;
+        if (a < 1) { if (a === 0 && s === 0) idx = 0; else continue; }
         if (starts[idx] == null) starts[idx] = st;
         seq.push([st, idx, en]);
       }
