@@ -3287,7 +3287,7 @@
     { name: 'عبد الباسط عبد الصمد', dir: 'Abdul_Basit_Murattal_192kbps', short: 'عبد الباسط', key: 'basit', tkey: 'qdc-2', br: 192, cdn: 'ar.abdulbasitmurattal/mp3/192kbs/', qbase: 'AbdulBaset/Murattal/mp3/', words: 85 },
     { name: 'عبد الباسط عبد الصمد (مجوّد)', dir: 'Abdul_Basit_Mujawwad_128kbps', short: 'عبد الباسط مجوّد', key: 'basit-mj', tkey: 'qdc-1', br: 128, cdn: 'ar.abdulbasitmujawwad/mp3/128kbs/', qbase: 'AbdulBaset/Mujawwad/mp3/', words: 125 },
     { name: 'محمد صديق المنشاوي', dir: 'Minshawy_Murattal_128kbps', short: 'المنشاوي', key: 'minshawi', tkey: 'cc-minshawi', br: 128, cdn: 'ar.minshawi/mp3/128kbs/', qbase: 'Minshawi/Murattal/mp3/', words: 133 },
-    { name: 'محمد صديق المنشاوي (مجوّد)', dir: 'Minshawy_Mujawwad_192kbps', short: 'المنشاوي مجوّد', key: 'minshawi-mj', br: 128, cdn: 'ar.minshawimujawwad/mp3/192kbs/', qbase: 'Minshawi/Mujawwad/mp3/', words: 101 },
+    { name: 'محمد صديق المنشاوي (مجوّد)', dir: 'Minshawy_Mujawwad_192kbps', short: 'المنشاوي مجوّد', key: 'minshawi-mj', tkey: 'join-minshawi-mujawwad', joinDir: 'minshawi-mujawwad', br: 128, cdn: 'ar.minshawimujawwad/mp3/192kbs/', qbase: 'Minshawi/Mujawwad/mp3/', words: 101 },
     { name: 'فارس عباد', dir: 'Fares_Abbad_64kbps', short: 'فارس عباد', key: 'fares', br: 69, cdn: 'ar.faresabbad/mp3/64kbs/', src: 'golden', gid: 113 },
     { name: 'عبد الرحمن السديس', dir: 'Abdurrahmaan_As-Sudais_192kbps', short: 'السديس', key: 'sudais', tkey: 'cc-sudais', br: 192, cdn: 'ar.abdurrahmaansudais/mp3/192kbs/', qbase: 'Sudais/mp3/', words: 127 },
     { name: 'ياسر الدوسري', dir: 'Yasser_Ad-Dussary_128kbps', short: 'الدوسري', key: 'dussary', br: 128, cdn: 'ar.yasserdussary/mp3/128kbs/', src: 'golden', gid: 138 },
@@ -3790,6 +3790,8 @@
   function ayahSrc(r) { return !!(r && (r.qbase || r.cdn || r.prim || r.eaDir)); }
   function surahUrl(rec, s) {
     var r = RECITERS[rec] || {}, n = pad3(s + 1);
+    /* القارئ اللى لزقناه بنفسنا: الملف على موقعنا مش على CDN */
+    if (r.joinDir) return 'audio/' + r.joinDir + '/' + n + '.mp3';
     var SA = window.SURAH_AUDIO && window.SURAH_AUDIO.reciters && window.SURAH_AUDIO.reciters[String(rec)];
     if (r.tkey && SA && SA.urls && SA.urls[String(s + 1)]) return SA.urls[String(s + 1)];
     if (r.src === 'golden') return 'https://cdn.goldenquran.org/recitations/' + r.gid + '-' + (s + 1) + '.mp3';
@@ -3799,12 +3801,14 @@
   }
   function surahAvailable(rec, s) {
     var r = RECITERS[rec];
+    if (r && r.joinDir) return !!(r.have && r.have.indexOf(s + 1) >= 0);
     if (r && r.tkey) return true;
     if (!r || !r.src || !r.have) return true;
     return r.have.indexOf(s + 1) >= 0;
   }
   function surahCount(rec) {
     var r = RECITERS[rec];
+    if (r && r.joinDir) return r.have ? r.have.length : 0;
     if (r && r.tkey) return 114;
     if (!r || !r.src) return 114;
     return r.have ? r.have.length : 114;
@@ -4935,7 +4939,7 @@
     if (k === lastStart.k && now - lastStart.t < 400) return;
     lastStart.k = k; lastStart.t = now;
     stopAudio();
-    if (isSurahMode(rec) && (!ayahSrc(RECITERS[rec]) || timedSurah(rec))) {
+    if (isSurahMode(rec) && (!ayahSrc(RECITERS[rec]) || (timedSurah(rec) && surahAvailable(rec, surah - 1)))) {
       /* ملف واحد للسورة. القارئ المؤقّت عنده جدول أوقات، فبنبدأ من بداية الآية
          المطلوبة نفسها بضبط موضع الملف على بدايتها في الجدول — مفتاح الجدول
          برقم السورة زي المصحف (s + 1)، مش بترتيبها من صفر. */
@@ -9449,7 +9453,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.161';
+  var VERSION = '1.13.162';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
