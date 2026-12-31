@@ -9416,7 +9416,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.152';
+  var VERSION = '1.13.154';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -24469,6 +24469,16 @@
     var r = khatmaRow();
     return r ? r.n : 1;
   };
+  /* نفس صفوف جدول ختم القرآن (مرة واحدة … ١٠ مرات) عشان خطة رمضان تعرضها بنفسها */
+  App.hzKhatmaOpts = function () {
+    var out = [];
+    for (var i = 0; i < KHATMA.length; i++) out.push({ i: i, n: KHATMA[i].n });
+    return out;
+  };
+  App.hzKhatmaRow = function () {
+    var r = khatmaRow();
+    return r ? H().khatma.row : -1;
+  };
 
   /* ---------- ورد القرآن تابع لعدد الختمات ----------
      الختمة الواحدة = ٤ صفحات بعد كل صلاة = ٢٠ صفحة في اليوم.
@@ -25147,7 +25157,6 @@
       '<div class="srow"><span>المطلوب النهاردة</span><b style="color:var(--teal)">' + an(c.required) + ' صفحة</b></div>' +
       (c.required !== p.amount ? '<div class="srow"><span>أساس الخطة</span><b>' + an(p.amount) + ' صفحة</b></div>' : '') +
       '<div class="srow"><span>المدة</span><b>' + an(c.D) + ' يوم</b></div>' +
-      '<div class="srow"><span>الإجمالي</span><b>' + an(c.total) + ' صفحة</b></div>' +
       '<div class="srow"><span>قراءة النهاردة</span><b style="color:var(--teal)">' + an(c.todayRead) + ' / ' + an(c.required) + ' صفحة</b></div>' +
       '<div class="bar" style="margin-top:8px"><i style="width:' + (pct * 100).toFixed(0) + '%"></i></div>' +
       '<div class="hz-start"><div class="hz-start-l"><b>بداية الخطة</b><span>' + esc(fullDate(c.start)) + '</span></div>' +
@@ -26731,6 +26740,9 @@
   (function style() {
     if (document.getElementById('rdp-css')) return;
     var css = '' +
+      '.rdp-sel{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}' +
+      '.rdp-sel button{border:1px solid var(--line);background:var(--field);border-radius:11px;padding:8px 11px;font-family:inherit;font-size:12px;font-weight:800;color:var(--ink);cursor:pointer}' +
+      '.rdp-sel button.on{background:var(--teal);border-color:var(--teal);color:#fff}' +
       '.rdp-nav{display:flex;gap:6px;overflow-x:auto;padding:0 0 12px;scrollbar-width:none}' +
       '.rdp-nav::-webkit-scrollbar{display:none}' +
       '.rdp-nav button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--muted);font-family:inherit;font-size:12px;font-weight:800;padding:8px 12px;border-radius:12px;cursor:pointer}' +
@@ -26871,6 +26883,12 @@
       ' جزء. عشان تلحق: زوّد ' + an(add) + ' جزء كل يوم على الأيام الباقية (' + an(rem) + ' يوم)، أو اقرأ ' +
       an(td.count + st.behind) + ' جزء النهاردة وتخلص التعويض كله مرة واحدة.</div>';
   }
+  function khatmaOpts() {
+    var o = null;
+    try { if (App.hzKhatmaOpts) o = App.hzKhatmaOpts(); } catch (e) {}
+    if (!o || !o.length) { o = []; for (var i = 1; i <= 10; i++) o.push({ i: i - 1, n: i }); }
+    return o;
+  }
   function copiesLabel(n) { return n === 1 ? 'مرة واحدة' : (n === 2 ? 'مرتين' : an(n) + ' مرات'); }
   function tile(lab, val, sub) {
     return '<div style="background:var(--field);border:1px solid var(--line);border-radius:11px;padding:7px 8px">' +
@@ -26956,18 +26974,19 @@
   /* ---------- ٢. الختمة ---------- */
   function khatmaScreen() {
     var st = khatmaStats(), ks = st.ks, td = st.td;
-    var h = '<div class="rdp-c"><h3>خطة ختم القرآن الكريم</h3>' +
-      '<p>' + an(ks.total) + ' جزء على ' + an(ks.D) + ' يوم · ' + copiesLabel(ks.N) + '</p>';
-    h += ayah(73, 4);
-    h += '<div class="rdp-grid" style="margin-top:9px">' +
-      tile('عدد الختمات', copiesLabel(ks.N)) +
+    var h = '<div class="rdp-c"><h3>جدول ختم القرآن</h3><p>اختار عدد الختمات والخطة كلها بتتحسب عليه · ' + copiesLabel(ks.N) + '</p>' +
+      '<div class="rdp-sel">' + khatmaOpts().map(function (o) {
+        return '<button class="' + (o.n === ks.N ? 'on' : '') + '" data-act="rdpKhatmaPick" data-arg="[' + o.i + ']">' + copiesLabel(o.n) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="rdp-grid" style="margin-top:10px">' +
       tile('إجمالي الأجزاء', an(ks.total)) +
       tile('كل يوم', an(ks.base) + (ks.extra ? '–' + an(ks.base + 1) : '') + ' جزء') +
       tile('اللي خلصته', an(st.doneJuz) + ' من ' + an(ks.total)) +
+      tile('الأيام', an(ks.D) + ' يوم') +
       '</div>' +
       '<div class="rdp-bar" style="margin-top:9px"><i style="width:' + (ks.total ? Math.round(st.doneJuz * 100 / ks.total) : 0) + '%"></i></div>' +
-      '<div class="rdp-tj" style="margin-top:8px">عدد الختمات بيتحدد من «جدول ختم القرآن» في قسم القرآن، والخطة بتتحسب عليه لوحده.</div>' +
-      '<button class="rdp-go" data-act="go" data-arg="[&quot;quran&quot;]">افتح جدول ختم القرآن</button></div>';
+      '<div class="rdp-tj" style="margin-top:8px">ده نفس إعداد «جدول ختم القرآن» في قسم القرآن — إعداد واحد بيتزامن في الاتجاهين.</div>' +
+      ayah(73, 4) + '</div>';
 
     h += '<div class="rdp-c" style="border-color:var(--teal)"><h3>المطلوب النهاردة · اليوم ' + an(st.day) + '</h3>' +
       '<p>' + kRangeLabel(td.from, td.to) + ' · ' + KHATMA[juzOf(td.from).juz - 1][0] + '</p>' +
@@ -27258,6 +27277,18 @@
     save(); try { A.render(); A.toast('اتضافت'); } catch (e) {}
   };
   App.action('rdpSadAdd', function () { App.rdpSadAdd(); });
+  App.rdpKhatmaPick = function (i) {
+    var st = S(), opts = khatmaOpts();
+    i = Math.round(+i);
+    if (!(i >= 0 && i < opts.length)) return;
+    if (!st.hifz || typeof st.hifz !== 'object') st.hifz = {};
+    if (!st.hifz.khatma || typeof st.hifz.khatma !== 'object') st.hifz.khatma = { row: -1, log: {} };
+    st.hifz.khatma.row = i;
+    try { if (App.hzWirdSync) App.hzWirdSync(opts[i].n); } catch (e) {}
+    save();
+    try { A.render(); A.toast('خطة الختمة: ' + copiesLabel(opts[i].n) + ' — ' + an(30 * opts[i].n) + ' جزء'); } catch (e) {}
+  };
+  App.action('rdpKhatmaPick', function (a) { var v = A.arg1(a); App.rdpKhatmaPick(Array.isArray(v) ? v[0] : v); });
   App.rdpSadType = function (k) { setVal('sadType', String(k || 'sadaqa')); save(); try { A.render(); } catch (e) {} };
   App.action('rdpSadType', function (a) { var v = A.arg1(a); App.rdpSadType(Array.isArray(v) ? v[0] : v); });
   App.rdpResetAsk = function () {

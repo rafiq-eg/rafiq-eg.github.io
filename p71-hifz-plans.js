@@ -206,6 +206,16 @@
     var r = khatmaRow();
     return r ? r.n : 1;
   };
+  /* نفس صفوف جدول ختم القرآن (مرة واحدة … ١٠ مرات) عشان خطة رمضان تعرضها بنفسها */
+  App.hzKhatmaOpts = function () {
+    var out = [];
+    for (var i = 0; i < KHATMA.length; i++) out.push({ i: i, n: KHATMA[i].n });
+    return out;
+  };
+  App.hzKhatmaRow = function () {
+    var r = khatmaRow();
+    return r ? H().khatma.row : -1;
+  };
 
   /* ---------- ورد القرآن تابع لعدد الختمات ----------
      الختمة الواحدة = ٤ صفحات بعد كل صلاة = ٢٠ صفحة في اليوم.
@@ -884,7 +894,6 @@
       '<div class="srow"><span>المطلوب النهاردة</span><b style="color:var(--teal)">' + an(c.required) + ' صفحة</b></div>' +
       (c.required !== p.amount ? '<div class="srow"><span>أساس الخطة</span><b>' + an(p.amount) + ' صفحة</b></div>' : '') +
       '<div class="srow"><span>المدة</span><b>' + an(c.D) + ' يوم</b></div>' +
-      '<div class="srow"><span>الإجمالي</span><b>' + an(c.total) + ' صفحة</b></div>' +
       '<div class="srow"><span>قراءة النهاردة</span><b style="color:var(--teal)">' + an(c.todayRead) + ' / ' + an(c.required) + ' صفحة</b></div>' +
       '<div class="bar" style="margin-top:8px"><i style="width:' + (pct * 100).toFixed(0) + '%"></i></div>' +
       '<div class="hz-start"><div class="hz-start-l"><b>بداية الخطة</b><span>' + esc(fullDate(c.start)) + '</span></div>' +
