@@ -3770,9 +3770,27 @@
     return vkPage;
   }
   function pageOfVerse(vk) { return buildVkMap()[vk] || 1; }
-  /* نفس البحث بس من غير الاحتياطى الخطير: لو الآية مش موجودة فى الخريطة
-     نرجّع ٠ (مجهولة) بدل ١ — لأن ١ = الفاتحة، والقفزة ليها كانت باج */
-  function pageOfVerseSafe(vk) { return buildVkMap()[vk] || 0; }
+  /* خريطة كاملة آية → صفحة من data/page-ayah.js (مدى آيات كل صفحة).
+     خريطة سطور الصفحة كانت ناقصة لآيات كتير، ولما الآية ما تتلقاش الصفحة
+     ما كانتش بتتبع الصوت فالشريط يختفى خالص. */
+  var vkPageFull = null;
+  function buildPageAyahMap() {
+    if (vkPageFull) return vkPageFull;
+    vkPageFull = {};
+    var T = window.PAGEAYAH || [];
+    for (var i = 0; i < T.length; i++) {
+      var pg = T[i][0], s = T[i][1], a0 = T[i][2], a1 = T[i][3];
+      for (var a = a0; a <= a1; a++) if (!vkPageFull[s + ':' + a]) vkPageFull[s + ':' + a] = pg;
+    }
+    return vkPageFull;
+  }
+  /* نفس البحث بس من غير الاحتياطى الخطير: لو الآية مش معروفة نرجّع ٠ (مجهولة)
+     بدل ١ — لأن ١ = الفاتحة، والقفزة ليها كانت باج */
+  function pageOfVerseSafe(vk) {
+    var m = buildPageAyahMap()[vk];
+    if (m) return m;
+    return buildVkMap()[vk] || 0;
+  }
 
   function surahOfPage(p) {
     var P = pages().p[p];
@@ -9554,7 +9572,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.174';
+  var VERSION = '1.13.175';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
