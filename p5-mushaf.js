@@ -6,56 +6,56 @@
   /* القراء: خالد اختار الستة عشر دول بالترتيب ده، والباقي من الـ٤٣ اتشال
      (خطة القراء، ديس ٢٠٢٦). الترتيب هنا هو ترتيب ظهورهم في القايمة. */
   var RECITERS = [
-    { name: 'محمود خليل الحصري', dir: 'Husary_128kbps', short: 'الحصري', key: 'husary', tkey: 'cc-husary', br: 131, cdn: 'ar.husary/mp3/128kbs/', qbase: '//mirrors.quranicaudio.com/everyayah/Husary_64kbps/', words: 118 },
-    { name: 'محمود خليل الحصري (مجوّد)', dir: 'Husary_128kbps_Mujawwad', short: 'الحصري مجوّد', key: 'husary-mj', br: 128, cdn: 'ar.husarymujawwad/mp3/128kbs/', src: 'golden', gid: 131 },
-    { name: 'محمود خليل الحصري (المعلّم)', dir: 'Husary_Muallim_128kbps', short: 'الحصري المعلّم', key: 'husary-ml', tkey: 'qdc-12', br: 128, cdn: 'ar.husarymuallim/mp3/128kbs/', qbase: '//mirrors.quranicaudio.com/everyayah/Husary_Muallim_128kbps/', words: 229 },
-    { name: 'عبد الباسط عبد الصمد', dir: 'Abdul_Basit_Murattal_192kbps', short: 'عبد الباسط', key: 'basit', tkey: 'qdc-2', br: 192, cdn: 'ar.abdulbasitmurattal/mp3/192kbs/', qbase: 'AbdulBaset/Murattal/mp3/', words: 85 },
-    { name: 'عبد الباسط عبد الصمد (مجوّد)', dir: 'Abdul_Basit_Mujawwad_128kbps', short: 'عبد الباسط مجوّد', key: 'basit-mj', tkey: 'qdc-1', br: 128, cdn: 'ar.abdulbasitmujawwad/mp3/128kbs/', qbase: 'AbdulBaset/Mujawwad/mp3/', words: 125 },
-    { name: 'محمد صديق المنشاوي', dir: 'Minshawy_Murattal_128kbps', short: 'المنشاوي', key: 'minshawi', tkey: 'cc-minshawi', br: 128, cdn: 'ar.minshawi/mp3/128kbs/', qbase: 'Minshawi/Murattal/mp3/', words: 133 },
-    { name: 'محمد صديق المنشاوي (مجوّد)', dir: 'Minshawy_Mujawwad_192kbps', short: 'المنشاوي مجوّد', key: 'minshawi-mj', tkey: 'join-minshawi-mujawwad', joinDir: 'minshawi-mujawwad', br: 128, cdn: 'ar.minshawimujawwad/mp3/192kbs/', qbase: 'Minshawi/Mujawwad/mp3/', words: 101 },
-    { name: 'فارس عباد', dir: 'Fares_Abbad_64kbps', short: 'فارس عباد', key: 'fares', br: 69, cdn: 'ar.faresabbad/mp3/64kbs/', src: 'golden', gid: 113 },
-    { name: 'عبد الرحمن السديس', dir: 'Abdurrahmaan_As-Sudais_192kbps', short: 'السديس', key: 'sudais', tkey: 'cc-sudais', br: 192, cdn: 'ar.abdurrahmaansudais/mp3/192kbs/', qbase: 'Sudais/mp3/', words: 127 },
-    { name: 'ياسر الدوسري', dir: 'Yasser_Ad-Dussary_128kbps', short: 'الدوسري', key: 'dussary', br: 128, cdn: 'ar.yasserdussary/mp3/128kbs/', src: 'golden', gid: 138 },
-    { name: 'سعود الشريم', dir: 'Saood_ash-Shuraym_128kbps', short: 'الشريم', key: 'shuraim', tkey: 'cc-shuraim', br: 128, qbase: 'Shuraym/mp3/', words: 136 },
-    { name: 'محمد الطبلاوي', dir: 'Mohammad_al_Tablaway_128kbps', short: 'الطبلاوي', key: 'tablawi', tkey: 'cc-tablawi', br: 129, cdn: 'ar.mohammadtablaway/mp3/128kbs/', qbase: '//mirrors.quranicaudio.com/everyayah/Mohammad_al_Tablaway_128kbps/', words: 112 },
-    { name: 'محمد أيوب', dir: 'Muhammad_Ayyoub_128kbps', short: 'أيوب', key: 'ayyoub', br: 127, cdn: 'ar.muhammadayyoub/mp3/128kbs/', src: 'golden', gid: 132 },
-    { name: 'ماهر المعيقلي', dir: 'MaherAlMuaiqly128kbps', short: 'المعيقلي', key: 'maher', br: 128, cdn: 'ar.mahermuaiqly/mp3/128kbs/', src: 'golden', gid: 96 },
+    { name: 'محمود خليل الحصري', mq: 'mahmoud-husary/r1', dir: 'Husary_128kbps', short: 'الحصري', key: 'husary', tkey: 'cc-husary', br: 131, cdn: 'ar.husary/mp3/128kbs/', qbase: '//mirrors.quranicaudio.com/everyayah/Husary_64kbps/', words: 118 },
+    { name: 'محمود خليل الحصري (مجوّد)', mq: 'mahmoud-husary/r2', dir: 'Husary_128kbps_Mujawwad', short: 'الحصري مجوّد', key: 'husary-mj', br: 128, cdn: 'ar.husarymujawwad/mp3/128kbs/', src: 'golden', gid: 131 },
+    { name: 'محمود خليل الحصري (المعلّم)', mq: 'mahmoud-husary/r6', dir: 'Husary_Muallim_128kbps', short: 'الحصري المعلّم', key: 'husary-ml', tkey: 'qdc-12', br: 128, cdn: 'ar.husarymuallim/mp3/128kbs/', qbase: '//mirrors.quranicaudio.com/everyayah/Husary_Muallim_128kbps/', words: 229 },
+    { name: 'عبد الباسط عبد الصمد', mq: 'abdulbasit-abdulsamad/r2', dir: 'Abdul_Basit_Murattal_192kbps', short: 'عبد الباسط', key: 'basit', tkey: 'qdc-2', br: 192, cdn: 'ar.abdulbasitmurattal/mp3/192kbs/', qbase: 'AbdulBaset/Murattal/mp3/', words: 85 },
+    { name: 'عبد الباسط عبد الصمد (مجوّد)', mq: 'abdulbasit-abdulsamad/r1', dir: 'Abdul_Basit_Mujawwad_128kbps', short: 'عبد الباسط مجوّد', key: 'basit-mj', tkey: 'qdc-1', br: 128, cdn: 'ar.abdulbasitmujawwad/mp3/128kbs/', qbase: 'AbdulBaset/Mujawwad/mp3/', words: 125 },
+    { name: 'محمد صديق المنشاوي', mq: 'muhammad-minshawi/r1', dir: 'Minshawy_Murattal_128kbps', short: 'المنشاوي', key: 'minshawi', tkey: 'cc-minshawi', br: 128, cdn: 'ar.minshawi/mp3/128kbs/', qbase: 'Minshawi/Murattal/mp3/', words: 133 },
+    { name: 'محمد صديق المنشاوي (مجوّد)', dir: 'Minshawy_Mujawwad_192kbps', short: 'المنشاوي مجوّد', key: 'minshawi-mj', mq: 'muhammad-minshawi/r2', br: 128, cdn: 'ar.minshawimujawwad/mp3/192kbs/', qbase: 'Minshawi/Mujawwad/mp3/', words: 101 },
+    { name: 'فارس عباد', mq: 'fares-abbad/r1', dir: 'Fares_Abbad_64kbps', short: 'فارس عباد', key: 'fares', br: 69, cdn: 'ar.faresabbad/mp3/64kbs/', src: 'golden', gid: 113 },
+    { name: 'عبد الرحمن السديس', mq: 'abdulrahman-sudais/r1', dir: 'Abdurrahmaan_As-Sudais_192kbps', short: 'السديس', key: 'sudais', tkey: 'cc-sudais', br: 192, cdn: 'ar.abdurrahmaansudais/mp3/192kbs/', qbase: 'Sudais/mp3/', words: 127 },
+    { name: 'ياسر الدوسري', mq: 'yasser-dosari/r1', dir: 'Yasser_Ad-Dussary_128kbps', short: 'الدوسري', key: 'dussary', br: 128, cdn: 'ar.yasserdussary/mp3/128kbs/', src: 'golden', gid: 138 },
+    { name: 'سعود الشريم', mq: 'saud-shuraim/r1', dir: 'Saood_ash-Shuraym_128kbps', short: 'الشريم', key: 'shuraim', tkey: 'cc-shuraim', br: 128, qbase: 'Shuraym/mp3/', words: 136 },
+    { name: 'محمد الطبلاوي', mq: 'muhammad-tablawi/r1', dir: 'Mohammad_al_Tablaway_128kbps', short: 'الطبلاوي', key: 'tablawi', tkey: 'cc-tablawi', br: 129, cdn: 'ar.mohammadtablaway/mp3/128kbs/', qbase: '//mirrors.quranicaudio.com/everyayah/Mohammad_al_Tablaway_128kbps/', words: 112 },
+    { name: 'محمد أيوب', mq: 'muhammad-ayyub/r1', dir: 'Muhammad_Ayyoub_128kbps', short: 'أيوب', key: 'ayyoub', br: 127, cdn: 'ar.muhammadayyoub/mp3/128kbs/', src: 'golden', gid: 132 },
+    { name: 'ماهر المعيقلي', mq: 'maher-muaiqly/r1', dir: 'MaherAlMuaiqly128kbps', short: 'المعيقلي', key: 'maher', br: 128, cdn: 'ar.mahermuaiqly/mp3/128kbs/', src: 'golden', gid: 96 },
     /* مصطفى إسماعيل: بقى آية-بآية (٤٨ك) من everyayah ومرايته globalquran.
        قبل كده كان ملف سورة كاملة بتوقيتات ٦١ سورة بس، يعني تحديد الآية
        كان واقف في نص القرآن. */
-    { name: 'مصطفى إسماعيل', dir: 'mustafa-ismail-ayah', eaDir: 'Mustafa_Ismail_48kbps', prim: 'cdn', short: 'مصطفى إسماعيل', key: 'mustafa-ismail', br: 48, cdn: 'ar.mustafaismail/mp3/48kbs/', src: 'golden', gid: 175 },
-    { name: 'أحمد بن علي العجمي', dir: 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', short: 'العجمي', key: 'ajamy', br: 128, cdn: 'ar.ahmedajamy/mp3/128kbs/', src: 'golden', gid: 1 },
+    { name: 'مصطفى إسماعيل', mq: 'mustafa-ismail/r1', dir: 'mustafa-ismail-ayah', eaDir: 'Mustafa_Ismail_48kbps', prim: 'cdn', short: 'مصطفى إسماعيل', key: 'mustafa-ismail', br: 48, cdn: 'ar.mustafaismail/mp3/48kbs/', src: 'golden', gid: 175 },
+    { name: 'أحمد بن علي العجمي', mq: 'ahmad-ajmi/r1', dir: 'Ahmed_ibn_Ali_al-Ajamy_128kbps_ketaballah.net', short: 'العجمي', key: 'ajamy', br: 128, cdn: 'ar.ahmedajamy/mp3/128kbs/', src: 'golden', gid: 1 },
     /* سورة كاملة بتوقيت الآيات: نفس تسجيلات التطبيق، والسور اللي في ملف
        التوقيت بس هي المتاحة — الباقي مش بنعرضه عشان ما نظللش آية غلط */
-    { name: 'أبو بكر الشاطري', dir: 'Abu_Bakr_Ash-Shaatree_128kbps', short: 'الشاطري', key: 'shaatree', tkey: 'cc-shatri', br: 128, cdn: 'ar.shaatree/mp3/128kbs/', qbase: 'Shatri/mp3/', words: 107 },
+    { name: 'أبو بكر الشاطري', mq: 'abubakr-shatri/r1', dir: 'Abu_Bakr_Ash-Shaatree_128kbps', short: 'الشاطري', key: 'shaatree', tkey: 'cc-shatri', br: 128, cdn: 'ar.shaatree/mp3/128kbs/', qbase: 'Shatri/mp3/', words: 107 },
     /* التلاتة دول ملف سورة كاملة + توقيتات آية-بآية من المصحف الذهبي */
-    { name: 'خالد الجليل', dir: 'khalid-jalil', src: 'golden', gid: 146, short: 'خالد الجليل', key: 'khalid-jalil', br: 128, timing: 'jalil' },
-    { name: 'إسلام صبحي', dir: 'islam-sobhi', src: 'golden', gid: 299, short: 'إسلام صبحي', key: 'islam-sobhi', br: 128, timing: 'sobhi' },
-    { name: 'مصطفى إسماعيل (مجوّد)', dir: 'mustafa-ismail-mj', src: 'golden', gid: 322, short: 'مصطفى إسماعيل مجوّد', key: 'mustafa-ismail-mj', br: 128, timing: 'mustafamj' },
+    { name: 'خالد الجليل', mq: 'khalid-jalil/r1', dir: 'khalid-jalil', src: 'golden', gid: 146, short: 'خالد الجليل', key: 'khalid-jalil', br: 128, timing: 'jalil' },
+    { name: 'إسلام صبحي', mq: 'islam-sobhi/r1', dir: 'islam-sobhi', src: 'golden', gid: 299, short: 'إسلام صبحي', key: 'islam-sobhi', br: 128, timing: 'sobhi' },
+    { name: 'مصطفى إسماعيل (مجوّد)', mq: 'mustafa-ismail/r2', dir: 'mustafa-ismail-mj', src: 'golden', gid: 322, short: 'مصطفى إسماعيل مجوّد', key: 'mustafa-ismail-mj', br: 128, timing: 'mustafamj' },
     /* القرّاء الجدد (الدفعة التانية): ملف سورة واحد + جدول توقيتات 99 */
-    { name: 'مشاري العفاسي', dir: 'golden-99', src: 'golden', gid: 99, short: 'العفاسي', key: 'g99', tkey: 'qdc-7', br: 128 },
+    { name: 'مشاري العفاسي', mq: 'mishary-alafasy/r1', dir: 'golden-99', src: 'golden', gid: 99, short: 'العفاسي', key: 'g99', tkey: 'qdc-7', br: 128 },
     /* القرّاء الجدد (الدفعة التانية): ملف سورة واحد + جدول توقيتات 89 */
-    { name: 'عبدالله بصفر', dir: 'golden-89', src: 'golden', gid: 89, short: 'بصفر', key: 'g89', tkey: 'cc-basfar', br: 128 },
+    { name: 'عبدالله بصفر', mq: 'abdullah-basfar/r1', dir: 'golden-89', src: 'golden', gid: 89, short: 'بصفر', key: 'g89', tkey: 'cc-basfar', br: 128 },
     /* القرّاء الجدد (الدفعة التانية): ملف سورة واحد + جدول توقيتات 181 */
-    { name: 'علي الحذيفي', dir: 'golden-181', src: 'golden', gid: 181, short: 'الحذيفي', key: 'g181', br: 128 },
+    { name: 'علي الحذيفي', mq: 'ali-hudhaifi/r1', dir: 'golden-181', src: 'golden', gid: 181, short: 'الحذيفي', key: 'g181', br: 128 },
     /* القرّاء الجدد (الدفعة التانية): ملف سورة واحد + جدول توقيتات 135 */
-    { name: 'سعد الغامدي', dir: 'golden-135', src: 'golden', gid: 135, short: 'الغامدي', key: 'g135', tkey: 'cc-ghamdi', br: 128 },
+    { name: 'سعد الغامدي', mq: 'saad-ghamdi/r1', dir: 'golden-135', src: 'golden', gid: 135, short: 'الغامدي', key: 'g135', tkey: 'cc-ghamdi', br: 128 },
     /* القرّاء الجدد (الدفعة التانية): ملف سورة واحد + جدول توقيتات 86 */
-    { name: 'عبدالمحسن القاسم', dir: 'golden-86', src: 'golden', gid: 86, short: 'القاسم', key: 'g86', br: 128 },
+    { name: 'عبدالمحسن القاسم', mq: 'abdulmohsen-qasim/r1', dir: 'golden-86', src: 'golden', gid: 86, short: 'القاسم', key: 'g86', br: 128 },
     /* القرّاء الجدد (الدفعة التانية): ملف سورة واحد + جدول توقيتات 3 */
-    { name: 'خالد القحطاني', dir: 'golden-3', src: 'golden', gid: 3, short: 'القحطاني', key: 'g3', br: 128 },
+    { name: 'خالد القحطاني', mq: 'khalid-qahtani/r1', dir: 'golden-3', src: 'golden', gid: 3, short: 'القحطاني', key: 'g3', br: 128 },
     /* القرّاء الجدد (الدفعة التانية): ملف سورة واحد + جدول توقيتات 145 */
-    { name: 'بندر بليلة', dir: 'golden-145', src: 'golden', gid: 145, short: 'بليلة', key: 'g145', tkey: 'cc-baleela', br: 128 },
+    { name: 'بندر بليلة', mq: 'bandar-baleela/r1', dir: 'golden-145', src: 'golden', gid: 145, short: 'بليلة', key: 'g145', tkey: 'cc-baleela', br: 128 },
     /* القرّاء الجدد (الدفعة التانية): ملف سورة واحد + جدول توقيتات 88 */
-    { name: 'عبدالله الجهني', dir: 'golden-88', src: 'golden', gid: 88, short: 'الجهني', key: 'g88', tkey: 'cc-juhani', br: 128 },
+    { name: 'عبدالله الجهني', mq: 'abdullah-juhani/r1', dir: 'golden-88', src: 'golden', gid: 88, short: 'الجهني', key: 'g88', tkey: 'cc-juhani', br: 128 },
     /* القرّاء الجدد (الدفعة التانية): ملف سورة واحد + جدول توقيتات 213 */
-    { name: 'صلاح البدير', dir: 'golden-213', src: 'golden', gid: 213, short: 'البدير', key: 'g213', br: 128 },
+    { name: 'صلاح البدير', mq: 'salah-budair/r1', dir: 'golden-213', src: 'golden', gid: 213, short: 'البدير', key: 'g213', br: 128 },
     /* القرّاء الجدد (الدفعة التانية): ملف سورة واحد + جدول توقيتات 337 */
-    { name: 'عبدالولي الأركاني', dir: 'golden-337', src: 'golden', gid: 337, short: 'الأركاني', key: 'g337', br: 128 },
+    { name: 'عبدالولي الأركاني', mq: 'abdulwali-arkani/r1', dir: 'golden-337', src: 'golden', gid: 337, short: 'الأركاني', key: 'g337', br: 128 },
     /* القرّاء الجدد (الدفعة التانية): ملف سورة واحد + جدول توقيتات 180 */
     { name: 'عبدالله بصفر (مجوّد)', dir: 'golden-180', src: 'golden', gid: 180, short: 'بصفر مجوّد', key: 'g180', br: 128 },
     /* القرّاء الجدد (الدفعة التانية): ملف سورة واحد + جدول توقيتات 344 */
-    { name: 'محمد الطبلاوي (مجوّد)', dir: 'golden-344', src: 'golden', gid: 344, short: 'الطبلاوي مجوّد', key: 'g344', br: 128 }
+    { name: 'محمد الطبلاوي (مجوّد)', mq: 'muhammad-tablawi/r2', dir: 'golden-344', src: 'golden', gid: 344, short: 'الطبلاوي مجوّد', key: 'g344', br: 128 }
   ];
   /* السور المتاحة لكل قارئ مؤقّت = مفاتيح ملف التوقيت نفسه.
      الدالة دي بتتنادى كمان بعد ما توقيتات goldenquran تتدمج، لأن الدمج بيحصل
@@ -507,14 +507,66 @@
   var APP_HOST = 'https://app.local/';
   /* one file per surah: mp3quran.net and way2quran.com both number the surahs
      the way the mushaf does, so the address is the surah number, padded. */
-  function isSurahMode(rec) { var r = RECITERS[rec]; return !!(r && (r.src || r.tkey)); }
+  function isSurahMode(rec) { var r = RECITERS[rec]; return !!(r && (r.src || r.tkey || r.mq)); }
   /* قارئ عنده ملف سورة واحد + توقيتات آيات متحقَّقة (حزمة CC BY 4.0 / QDC) */
-  function timedSurah(rec) { var r = RECITERS[rec]; return !!(r && r.tkey); }
+  function timedSurah(rec) { var r = RECITERS[rec]; return !!(r && (r.tkey || r.mq)); }
   /* AYAH-DL: القرّاء اللي عندهم مصدر آية-بآية (ملف صغير لكل آية). ضغطة الآية
      بتشغّل ملف الآية نفسه — زي عبد الباسط — من غير تقدية ولا جدول أوقات. */
   function ayahSrc(r) { return !!(r && (r.qbase || r.cdn || r.prim || r.eaDir)); }
+  /* ---------- mp3quran v4 ----------
+     نفس السيرفر بيخدم ملف السورة الكاملة والتوقيتات بالمللي لكل آية
+     (ayah, start_ms, end_ms)، والتكرار بييجى كمدخلات متكررة بنفس رقم الآية.
+     بنخزّن البدايات بشكل الخرائط القديمة (starts) والترتيب الكامل (seq)
+     عشان التظليل يتبع الصوت حتى لو القارئ أعاد الآية. */
+  var MQ_API = 'https://api.mp3quran.net/v4/recitations/';
+  var mqReq = {}, mqAudio = {}, mqSeq = {}, mqFail = {};
+  function mqKey(r, s) { return r.mq + ':' + (s + 1); }
+  function mqSeqOf(rec, s) {
+    var r = RECITERS[rec] || {};
+    if (!r.mq) return null;
+    return mqSeq[r.mq + ':' + (s + 1)] || null;
+  }
+  function mqEnsure(rec, s, cb) {
+    var r = RECITERS[rec] || {};
+    if (!r.mq) { if (cb) cb(false); return; }
+    var key = mqKey(r, s), tkey = 'mq-' + r.mq;
+    if (mqSeq[key]) { if (cb) cb(true); return; }
+    if (mqReq[key]) { if (cb) mqReq[key].push(cb); return; }
+    mqReq[key] = cb ? [cb] : [];
+    var done = function (ok) {
+      var q = mqReq[key] || []; delete mqReq[key];
+      if (!ok) mqFail[key] = 1; else delete mqFail[key];
+      for (var i = 0; i < q.length; i++) { try { q[i](ok); } catch (e) {} }
+    };
+    var base = MQ_API + r.mq + '/surahs/' + (s + 1);
+    var j = function (u) { return fetch(u).then(function (x) { return x.json(); }).catch(function () { return null; }); };
+    Promise.all([j(base), j(base + '/ayah-timings')]).then(function (res) {
+      var info = res[0] && res[0].data, tim = res[1] && res[1].data;
+      if (info && info.files && info.files.original && info.files.original.url) mqAudio[key] = info.files.original.url;
+      if (!tim || !tim.ayahs || !tim.ayahs.length) { done(false); return; }
+      var starts = [], seq = [];
+      for (var i = 0; i < tim.ayahs.length; i++) {
+        var a = tim.ayahs[i][0], st = tim.ayahs[i][1], en = tim.ayahs[i][2];
+        if (a < 1) continue;                 /* 0 = البسملة، -1 = الاستعاذة */
+        var idx = a - 1;
+        if (starts[idx] == null) starts[idx] = st;
+        seq.push([st, idx, en]);
+      }
+      if (!seq.length) { done(false); return; }
+      seq.sort(function (x, y) { return x[0] - y[0]; });
+      window.RAFIQ_TIMES = window.RAFIQ_TIMES || {};
+      window.RAFIQ_TIMES[tkey] = window.RAFIQ_TIMES[tkey] || {};
+      window.RAFIQ_TIMES[tkey][String(s + 1)] = starts;
+      mqSeq[key] = seq;
+      try { syncHave(); } catch (e) {}
+      done(true);
+    }).catch(function () { done(false); });
+  }
+  App.mqEnsure = mqEnsure;
   function surahUrl(rec, s) {
     var r = RECITERS[rec] || {}, n = pad3(s + 1);
+    /* mp3quran: الرابط بييجى من الـAPI نفسه (سيرفرات مختلفة لكل تلاوة) */
+    if (r.mq) { var mu = mqAudio[mqKey(r, s)]; if (mu) return mu; }
     /* القارئ اللى لزقناه بنفسنا: الملف على موقعنا مش على CDN */
     if (r.joinDir) return 'audio/' + r.joinDir + '/' + n + '.mp3';
     var SA = window.SURAH_AUDIO && window.SURAH_AUDIO.reciters && window.SURAH_AUDIO.reciters[String(rec)];
@@ -527,6 +579,7 @@
   function surahAvailable(rec, s) {
     var r = RECITERS[rec];
     if (r && r.joinDir) return !!(r.have && r.have.indexOf(s + 1) >= 0);
+    if (r && r.mq) return true;
     if (r && r.tkey) return true;
     if (!r || !r.src || !r.have) return true;
     return r.have.indexOf(s + 1) >= 0;
@@ -534,6 +587,7 @@
   function surahCount(rec) {
     var r = RECITERS[rec];
     if (r && r.joinDir) return r.have ? r.have.length : 0;
+    if (r && r.mq) return 114;
     if (r && r.tkey) return 114;
     if (!r || !r.src) return 114;
     return r.have ? r.have.length : 114;
@@ -1560,6 +1614,7 @@
      للجداول القديمة اللي في الملف (jalil/sobhi/mustafamj) كاحتياطي. */
   function timingMap(rec) {
     var r = RECITERS[rec] || {};
+    if (r.mq && window.RAFIQ_TIMES && window.RAFIQ_TIMES['mq-' + r.mq]) return window.RAFIQ_TIMES['mq-' + r.mq];
     if (r.tkey && window.RAFIQ_TIMES && window.RAFIQ_TIMES[r.tkey]) return window.RAFIQ_TIMES[r.tkey];
     if (r.gid && window.RAFIQ_TIMES && window.RAFIQ_TIMES[String(r.gid)]) return window.RAFIQ_TIMES[String(r.gid)];
     if (!r.timing || !window.AYAH_TIMES) return null;
@@ -1617,6 +1672,13 @@
   /* الآية اللي عند اللحظة دي: آخر بداية ≤ الوقت. قبل أول بداية مفيش آية
      (التسجيلات فيها مقدمة)، والسورة اللي مش في الملف بترجع -1 — مفيش تخمين. */
   function ayahAt(map, s, tsec) {
+    /* mp3quran: ترتيب كامل (مدخل لكل مرة تتقرا فيها الآية) */
+    var seq = (player && player.rec != null) ? mqSeqOf(player.rec, s) : null;
+    if (seq && seq.length) {
+      var mms = tsec * 1000, lo = 0, hi = seq.length - 1, ans = -1;
+      while (lo <= hi) { var mid = (lo + hi) >> 1; if (seq[mid][0] <= mms) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+      return ans < 0 ? -1 : seq[ans][1];
+    }
     if (!map) return -1;
     var arr = map[String(s + 1)];
     if (!arr || !arr.length) return -1;
@@ -1664,7 +1726,7 @@
     if (k === lastStart.k && now - lastStart.t < 400) return;
     lastStart.k = k; lastStart.t = now;
     stopAudio();
-    if (isSurahMode(rec) && (!ayahSrc(RECITERS[rec]) || (timedSurah(rec) && surahAvailable(rec, surah - 1)))) {
+    if (isSurahMode(rec) && (!ayahSrc(RECITERS[rec]) || (timedSurah(rec) && surahAvailable(rec, s)))) {
       /* ملف واحد للسورة. القارئ المؤقّت عنده جدول أوقات، فبنبدأ من بداية الآية
          المطلوبة نفسها بضبط موضع الملف على بدايتها في الجدول — مفتاح الجدول
          برقم السورة زي المصحف (s + 1)، مش بترتيبها من صفر. */
@@ -1673,6 +1735,16 @@
       /* أول مرة مع القارئ ده: بنجيب جدول توقيتاته الأول وبعدين نعيد التشغيل،
          عشان التظليل والقفز يبقوا على الآية الصح من أول ضغطة */
       var rq = RECITERS[rec] || {};
+      if (rq.mq && !mqSeq[mqKey(rq, s)] && !mqFail[mqKey(rq, s)]) {
+        try { A.toast('بنجهّز توقيتات القارئ…'); } catch (e) {}
+        var mySeqMq = ++playSeq;
+        mqEnsure(rec, s, function () {
+          if (mySeqMq !== playSeq) return;
+          lastStart.k = '';
+          playAyah(s, a, rec, mode, off);
+        });
+        return;
+      }
       if (!tmap && (rq.tkey || rq.gid) && !timesFail[String(rq.tkey || rq.gid)]) {
         try { A.toast('بنجهّز توقيتات القارئ…'); } catch (e) {}
         /* لو المستخدم غيّر القارئ أو الآية قبل ما الجدول يوصل، البلاغ القديم
