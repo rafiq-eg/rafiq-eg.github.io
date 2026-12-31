@@ -2693,6 +2693,12 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .msb-cust{display:flex;gap:8px;margin-top:10px}
 .msb-cust .btn-line{flex:1;margin:0;padding:9px 8px;font-size:12.5px}
 
+
+/* المصحف للقراءة بالدوس مش لتحديد النص: منع التحديد نهائيًا ومنع لون التحديد */
+#mbody, #mbody *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#mbody ::selection{background:transparent;color:inherit}
+#mbody ::-moz-selection{background:transparent;color:inherit}
+
 /* ==== MONTH-GRID START ==== */
 /* ============================================================================
    رفيق — «جدول الشهر» (تاب العادات) — ستايل مستقل
