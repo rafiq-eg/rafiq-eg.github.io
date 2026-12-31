@@ -3911,7 +3911,8 @@
       if (els.indexOf(others[i]) >= 0) continue;
       r = others[i].getBoundingClientRect();
       if (!r.width) continue;
-      if (r.bottom <= box.t + 0.5 || r.top >= box.b - 0.5) continue;
+      /* من غير شرط التداخل الرأسى: أى كلمة تانية على نفس السطر بتمنع التمديد
+         لطرف السطر — وإلا الشريط كان بيمد على كلمة الآية اللي جنبه */
       if (r.right <= box.l + 0.5) hasBefore = true;     /* كلام قبلنا (شمال فى RTL) */
       else if (r.left >= box.rr - 0.5) hasAfter = true; /* كلام بعدنا (يمين) */
     }
