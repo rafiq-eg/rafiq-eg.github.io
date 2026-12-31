@@ -27501,3 +27501,371 @@
   };
   App.action('rdpSadDel', function (a) { var v = A.arg1(a); App.rdpSadDel(Array.isArray(v) ? v[0] : v); });
 })();
+
+/* ==== MONTH-GRID START ==== */
+/* ============================================================================
+   رفيق — «جدول الشهر» (نظام عادات منفصل جوه تاب العادات)
+   ----------------------------------------------------------------------------
+   تاب مستقل: [العادات] [جدول الشهر]. التخزين مفتاحه لوحده (rafiq.monthgrid.v1)
+   ومفيش أي قراءة أو كتابة في بيانات العادات الحالية. لو اتمسح الملف ده من
+   الباندل، التاب بيختفي وكل حاجة ترجع زي ما كانت.
+
+   الدخول: App.monthGrid.mount() بيتنادى تلقائيًا بعد App.screens.habits.
+   الواجهة: window.App.monthGrid = { mount, data, save, reset }.
+   ============================================================================ */
+(function () {
+  'use strict';
+
+  var KEY = 'rafiq.monthgrid.v1';
+  var AR = '٠١٢٣٤٥٦٧٨٩';
+  function ar(v) {
+    return String(v).replace(/[0-9]/g, function (d) { return AR[+d]; }).replace('.', '٫');
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+
+  var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+                'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+  /* العادات الافتراضية = اللي في ورقة خالد، وأي تعديل بيتحفظ */
+  var DEFAULTS = ['قراءة القرآن', 'أذكار الصباح', 'أذكار المساء', 'رياضة',
+                  '٢٠ دقيقة تعلّم', '١٥ دقيقة عربي', 'ساعة مذاكرة'];
+
+  function blank() {
+    return {
+      v: 1,
+      habits: DEFAULTS.map(function (n, i) { return { id: 'h' + (i + 1), name: n }; }),
+      log: {}          /* { 'YYYY-MM-DD': ['h1','h3'] } */
+    };
+  }
+
+  function read() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return blank();
+      var o = JSON.parse(raw);
+      if (!o || !o.habits || !o.habits.length) return blank();
+      if (!o.log) o.log = {};
+      return o;
+    } catch (e) { return blank(); }
+  }
+  function write(o) {
+    try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
+  }
+
+  var state = null;
+  function data() { if (!state) state = read(); return state; }
+  function save() { write(data()); }
+
+  /* ------------------------------- الحسابات ------------------------------- */
+  function monthDays(now) {
+    var y = now.getFullYear(), m = now.getMonth();
+    var n = new Date(y, m + 1, 0).getDate();
+    var out = [];
+    for (var d = 1; d <= n; d++) out.push(new Date(y, m, d));
+    return out;
+  }
+
+  function stats(now) {
+    var d = data(), days = monthDays(now), todayKey = ymd(now);
+    var perHabit = {}, totalDone = 0, totalCells = 0;
+    d.habits.forEach(function (h) { perHabit[h.id] = 0; });
+
+    var daily = days.map(function (day) {
+      var k = ymd(day), list = d.log[k] || [];
+      var done = 0;
+      d.habits.forEach(function (h) {
+        var on = list.indexOf(h.id) >= 0;
+        if (day <= now) totalCells++;
+        if (on) { perHabit[h.id]++; done++; }
+      });
+      totalDone += done;
+      return { day: day, done: done, isToday: k === todayKey, future: day > now };
+    });
+
+    var weeks = [];
+    for (var i = 0; i < days.length; i += 7) {
+      var seg = daily.slice(i, i + 7).filter(function (x) { return !x.future; });
+      if (!seg.length) break;
+      var got = 0;
+      seg.forEach(function (x) { got += x.done; });
+      weeks.push({ n: weeks.length + 1, got: got, max: seg.length * d.habits.length });
+    }
+
+    var pct = totalCells ? Math.round(totalDone / totalCells * 1000) / 10 : 0;
+    return {
+      days: days, daily: daily, weeks: weeks, perHabit: perHabit,
+      totalDone: totalDone, totalCells: totalCells, pct: pct,
+      todayDone: daily.length ? (daily[daily.length - 1].isToday ? daily[daily.length - 1].done : 0) : 0
+    };
+  }
+
+  function streak(now) {
+    /* أطول سلسلة متصلة لحد آخر يوم فيه تسجيل: بنبدأ من النهارده، ولو النهارده
+       لسه فاضي بنبدأ من إمبارح (اليوم مش خلص) */
+    var d = data(), day = new Date(now.getTime());
+    if (!(d.log[ymd(day)] || []).length) day.setDate(day.getDate() - 1);
+    var n = 0;
+    for (var i = 0; i < 400; i++) {
+      if (!(d.log[ymd(day)] || []).length) break;
+      n++;
+      day.setDate(day.getDate() - 1);
+    }
+    return n;
+  }
+
+  /* -------------------------------- الرسم --------------------------------- */
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+    });
+  }
+
+  function card(title, right, body) {
+    return '<div class="kt-card"><div class="kt-h"><b>' + title + '</b><span>' + right + '</span></div>' + body + '</div>';
+  }
+
+  function renderPanel(now) {
+    var d = data(), s = stats(now), st = streak(now);
+    var pieDeg = Math.round(s.pct * 3.6);
+
+    var head = s.days.map(function (day) {
+      return '<span class="kt-dn' + (ymd(day) === ymd(now) ? ' wk' : '') + '">' + ar(day.getDate()) + '</span>';
+    }).join('');
+
+    var rows = d.habits.map(function (h) {
+      var cells = s.daily.map(function (x) {
+        var on = (d.log[ymd(x.day)] || []).indexOf(h.id) >= 0;
+        var cls = (on ? 'on' : '') + (x.isToday ? ' today' : '') + (x.future ? ' fut' : '');
+        return '<span class="kt-cell ' + cls + '" data-h="' + h.id + '" data-d="' + ymd(x.day) + '"></span>';
+      }).join('');
+      return '<div class="kt-drow">' + cells + '</div>';
+    }).join('');
+
+    var names = d.habits.map(function (h) {
+      var short = h.name.length > 11 ? h.name.slice(0, 11) + '…' : h.name;
+      return '<div title="' + esc(h.name) + '">' + esc(short) + '<i>' + ar(s.perHabit[h.id]) + '</i></div>';
+    }).join('');
+
+    var maxD = 1;
+    s.daily.forEach(function (x) { if (x.done > maxD) maxD = x.done; });
+    var W = 330, H = 70, pts = s.daily.map(function (x, i) {
+      var px = s.daily.length > 1 ? i / (s.daily.length - 1) * W : 0;
+      var py = H - (x.done / maxD) * (H - 6) - 2;
+      return px.toFixed(1) + ' ' + py.toFixed(1);
+    });
+    var line = pts.length ? 'M' + pts.join(' L') : '';
+
+    var bars = s.weeks.map(function (w) {
+      var p = Math.round(w.got / w.max * 100);
+      return '<div class="kt-bar"><em>' + ar(p) + '٪</em><i style="height:' + p + '%"></i>' +
+             '<u>الأسبوع ' + ar(w.n) + '</u></div>';
+    }).join('');
+
+    var list = d.habits.map(function (h, i) {
+      return '<li data-h="' + h.id + '"><u>' + esc(h.name) + '</u>' +
+             '<b>' + ar(s.perHabit[h.id]) + ' من ' + ar(s.days.length) + '</b></li>';
+    }).join('');
+
+    var todayCol = s.daily.filter(function (x) { return x.isToday; })[0];
+
+    return '' +
+      card('التقدّم الشهري', MONTHS[now.getMonth()] + ' ' + ar(now.getFullYear()),
+        '<div class="kt-sum">' +
+          '<div class="kt-pie" style="background:conic-gradient(var(--teal,#2A8C70) 0 ' + pieDeg + 'deg, var(--soft,#E3E7E4) ' + pieDeg + 'deg 360deg)">' +
+            '<b>' + ar(s.pct) + '٪</b></div>' +
+          '<div class="kt-meta">' +
+            '<div class="kt-row"><span>مكتمل</span><b>' + ar(s.totalDone) + '</b></div>' +
+            '<div class="kt-row"><span>المطلوب</span><b>' + ar(s.totalCells) + '</b></div>' +
+            '<div class="kt-row"><span>أطول سلسلة</span><b>' + ar(st) + ' أيام</b></div>' +
+            '<div class="kt-row"><span>اليوم</span><b>' + ar(todayCol ? todayCol.done : 0) + ' من ' + ar(d.habits.length) + '</b></div>' +
+          '</div>' +
+        '</div>') +
+      card('شبكة الشهر', 'اسحب لليسار ←',
+        '<div class="kt-g"><div class="kt-gnames"><div class="kt-dayhead">العادة · العدد</div>' + names + '</div>' +
+        '<div class="kt-gscroll"><div class="kt-gdays"><div class="kt-dhead">' + head + '</div>' + rows + '</div></div></div>') +
+      card('التقدّم اليومي', ar(s.daily.length) + ' يوم',
+        '<svg class="kt-chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none">' +
+        '<path d="' + line + ' L' + W + ' ' + H + ' L0 ' + H + ' Z" fill="rgba(42,140,112,.12)"/>' +
+        '<path d="' + line + '" fill="none" stroke="var(--teal,#2A8C70)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>') +
+      card('التقدّم الأسبوعي', ar(s.weeks.length) + ' أسابيع', '<div class="kt-bars">' + bars + '</div>') +
+      card('العادات اليومية', ar(d.habits.length) + ' عادات',
+        '<ol class="kt-list">' + list + '</ol>' +
+        '<div class="kt-edit"><button type="button" class="kt-btn" data-kt="edit">تعديل العادات</button></div>') +
+      '<div class="kt-note">بيانات محفوظة على الجهاز — شغال بدون إنترنت</div>';
+  }
+
+  function renderEdit(now) {
+    var d = data();
+    var rows = d.habits.map(function (h) {
+      return '<li data-h="' + h.id + '">' +
+        '<input class="kt-in" type="text" value="' + esc(h.name) + '" data-kt="name" data-h="' + h.id + '">' +
+        '<button type="button" class="kt-x" data-kt="del" data-h="' + h.id + '" aria-label="حذف">×</button></li>';
+    }).join('');
+    return '<div class="kt-card"><div class="kt-h"><b>تعديل العادات</b><span>' + ar(d.habits.length) + '</span></div>' +
+      '<ul class="kt-editlist">' + rows + '</ul>' +
+      '<div class="kt-editrow">' +
+        '<input class="kt-in" type="text" placeholder="اسم عادة جديدة" data-kt="new">' +
+        '<button type="button" class="kt-btn teal" data-kt="add">إضافة</button>' +
+      '</div>' +
+      '<div class="kt-editrow"><button type="button" class="kt-btn" data-kt="done">تم</button></div>' +
+      '</div>';
+  }
+
+  /* ------------------------------- التركيب -------------------------------- */
+  function tabBar(active) {
+    return '<div class="kt-tabs" role="tablist">' +
+      '<button type="button" class="kt-tab' + (active === 'old' ? ' on' : '') + '" data-kt-tab="old" role="tab">العادات</button>' +
+      '<button type="button" class="kt-tab' + (active === 'grid' ? ' on' : '') + '" data-kt-tab="grid" role="tab">جدول الشهر</button>' +
+      '</div>';
+  }
+
+  var TAB = 'grid';
+  var EDIT = false;
+
+  function paint() {
+    var host = document.getElementById('mg-root');
+    if (!host) return;
+    var now = new Date();
+    var panel = host.querySelector('#mg-panel');
+    var old = host.querySelector('#mg-old');
+    var tabs = host.querySelector('.kt-tabs');
+    if (tabs) {
+      var bs = tabs.querySelectorAll('.kt-tab');
+      bs[0].className = 'kt-tab' + (TAB === 'old' ? ' on' : '');
+      bs[1].className = 'kt-tab' + (TAB === 'grid' ? ' on' : '');
+    }
+    if (old) old.style.display = TAB === 'old' ? '' : 'none';
+    if (panel) {
+      panel.style.display = TAB === 'grid' ? '' : 'none';
+      panel.innerHTML = EDIT ? renderEdit(now) : renderPanel(now);
+    }
+    var sub = host.querySelector('.rd-sub');
+    if (sub && TAB === 'grid') {
+      sub.textContent = MONTHS[now.getMonth()] + ' ' + ar(now.getFullYear()) + ' · ' + ar(data().habits.length) + ' عادات';
+    }
+  }
+
+  function mount() {
+    var sec = document.getElementById('s-habits');
+    if (!sec) return;
+    if (document.getElementById('mg-root')) { paint(); return; }
+
+    var host = document.createElement('div');
+    host.id = 'mg-root';
+
+    var hdr = sec.querySelector('.rd-hdr');
+    var bar = document.createElement('div');
+    bar.innerHTML = tabBar(TAB);
+    var tabsEl = bar.firstChild;
+
+    var panel = document.createElement('div');
+    panel.id = 'mg-panel';
+
+    var old = document.createElement('div');
+    old.id = 'mg-old';
+
+    /* محتوى الشاشة الأصلي بيتنقل زي ما هو جوه #mg-old — مفيش أي تغيير فيه */
+    var kids = [];
+    for (var i = 0; i < sec.children.length; i++) kids.push(sec.children[i]);
+    kids.forEach(function (k) {
+      if (k === hdr) return;
+      old.appendChild(k);
+    });
+
+    host.appendChild(tabsEl);
+    host.appendChild(panel);
+    host.appendChild(old);
+    sec.appendChild(host);
+    paint();
+  }
+
+  /* -------------------------------- الأحداث -------------------------------- */
+  function onTap(e) {
+    var t = e.target;
+    if (!t || !t.getAttribute) return;
+
+    var tab = t.getAttribute('data-kt-tab');
+    if (tab) { TAB = tab; paint(); return; }
+
+    var act = t.getAttribute('data-kt');
+    if (act === 'edit') { EDIT = true; paint(); return; }
+    if (act === 'done') { EDIT = false; paint(); return; }
+    if (act === 'add') {
+      var inp = document.querySelector('#mg-root [data-kt="new"]');
+      var name = inp && inp.value ? inp.value.trim() : '';
+      if (!name) return;
+      var d0 = data();
+      d0.habits.push({ id: 'h' + Date.now().toString(36), name: name });
+      save(); paint(); return;
+    }
+    if (act === 'del') {
+      var id = t.getAttribute('data-h'), dd = data();
+      dd.habits = dd.habits.filter(function (h) { return h.id !== id; });
+      Object.keys(dd.log).forEach(function (k) {
+        dd.log[k] = dd.log[k].filter(function (x) { return x !== id; });
+      });
+      save(); paint(); return;
+    }
+
+    /* خانة في الشبكة */
+    if (t.classList && t.classList.contains('kt-cell') && t.getAttribute('data-h') && t.getAttribute('data-d')) {
+      var hid = t.getAttribute('data-h'), day = t.getAttribute('data-d');
+      var today = ymd(new Date());
+      if (day > today) return;                    /* الأيام الجاية مش بتتعلّم */
+      var dd2 = data();
+      var list = dd2.log[day] || (dd2.log[day] = []);
+      var at = list.indexOf(hid);
+      if (at >= 0) list.splice(at, 1); else list.push(hid);
+      if (!list.length) delete dd2.log[day];
+      save(); paint();
+    }
+  }
+
+  function onChange(e) {
+    var t = e.target;
+    if (!t || !t.getAttribute) return;
+    if (t.getAttribute('data-kt') !== 'name') return;
+    var id = t.getAttribute('data-h'), dd = data();
+    dd.habits.forEach(function (h) { if (h.id === id) h.name = t.value.trim() || h.name; });
+    save();
+  }
+
+  document.addEventListener('click', onTap, true);
+  document.addEventListener('change', onChange, true);
+
+  window.App = window.App || {};
+  window.App.monthGrid = {
+    mount: mount,
+    data: data,
+    save: save,
+    reset: function () { state = blank(); save(); paint(); }
+  };
+
+  /* التاب بيتركّب بعد رسم شاشة العادات (وبعد أي إعادة رسم) */
+  function hook() {
+    var A = window.App;
+    if (!A || !A.screens) return false;
+    var prev = A.screens.habits;
+    if (typeof prev !== 'function') return false;
+    if (prev.__mgWrapped) { return true; }
+    var wrapped = function () {
+      var r = prev.apply(this, arguments);
+      try { mount(); } catch (e) {}
+      return r;
+    };
+    wrapped.__mgWrapped = true;
+    A.screens.habits = wrapped;
+    return true;
+  }
+
+  if (!hook()) {
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries++;
+      if (hook() || tries > 100) clearInterval(iv);
+    }, 100);
+  }
+})();
+
+/* ==== MONTH-GRID END ==== */
