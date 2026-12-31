@@ -1856,8 +1856,12 @@
   function followPlayer() {
     if (!player || view !== 'page') return;
     var p = pageOfVerseSafe(player.s + 1 + ':' + (player.a + 1));
-    if (p && p !== page) { page = p; A.render(); }
-    else highlight();
+    if (p && p !== page) {
+      page = p; A.render();
+      /* الرسم بعد ما الصفحة الجديدة تتحط فى الـDOM — من غير كده الشريط
+         كان بيختفى تمامًا كل مرة الصفحة تتقلب */
+      try { setTimeout(function () { try { highlight(); } catch (e) {} }, 0); } catch (e) {}
+    } else highlight();
   }
 
   /* The playing ayah is marked the way the print marks a verse: one band per
@@ -3935,7 +3939,9 @@
       else if (r.left >= box.rr - 0.5) hasAfter = true; /* كلام بعدنا (يمين) */
     }
     if (!hasAfter) rr = Math.max(rr, lr.right);   /* بداية السطر */
+    else rr = Math.max(box.rr - 2, Math.min(rr, box.rr - 2));
     if (!hasBefore) l = Math.min(l, lr.left);     /* نهاية السطر */
+    else l = Math.min(box.l + 2, Math.max(l, box.l + 2));
     l = Math.max(l, lr.left); rr = Math.min(rr, lr.right);
     if (rr - l < 2) return null;
     var h = box.b - box.t;
