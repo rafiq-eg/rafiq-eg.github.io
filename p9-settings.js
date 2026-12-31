@@ -4,7 +4,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.158';
+  var VERSION = '1.13.161';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -661,7 +661,9 @@
       abLabel(A.IC.books, 'المصادر') +
       App.ui.card(
         '<div class="about-src"><div class="as-l">المصحف والتفسير</div><div class="as-v">ابن كثير · السعدي · الواحدي</div></div>' +
-        '<div class="about-src"><div class="as-l">المواقيت</div><div class="as-v">محسوبة فلكيًا على جهازك</div></div>'
+        '<div class="about-src"><div class="as-l">المواقيت</div><div class="as-v">محسوبة فلكيًا على جهازك</div></div>' +
+        '<div class="about-src" style="display:block"><div class="as-l">توقيتات الآيات</div>' +
+        '<div class="as-v" style="line-height:1.9">توقيتات الآيات لبعض القرّاء مأخوذة من مجموعة Quran word timings (mp3quran) — Voltarostudio، برخصة CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). لم يُعدَّل الصوت؛ التوقيتات استُخدمت كما هي مع الملفات المطابقة لها بالبصمة (SHA-256).</div></div>'
       ) +
       abLabel(A.IC.icPrayer, 'المواقيت') +
       App.ui.card(
