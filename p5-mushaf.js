@@ -3889,6 +3889,10 @@
      stops in the middle of the gap. The tap band and the playing band both come
      from here, so the same ayah is marked the same way either way. */
   function bandBox(line, els, pad) {
+    /* حدود الشريط = حدود كلمات الآية نفسها بالظبط، مش نص المسافة بينها وبين
+       الآية اللي جنبها (ده كان بيخلّيه ياخد جزء من الآية المجاورة أو يسيب
+       جزء من الآية). والآية اللي بتبدأ أو تخلص السطر شريطها يمتد لطرف السطر
+       عشان تتقرا كأنها متصلة. */
     var box = null, i, r;
     for (i = 0; i < els.length; i++) {
       r = els[i].getBoundingClientRect();
@@ -3899,21 +3903,25 @@
         : { t: r.top, b: r.bottom, l: r.left, rr: r.right };
     }
     if (!box) return null;
-    var l = box.l - pad, rr = box.rr + pad;
+    var lr = line.getBoundingClientRect();
+    var l = box.l, rr = box.rr;
+    var hasBefore = false, hasAfter = false;   /* neighbours على نفس السطر */
     var others = line.querySelectorAll('.w[data-vk]');
     for (i = 0; i < others.length; i++) {
       if (els.indexOf(others[i]) >= 0) continue;
       r = others[i].getBoundingClientRect();
       if (!r.width) continue;
       if (r.bottom <= box.t + 0.5 || r.top >= box.b - 0.5) continue;
-      if (r.right <= box.l + 0.5) l = Math.max(l, (r.right + box.l) / 2);
-      else if (r.left >= box.rr - 0.5) rr = Math.min(rr, (box.rr + r.left) / 2);
+      if (r.right <= box.l + 0.5) hasBefore = true;     /* كلام قبلنا (شمال فى RTL) */
+      else if (r.left >= box.rr - 0.5) hasAfter = true; /* كلام بعدنا (يمين) */
     }
-    var lr = line.getBoundingClientRect();
+    if (!hasAfter) rr = Math.max(rr, lr.right);   /* بداية السطر */
+    if (!hasBefore) l = Math.min(l, lr.left);     /* نهاية السطر */
     l = Math.max(l, lr.left); rr = Math.min(rr, lr.right);
     if (rr - l < 2) return null;
+    var h = box.b - box.t;
     return { top: box.t - lr.top - pad, left: l - lr.left,
-             width: rr - l, height: box.b - box.t + pad * 2 };
+             width: rr - l, height: h + pad * 2 };
   }
 
   var markedVk = '';
