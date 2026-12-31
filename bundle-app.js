@@ -9416,7 +9416,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.157';
+  var VERSION = '1.13.158';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -24485,7 +24485,7 @@
     var h = '<div class="rdp-has">' +
       '<div class="rdp-has-l">حسنات ' + lab + ' — تقريبًا</div>' +
       '<div class="rdp-has-v">حوالي ' + fmtThousands(n * H_KHATMA) + ' حسنة</div>' +
-      '<div class="rdp-has-s">حصتك من اللي قرأته: ' +
+      '<div class="rdp-has-s">' + (unit === 'page' ? 'حصتك من الصفحات اللي قرأتها: ' : 'حصتك من الأجزاء اللي علّمتها: ') +
       (done ? ('حوالي ' + fmtThousands(done * perUnit) + ' حسنة (' + A.arNum(done) + ' من ' + A.arNum(totalUnits) + ' ' + unitWord + ')') : 'لسه مفيش') +
       '</div>' +
       '<div class="rdp-has-n">الأساس: حديث ابن مسعود «مَن قرأ حرفًا من كتاب الله فله به حسنة، والحسنة بعشر أمثالها، لا أقول الم حرف، ولكن ألف حرف ولام حرف وميم حرف» — رواه الترمذي وصححه الألباني · عدد حروف القرآن ٣٢٣٬٦٧١ · الرقم تقريبي لأن عدد الحروف مختلف فيه، والحروف مش موزّعة بالتساوي على الأجزاء والصفحات، فحساب اللي قرأته نسبي وتقريبي.</div>' +
