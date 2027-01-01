@@ -163,6 +163,20 @@
     return !!dlMap()[u];
   }
   function dlBytes(u) { var m = dlMap()[u]; return (m && m.size) || 0; }
+  /* العلامة لازم تطابق الموجود فعلًا فى الكاش: أى ملف اتشال (تحديث/مسح من
+     المتصفح) بيتشال من العلامة، عشان ما تقولش «محمّل» وهو مش موجود. */
+  function syncDlFlag() {
+    if (nativeDl() || !window.caches || !caches.keys) return;
+    caches.open('rafiq-dua-audio').then(function (c) { return c.keys(); }).then(function (keys) {
+      var have = {}, i;
+      for (i = 0; i < keys.length; i++) have[keys[i].url] = 1;
+      var m = dlMap(), changed = false;
+      for (var u in m) if (!have[u]) { delete m[u]; changed = true; }
+      if (changed) { dlSave(m); try { A.render(); } catch (e) {} }
+    }).catch(function () {});
+  }
+  App.duaSync = syncDlFlag;
+  setTimeout(function () { try { syncDlFlag(); } catch (e) {} }, 2000);
   function totalDl() { var m = dlMap(), n = 0, b = 0; for (var k in m) { n++; b += (m[k].size || 0); } return { n: n, b: b }; }
   function mb(b) { return (b / 1048576).toFixed(1) + ' م.ب'; }
 
@@ -233,7 +247,15 @@
     return aEl;
   }
 
+  /* فى نسختين من الدالة: اللى فى شيت المصحف بتاخد (i) بس، وده بتاع مكتبة
+     الأدعية بياخد (kind, i). التانية كانت بتاخد مكان الأولى فزراير المصحف
+     تبقى ميتة — فبقى ده بيوزّع حسب عدد الأرچومنتس. */
+  var mushafDuaPlay = App.duaPlay;
   App.duaPlay = function (kind, i) {
+    if (arguments.length < 2) {
+      if (typeof mushafDuaPlay === 'function') return mushafDuaPlay(kind);
+      return;
+    }
     var list = kind === 'ruqa' ? RUQA_AUDIO : audioAll();
     var x = list[i]; if (!x) return;
     if (aEl && aIdx === i && aKind === kind && !aEl.paused) { aEl.pause(); aState = 'idle'; A.render(); return; }

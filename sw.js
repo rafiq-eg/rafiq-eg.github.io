@@ -1,10 +1,12 @@
-const CACHE = 'atr-athar-v375';
+const CACHE = 'atr-athar-v376';
 /* كاش تنزيلات التلاوة على الويب (p36-downloads.js) — بيتحفظ بين التحديثات */
 const OFFLINE_AUDIO = 'atr-offline-audio';
 /* كاش خطوط المصحف الـ٦٠٤ (p57-offline.js) — بيانات المستخدم نزّلها بنفسه (٩٣ ميجا)،
    فممنوع يتمسح مع تحديث الـservice worker */
 const QCF_FONTS = 'atr-qcf-fonts-v1';
-const KEEP_CACHES = [CACHE, OFFLINE_AUDIO, QCF_FONTS];
+/* rafiq-dua-audio: ملفات الأذكار/الرقية اللى المستخدم نزّلها. كانت بتتمسح مع
+   كل تحديث والعلامة بتفضل تقول «محمّل». */
+const KEEP_CACHES = [CACHE, OFFLINE_AUDIO, QCF_FONTS, 'rafiq-dua-audio'];
 const SHELL = [
   "./",
   "./bundle-data.js",
