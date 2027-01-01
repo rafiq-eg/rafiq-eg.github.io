@@ -569,7 +569,7 @@
     /* keeps a single clip alive and matches it to the button's state */
     one: function (v) {
       if (!v) return;
-      if (!v.loop) v.loop = true;
+      if (!v.hasAttribute('data-ab') && !v.loop) v.loop = true;
       var wm = !this.on;
       if (v.muted !== wm) v.muted = wm;
       var wv = this.on ? 1 : 0;
@@ -611,13 +611,22 @@
   App.cardSound = cardSound;
 
 
-  /* ---------- the one clip element, kept across re-renders ---------- */
-  var cardEl = null, cardElSrc = '';
-  function makeCardEl() {
+  /* ---------- عنصرين ثابتين A/B: التبديل بيحصل قبل نهاية الكليب ----------
+     زى أول نسخة من المشغل، بس من غير عيوبها: العنصرين بيتعملوا مرة واحدة
+     وبيفضلوا فى حاوية ثابتة (مش بيتعملوا مع كل رسم)، والتبديل بيحصل قبل
+     النهاية بـ220ms مع crossfade قصير 45ms — فمفيش لحظة سكوت ولا نقرة. */
+  var cardEl = null, cardElB = null;      /* A و B */
+  var cardElSrc = '';
+  var activeKey = 'a';
+  var swapping = false;
+  var SWITCH_LEAD = 0.22;                  /* نبدأ قبل النهاية بـ220ms */
+  var FADE_MS = 45, FADE_STEPS = 6;        /* crossfade ٤٥ms */
+
+  function makeCardEl(ab) {
     var v = document.createElement('video');
     v.className = 'sc-src';
     v.setAttribute('data-cardvid', '');
-    v.setAttribute('data-active', '1');
+    v.setAttribute('data-ab', ab);
     v.setAttribute('playsinline', '');
     v.setAttribute('webkit-playsinline', '');
     v.setAttribute('x-webkit-airplay', 'allow');
@@ -626,51 +635,100 @@
     v.setAttribute('preload', 'auto');
     v.setAttribute('tabindex', '-1');
     v.setAttribute('controlslist', 'nodownload nofullscreen noplaybackrate');
-    v.loop = true; v.muted = true; v.autoplay = true;
+    /* loop بيتلغى: اللف بقى بتبديل إحنا مسؤولين عنه */
+    v.loop = false; v.muted = true; v.autoplay = false;
     v.__keep = 1;
     return v;
   }
-  function setCardSrc(src) {
-    if (!cardEl || !src || cardElSrc === src) return;
-    cardElSrc = src;
-    cardEl.setAttribute('src', src);
-    try { cardEl.load(); } catch (e) {}
+  function ensurePair() {
+    if (!cardEl) cardEl = makeCardEl('a');
+    if (!cardElB) cardElB = makeCardEl('b');
   }
-  /* بيتنادى بعد كل رسم: بيعيد العنصر لمكانه في الكارت الجديد من غير ما يلمس
+  function activeEl() { return activeKey === 'b' ? cardElB : cardEl; }
+  function idleEl() { return activeKey === 'b' ? cardEl : cardElB; }
+  function playEl(v) { if (!v) return; try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+
+  function setCardSrc(src) {
+    if (!src) return;
+    ensurePair();
+    if (cardElSrc === src) return;
+    cardElSrc = src;
+    var both = [cardEl, cardElB];
+    for (var i = 0; i < both.length; i++) {
+      both[i].setAttribute('src', src);
+      try { both[i].load(); } catch (e) {}
+    }
+  }
+  /* بيتنادى بعد كل رسم: بيثبت العنصرين فى الحاوية الثابتة من غير ما يلمس
      موضع التشغيل ولا الكليب */
   var parkNode = null;
   function park() {
-    if (!cardEl) return;
+    ensurePair();
     if (!parkNode) {
       parkNode = document.createElement('div');
       parkNode.className = 'sc-park';
       document.body.appendChild(parkNode);
     }
     if (cardEl.parentNode !== parkNode) parkNode.appendChild(cardEl);
+    if (cardElB.parentNode !== parkNode) parkNode.appendChild(cardElB);
   }
   function attachCardEl() {
     var host = document.querySelector('.screen.on .vid-band [data-cardhost]');
+    ensurePair();
+    park();
     if (!host) {
       /* مفيش كارت: بنوقف قبل أى إزالة، عشان مفيش فيديو بيتشال وهو شغال */
-      if (cardEl) { try { cardEl.pause(); } catch (e) {} }
-      if (cardEl && cardEl.parentNode) cardEl.parentNode.removeChild(cardEl);
+      try { cardEl.pause(); } catch (e) {}
+      try { cardElB.pause(); } catch (e) {}
       return;
     }
-    if (!cardEl) cardEl = makeCardEl();
-    park();
     setCardSrc(host.getAttribute('data-src') || '');
-    cardEl.muted = !cardSound.on;
-    try { cardEl.volume = cardSound.on ? 1 : 0; } catch (e) {}
-    try { if (window.App && App.homeCfg && App.homeCfg.applyVideo) App.homeCfg.applyVideo(cardEl); } catch (e) {}
-    if (cardEl.paused && !(window.App && App.homeCfg && !App.homeCfg.autoplay())) {
-      try { var p = cardEl.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
-    }
+    var act = activeEl(), idle = idleEl();
+    act.setAttribute('data-active', '1');
+    idle.removeAttribute('data-active');
+    act.muted = !cardSound.on;
+    try { act.volume = cardSound.on ? 1 : 0; } catch (e) {}
+    try { idle.muted = true; idle.volume = 0; } catch (e) {}
+    try { if (window.App && App.homeCfg && App.homeCfg.applyVideo) App.homeCfg.applyVideo(act); } catch (e) {}
+    if (act.paused && !(window.App && App.homeCfg && !App.homeCfg.autoplay())) playEl(act);
   }
-  /* الرسم بياخد العنصر من هنا مباشرة بدل ما يدوّر عليه جوه الكارت، عشان
-     العنصر ما يحتاجش يتنقل بين آباء DOM كل رسم (النقل كان بيوقف الصوت لحظة) */
-  function cardVideoEl() { return cardEl; }
+  /* التبديل: B يبدأ من صفر، والصوت بيتنقل من A لـB فى ٤٥ms، وبعدها A يتوقف
+     ويتصفّر ويفضل مستعد لدوره الجاى */
+  function swapClips() {
+    if (swapping) return;
+    var a = activeEl(), b = idleEl();
+    if (!a || !b || !b.getAttribute('src')) return;
+    swapping = true;
+    try { b.currentTime = 0; } catch (e) {}
+    b.muted = !cardSound.on;
+    try { b.volume = 0; } catch (e) {}
+    playEl(b);
+    var i = 0;
+    var step = Math.max(5, Math.round(FADE_MS / FADE_STEPS));
+    var t = setInterval(function () {
+      i++;
+      var k = i / FADE_STEPS;
+      if (cardSound.on) {
+        try { b.volume = Math.min(1, k); a.volume = Math.max(0, 1 - k); } catch (e) {}
+      }
+      if (i >= FADE_STEPS) {
+        clearInterval(t);
+        try { a.pause(); a.currentTime = 0; } catch (e) {}
+        a.muted = true;
+        try { a.volume = 0; } catch (e) {}
+        try { b.volume = cardSound.on ? 1 : 0; } catch (e) {}
+        activeKey = (activeKey === 'a') ? 'b' : 'a';
+        setActive(b);
+        swapping = false;
+      }
+    }, step);
+  }
+  App.__swapClips = swapClips;
+  /* الرسم بياخد العنصر الظاهر مباشرة من هنا (العنصرين بره الشاشة، مش جوه الكارت) */
+  function cardVideoEl() { return activeEl(); }
   App.__cardVideoEl = cardVideoEl;
-  App.cardEl = function () { return cardEl; };
+  App.cardEl = function () { return activeEl(); };
+  App.cardEls = function () { return { a: cardEl, b: cardElB, active: activeKey }; };
   App.attachCardEl = attachCardEl;
 
   /* One looping video per period; its own audio is the card's sound. Nothing
@@ -959,6 +1017,11 @@
      متغير واحد، فمعرّف التايمر كان بيتلخبط مع علامة «شغال» */
   function drawLoop() {
     if (!drawOn) { drawTimer = null; drawBusy = false; return; }
+    /* لحظة التبديل: بنبدأ قبل نهاية الكليب بـ220ms، ولو الكليب خلص قبل ما
+       نلحق (الصفحة فى الخلفية مثلاً) بنبدّل برضه */
+    var cur = activeEl();
+    if (cur && !swapping && cur.duration > 0 &&
+        (cur.ended || cur.currentTime >= cur.duration - SWITCH_LEAD)) swapClips();
     drawOnce();
     var act = (App.__cardVideoEl && App.__cardVideoEl()) ||
       (document.querySelector('.screen.on .vid-band') || {}).querySelector && document.querySelector('.screen.on .vid-band').querySelector('[data-cardvid]');
@@ -1009,12 +1072,13 @@
   function startClipLoop() {
     stopClipLoop();
     attachCardEl();
-    setActive(cardEl);
-    if (cardEl) {
-      cardEl.loop = true;
-      cardEl.muted = !cardSound.on;
-      try { cardEl.volume = cardSound.on ? 1 : 0; } catch (e) {}
-      if (cardEl.paused) { try { var pr = cardEl.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
+    var act = activeEl();
+    setActive(act);
+    if (act) {
+      act.loop = false;               /* اللف بالتبديل A/B */
+      act.muted = !cardSound.on;
+      try { act.volume = cardSound.on ? 1 : 0; } catch (e) {}
+      if (act.paused) playEl(act);
     }
     startDrawing();
     applySound();
@@ -1023,6 +1087,7 @@
   /* the rule the card lives by, checked four times a second: one clip runs, at
      most one is audible, and nothing that is not showing can make a sound */
   function enforceSingle() {
+    if (swapping) return;          /* سايبين التبديل يخلّص (٤٥ms) قبل أى تطهير */
     var vs = registrySync();
     var playing = 0, audible = 0, i, v;
     for (i = 0; i < vs.length; i++) {
