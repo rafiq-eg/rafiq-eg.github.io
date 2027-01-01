@@ -158,13 +158,30 @@
     if (!(v > 0)) v = 1;
     if (v < 2) {
       /* ١ → ٢: مفيش حقول اتشالت، بس بنضمن إن الأقسام كلها موجودة كائنات */
-      var arr = ['tasks', 'goals', 'habits', 'notes', 'books', 'expenses', 'board', 'journal'];
+      var arr = ['tasks', 'goals', 'habits', 'notes', 'books', 'expenses', 'board'];
       for (var i = 0; i < arr.length; i++) if (!Array.isArray(s[arr[i]])) s[arr[i]] = [];
       s.schema = 2;
+    }
+    /* اليوميات كائن دايمًا. الترحيل القديم كان بيحوّلها لمصفوفة، وvalidShape
+       بيرفض المصفوفة → التحميل اللى بعده كان بيرجّع defaults وكل البيانات
+       تروح. لو لقيناها مصفوفة من نسخة متضررة، بنرجّعها كائن من غير ما نضيّع
+       أى يومية. */
+    if (Array.isArray(s.journal)) {
+      var jn = {}, ji, je;
+      for (ji = 0; ji < s.journal.length; ji++) {
+        je = s.journal[ji];
+        if (!je || typeof je !== 'object' || Array.isArray(je)) continue;
+        jn[je.date || je.day || je.k || ('item' + ji)] = je;
+      }
+      s.journal = jn;
+    } else if (s.journal == null || typeof s.journal !== 'object') {
+      s.journal = {};
     }
     return s;
   }
   App.schemaVersion = function () { return SCHEMA; };
+  /* مكشوفين للاختبار: الترقية والتحقق هما سبب مشكلة فقدان البيانات */
+  try { App.migrateShape = migrateShape; App.validShape = validShape; } catch (e) {}
 
   function load() {
     var raw = null;
@@ -172,6 +189,10 @@
     var s = null, damaged = false;
     if (raw) {
       try { s = JSON.parse(raw); } catch (e) { s = null; }
+      /* الترقية قبل التحقق: النسخة القديمة/المتضررة بتتصلّح الأول (زى journal
+         اللى كان بيتحوّل مصفوفة) وبعدها بنتحقق من الشكل النهائى — قبل كده
+         كان validShape بيرفضها فبتضيع كل البيانات */
+      if (s) { try { s = migrateShape(s); } catch (e) { s = null; } }
       if (s && !validShape(s)) s = null;
       if (!s) damaged = true;
     }
@@ -181,7 +202,11 @@
       var bak = null;
       try { bak = LS.getItem(BAK); } catch (e) { bak = null; }
       if (bak) {
-        try { var b = JSON.parse(bak); if (b && validShape(b)) s = b; } catch (e) { s = null; }
+        try {
+          var b = JSON.parse(bak);
+          if (b) { try { b = migrateShape(b); } catch (e2) { b = null; } }
+          if (b && validShape(b)) s = b;
+        } catch (e) { s = null; }
       }
       if (damaged) { try { if (raw) LS.setItem(BAD, raw); } catch (e) {} }
       if (s) { try { LS.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
@@ -4761,7 +4786,10 @@
       var startAt = SCH.endTime > ctx.currentTime + 0.01 ? SCH.endTime : ctx.currentTime + 0.02;
       var off = (SCH.next === 0 && SCH.resumeOff) ? SCH.resumeOff : 0;
       var buf = entry.buf;
-      var dur = buf.duration - entry.head - entry.tail - off;
+      /* المدة على السرعة: الملف بيتشغّل بسرعة r، فالوقت الحقيقى = المدة / r.
+         قبل كده كان فى patch بيقسّم buf.duration نفسه، وده كان بيقصّ الآيات. */
+      var rt = (window.App && App.audioRate && App.audioRate()) || 1;
+      var dur = (buf.duration - entry.head - entry.tail - off) / rt;
       if (!(dur > 0.02)) { SCH.next++; SCH.resumeOff = 0; continue; }
       var src = ctx.createBufferSource();
       src.buffer = buf;
@@ -9698,7 +9726,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.192';
+  var VERSION = '1.13.193';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -13879,7 +13907,11 @@
     try {
       var st = settings();
       st.lastPlay = { s: s, a: 0, t: Math.round(t * 10) / 10 };
-      A.save();
+      /* مفتاح صغير بالموضع بس كل ثانية — والحفظ الكامل (JSON للحالة كلها)
+         كل ٣٠ ثانية وعند الإيقاف. قبل كده كان حفظ كامل كل ثانية = تقطيع. */
+      try { localStorage.setItem('rafiq.rec.pos', JSON.stringify(st.lastPlay)); } catch (e2) {}
+      var now = Date.now();
+      if (!remember._t || now - remember._t >= 30000) { remember._t = now; A.save(); }
     } catch (e) {}
   }
 
@@ -20807,7 +20839,9 @@
   }
   App.qcfSync = syncFromCache;
   function mb(bytes) { return (bytes / 1048576).toFixed(1); }
-  function wifiOnly() { return localStorage.getItem(K_WIFI) === '1'; }
+  /* الافتراضى: واي-فاي بس. التحميل التلقائى على بيانات الموبايل (٩٣ ميجا)
+     كان بيبدأ لوحده من غير إذن — بقى لازم المستخدم يشيل العلامة بنفسه. */
+  function wifiOnly() { return localStorage.getItem(K_WIFI) !== '0'; }
   function onWifi() {
     var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (!c) return true;                       /* مش عارفين: منمنعش */
@@ -21011,8 +21045,8 @@
     autoTried = true;
     loadDone();
     if (count() >= TOTAL || st.running) { ensureBar(); return; }
-    /* نبدأ في الخلفية على طول — المستخدم بيقرأ عادي وهو بينزّل */
-    setTimeout(function () { try { start(); } catch (e) {} }, 600);
+    /* مفيش تنزيل تلقائى: ٩٣ ميجا مش بتبدأ من غير طلب المستخدم — زرار
+       «تنزيل المصحف» هو اللى بيبدأ. */
   }
   setInterval(function () {
     if (!mushafHost()) { autoTried = false; return; }
@@ -22140,19 +22174,9 @@
       try { node.playbackRate.value = rate(); } catch (e) {}
       return node;
     };
-    var dec = ACp.prototype.decodeAudioData;
-    ACp.prototype.decodeAudioData = function (ab, ok, no) {
-      var r = rate();
-      var wrap = function (buf) {
-        try {
-          if (r !== 1 && buf && typeof buf.duration === 'number') {
-            Object.defineProperty(buf, 'duration', { value: buf.duration / r, configurable: true });
-          }
-        } catch (e) {}
-        if (ok) ok(buf);
-      };
-      try { return dec.call(this, ab, wrap, no); } catch (e) { return dec.call(this, ab, ok, no); }
-    };
+    /* مفيش لمس لـbuf.duration: المدة لازم تفضل مدة الملف الأصلية، والقسمة
+       على السرعة بتحصل فى الجدولة (p5-mushaf: dur = المدة / السرعة). تقسيم
+       duration هنا كان بيخلّى الجدولة تفتكر الآية أقصر وتقصّ آخرها. */
     ACp.prototype.__atrRate = true;
   }
 
@@ -26667,6 +26691,20 @@
     return !!dlMap()[u];
   }
   function dlBytes(u) { var m = dlMap()[u]; return (m && m.size) || 0; }
+  /* العلامة لازم تطابق الموجود فعلًا فى الكاش: أى ملف اتشال (تحديث/مسح من
+     المتصفح) بيتشال من العلامة، عشان ما تقولش «محمّل» وهو مش موجود. */
+  function syncDlFlag() {
+    if (nativeDl() || !window.caches || !caches.keys) return;
+    caches.open('rafiq-dua-audio').then(function (c) { return c.keys(); }).then(function (keys) {
+      var have = {}, i;
+      for (i = 0; i < keys.length; i++) have[keys[i].url] = 1;
+      var m = dlMap(), changed = false;
+      for (var u in m) if (!have[u]) { delete m[u]; changed = true; }
+      if (changed) { dlSave(m); try { A.render(); } catch (e) {} }
+    }).catch(function () {});
+  }
+  App.duaSync = syncDlFlag;
+  setTimeout(function () { try { syncDlFlag(); } catch (e) {} }, 2000);
   function totalDl() { var m = dlMap(), n = 0, b = 0; for (var k in m) { n++; b += (m[k].size || 0); } return { n: n, b: b }; }
   function mb(b) { return (b / 1048576).toFixed(1) + ' م.ب'; }
 
@@ -26737,7 +26775,15 @@
     return aEl;
   }
 
+  /* فى نسختين من الدالة: اللى فى شيت المصحف بتاخد (i) بس، وده بتاع مكتبة
+     الأدعية بياخد (kind, i). التانية كانت بتاخد مكان الأولى فزراير المصحف
+     تبقى ميتة — فبقى ده بيوزّع حسب عدد الأرچومنتس. */
+  var mushafDuaPlay = App.duaPlay;
   App.duaPlay = function (kind, i) {
+    if (arguments.length < 2) {
+      if (typeof mushafDuaPlay === 'function') return mushafDuaPlay(kind);
+      return;
+    }
     var list = kind === 'ruqa' ? RUQA_AUDIO : audioAll();
     var x = list[i]; if (!x) return;
     if (aEl && aIdx === i && aKind === kind && !aEl.paused) { aEl.pause(); aState = 'idle'; A.render(); return; }

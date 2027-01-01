@@ -52,7 +52,11 @@
     try {
       var st = settings();
       st.lastPlay = { s: s, a: 0, t: Math.round(t * 10) / 10 };
-      A.save();
+      /* مفتاح صغير بالموضع بس كل ثانية — والحفظ الكامل (JSON للحالة كلها)
+         كل ٣٠ ثانية وعند الإيقاف. قبل كده كان حفظ كامل كل ثانية = تقطيع. */
+      try { localStorage.setItem('rafiq.rec.pos', JSON.stringify(st.lastPlay)); } catch (e2) {}
+      var now = Date.now();
+      if (!remember._t || now - remember._t >= 30000) { remember._t = now; A.save(); }
     } catch (e) {}
   }
 

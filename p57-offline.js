@@ -86,7 +86,9 @@
   }
   App.qcfSync = syncFromCache;
   function mb(bytes) { return (bytes / 1048576).toFixed(1); }
-  function wifiOnly() { return localStorage.getItem(K_WIFI) === '1'; }
+  /* الافتراضى: واي-فاي بس. التحميل التلقائى على بيانات الموبايل (٩٣ ميجا)
+     كان بيبدأ لوحده من غير إذن — بقى لازم المستخدم يشيل العلامة بنفسه. */
+  function wifiOnly() { return localStorage.getItem(K_WIFI) !== '0'; }
   function onWifi() {
     var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (!c) return true;                       /* مش عارفين: منمنعش */
@@ -290,8 +292,8 @@
     autoTried = true;
     loadDone();
     if (count() >= TOTAL || st.running) { ensureBar(); return; }
-    /* نبدأ في الخلفية على طول — المستخدم بيقرأ عادي وهو بينزّل */
-    setTimeout(function () { try { start(); } catch (e) {} }, 600);
+    /* مفيش تنزيل تلقائى: ٩٣ ميجا مش بتبدأ من غير طلب المستخدم — زرار
+       «تنزيل المصحف» هو اللى بيبدأ. */
   }
   setInterval(function () {
     if (!mushafHost()) { autoTried = false; return; }

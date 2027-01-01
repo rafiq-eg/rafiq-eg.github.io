@@ -157,13 +157,30 @@
     if (!(v > 0)) v = 1;
     if (v < 2) {
       /* ١ → ٢: مفيش حقول اتشالت، بس بنضمن إن الأقسام كلها موجودة كائنات */
-      var arr = ['tasks', 'goals', 'habits', 'notes', 'books', 'expenses', 'board', 'journal'];
+      var arr = ['tasks', 'goals', 'habits', 'notes', 'books', 'expenses', 'board'];
       for (var i = 0; i < arr.length; i++) if (!Array.isArray(s[arr[i]])) s[arr[i]] = [];
       s.schema = 2;
+    }
+    /* اليوميات كائن دايمًا. الترحيل القديم كان بيحوّلها لمصفوفة، وvalidShape
+       بيرفض المصفوفة → التحميل اللى بعده كان بيرجّع defaults وكل البيانات
+       تروح. لو لقيناها مصفوفة من نسخة متضررة، بنرجّعها كائن من غير ما نضيّع
+       أى يومية. */
+    if (Array.isArray(s.journal)) {
+      var jn = {}, ji, je;
+      for (ji = 0; ji < s.journal.length; ji++) {
+        je = s.journal[ji];
+        if (!je || typeof je !== 'object' || Array.isArray(je)) continue;
+        jn[je.date || je.day || je.k || ('item' + ji)] = je;
+      }
+      s.journal = jn;
+    } else if (s.journal == null || typeof s.journal !== 'object') {
+      s.journal = {};
     }
     return s;
   }
   App.schemaVersion = function () { return SCHEMA; };
+  /* مكشوفين للاختبار: الترقية والتحقق هما سبب مشكلة فقدان البيانات */
+  try { App.migrateShape = migrateShape; App.validShape = validShape; } catch (e) {}
 
   function load() {
     var raw = null;
@@ -171,6 +188,10 @@
     var s = null, damaged = false;
     if (raw) {
       try { s = JSON.parse(raw); } catch (e) { s = null; }
+      /* الترقية قبل التحقق: النسخة القديمة/المتضررة بتتصلّح الأول (زى journal
+         اللى كان بيتحوّل مصفوفة) وبعدها بنتحقق من الشكل النهائى — قبل كده
+         كان validShape بيرفضها فبتضيع كل البيانات */
+      if (s) { try { s = migrateShape(s); } catch (e) { s = null; } }
       if (s && !validShape(s)) s = null;
       if (!s) damaged = true;
     }
@@ -180,7 +201,11 @@
       var bak = null;
       try { bak = LS.getItem(BAK); } catch (e) { bak = null; }
       if (bak) {
-        try { var b = JSON.parse(bak); if (b && validShape(b)) s = b; } catch (e) { s = null; }
+        try {
+          var b = JSON.parse(bak);
+          if (b) { try { b = migrateShape(b); } catch (e2) { b = null; } }
+          if (b && validShape(b)) s = b;
+        } catch (e) { s = null; }
       }
       if (damaged) { try { if (raw) LS.setItem(BAD, raw); } catch (e) {} }
       if (s) { try { LS.setItem(KEY, JSON.stringify(s)); } catch (e) {} }

@@ -1375,7 +1375,10 @@
       var startAt = SCH.endTime > ctx.currentTime + 0.01 ? SCH.endTime : ctx.currentTime + 0.02;
       var off = (SCH.next === 0 && SCH.resumeOff) ? SCH.resumeOff : 0;
       var buf = entry.buf;
-      var dur = buf.duration - entry.head - entry.tail - off;
+      /* المدة على السرعة: الملف بيتشغّل بسرعة r، فالوقت الحقيقى = المدة / r.
+         قبل كده كان فى patch بيقسّم buf.duration نفسه، وده كان بيقصّ الآيات. */
+      var rt = (window.App && App.audioRate && App.audioRate()) || 1;
+      var dur = (buf.duration - entry.head - entry.tail - off) / rt;
       if (!(dur > 0.02)) { SCH.next++; SCH.resumeOff = 0; continue; }
       var src = ctx.createBufferSource();
       src.buffer = buf;
@@ -1742,6 +1745,7 @@
   var lastStart = { k: '', t: 0 };
   var playSeq = 0;
   function playAyah(s, a, rec, mode, off) {
+    killSel();
     /* ضغطة مزدوجة على نفس الآية بنفس القارئ ما تفتحش تشغيلين */
     var k = s + ':' + a + ':' + rec + ':' + normMode(mode);
     var now = Date.now();
@@ -1861,8 +1865,7 @@
      the band is measured from the first of the ayah's words to the last, with
      a little air around it so it reads as a mark and not as a tight box. */
   function highlight() {
-    var old = document.querySelectorAll('#s-mushaf .ayah-band');
-    for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]);
+    sweepBands();
     var els = document.querySelectorAll('#s-mushaf .w');
     for (var j = 0; j < els.length; j++) els[j].classList.remove('on');
     if (!player || (player.surahMode && !player.timed) || player.a < 0) return;
@@ -3946,6 +3949,38 @@
     var el = document.getElementById('mbandLayer');
     if (el) el.innerHTML = '';
   }
+  /* آية واحدة بس مظللة: بنمسح كل شريط فى المستند — سواء شريط المشغّل
+     (.ayah-band جوه السطور) أو شريط طبقة التحديد (#mbandLayer) — قبل أي رسم
+     جديد. كده مفيش تراكم لو أكتر من مسار رسم اشتغل. */
+  function sweepBands() {
+    clearBands();
+    var olds = document.querySelectorAll('.ayah-band');
+    for (var i = 0; i < olds.length; i++) {
+      if (olds[i].parentNode) olds[i].parentNode.removeChild(olds[i]);
+    }
+  }
+  /* خالد بيدوس على الآية، مش بيحدد نص: أي تحديد المتصفح بيفتحه (دوسة مطولة
+     أو سحب) بيتمسح فورًا، وما بيتسيبش فوق تظليل المشغّل. */
+  function killSel() {
+    try {
+      var s = window.getSelection();
+      if (s && s.rangeCount) s.removeAllRanges();
+    } catch (e) {}
+  }
+  App.killSel = killSel;
+  (function () {
+    try {
+      document.addEventListener('selectionchange', function () {
+        try {
+          var s = window.getSelection();
+          if (!s || !s.rangeCount) return;
+          var n = s.anchorNode;
+          var el = n && (n.nodeType === 1 ? n : n.parentNode);
+          if (el && el.closest && el.closest('#mbody')) s.removeAllRanges();
+        } catch (e) {}
+      });
+    } catch (e) {}
+  })();
   /* خط الصفحة لازم يكون جاهز: قبل كده المتصفح بيرسم بخط بديل، فأي قياس بيطلع
      غلط، والشريط بيبان في مكانه الغلط أول مرة. */
   function pageFontReady() {
@@ -3970,7 +4005,7 @@
   }
   function drawBands(vk) {
     var layer = bandLayer();
-    layer.innerHTML = '';
+    sweepBands();
     var cur = document.querySelectorAll('#mbody .w[data-vk="' + vk + '"]');
     if (!cur.length) return false;
     if (!pageFontReady()) { waitForFont(); return false; }
@@ -4027,6 +4062,7 @@
     return true;
   }
   function markAyah(vk, on) {
+    killSel();
     markedVk = (on && vk) ? String(vk) : '';
     if (!markedVk || !/^[0-9]+:[0-9]+$/.test(markedVk)) { clearBands(); return; }
     drawBands(markedVk);
@@ -4110,6 +4146,7 @@
       };
 
       hold = h;
+      killSel();
       if (!h.vk) return;
 
       h.timer = setTimeout(function () {
