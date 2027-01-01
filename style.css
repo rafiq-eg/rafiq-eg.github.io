@@ -2812,3 +2812,6 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .ts2-foot span{font-family:Tajawal,system-ui,sans-serif;font-weight:500;font-size:11px;color:var(--muted,#666)}
 .ts2-lg{display:flex;align-items:center;gap:4px}
 /* TASKS-STATS2 END */
+
+/* الفيديو بيسكن فى حاوية ثابتة بره الشاشة (١.١٣.١٩١): حجمه صغير ومش بياخد مكان */
+.sc-park video{position:absolute;left:0;top:0;width:1px;height:1px;opacity:.01;pointer-events:none}

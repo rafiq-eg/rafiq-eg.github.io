@@ -648,18 +648,18 @@
       document.body.appendChild(parkNode);
     }
     if (cardEl.parentNode !== parkNode) parkNode.appendChild(cardEl);
-    /* النقل نفسه ممكن يوقف التشغيل في كروم: بنرجّعه في نفس اللحظة */
-    if (cardEl.paused) { try { var pp = cardEl.play(); if (pp && pp.catch) pp.catch(function () {}); } catch (e) {} }
   }
   function attachCardEl() {
     var host = document.querySelector('.screen.on .vid-band [data-cardhost]');
     if (!host) {
+      /* مفيش كارت: بنوقف قبل أى إزالة، عشان مفيش فيديو بيتشال وهو شغال */
+      if (cardEl) { try { cardEl.pause(); } catch (e) {} }
       if (cardEl && cardEl.parentNode) cardEl.parentNode.removeChild(cardEl);
       return;
     }
     if (!cardEl) cardEl = makeCardEl();
+    park();
     setCardSrc(host.getAttribute('data-src') || '');
-    if (cardEl.parentNode !== host) host.appendChild(cardEl);
     cardEl.muted = !cardSound.on;
     try { cardEl.volume = cardSound.on ? 1 : 0; } catch (e) {}
     try { if (window.App && App.homeCfg && App.homeCfg.applyVideo) App.homeCfg.applyVideo(cardEl); } catch (e) {}
@@ -667,6 +667,10 @@
       try { var p = cardEl.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
     }
   }
+  /* الرسم بياخد العنصر من هنا مباشرة بدل ما يدوّر عليه جوه الكارت، عشان
+     العنصر ما يحتاجش يتنقل بين آباء DOM كل رسم (النقل كان بيوقف الصوت لحظة) */
+  function cardVideoEl() { return cardEl; }
+  App.__cardVideoEl = cardVideoEl;
   App.cardEl = function () { return cardEl; };
   App.attachCardEl = attachCardEl;
 
@@ -675,7 +679,7 @@
   /* ١.١٣.١٩٠ — الفيديوهات متشالة من التشغيل (قرار خالد ١ يناير): الكارت
      بيفضل بشكله بمشهد ثابت للصلاة الحالية، من غير فيديو ولا زرار صوت.
      الملفات لسه فى الريبو زى ما هى. الرجوع بسطر واحد: خلى CARD_VIDEO_OFF=false. */
-  var CARD_VIDEO_OFF = true;
+  var CARD_VIDEO_OFF = false;   /* ١.١٣.١٩١: الفيديوهات رجعت (نسخ مخففة) */
   function cardVideo() {
     if (CARD_VIDEO_OFF) return '';
     /* إعدادات الشاشة الرئيسية: لو المستخدم ظبّط مقاطع، بتاخد الأولوية على
@@ -811,7 +815,9 @@
   var cdTimer = null, cdKey = '';
   function stopCountdown() {
     if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
-    if (window.App && App.cardSound) App.cardSound.pause();
+    /* بنوقف صوت الكارت بس لما الكارت نفسه مش على الشاشة. الإيقاف مع كل رسم
+       (وبعده تشغيل فى نفس اللحظة) كان بيعمل نقرة فى الصوت */
+    if (!document.querySelector('.screen.on [data-prayer-hero]') && window.App && App.cardSound) App.cardSound.pause();
   }
   function cdTick() {
     var heroes = document.querySelectorAll('[data-prayer-hero]');
@@ -934,40 +940,43 @@
      كان بيخلى الفيديو والصوت يقطعوا. دلوقتى بنرسم فريم واحد لكل فريم فيديو
      جديد (requestVideoFrameCallback)، وبنوقف خالص لو الصفحة فى الخلفية أو
      مش شاشة الرئيسية، وبنحدّ الـdpr عشان الرسم يبقى أرخص. */
-  var drawStop = null;
+  var drawTimer = null, drawBusy = false;
   function drawOnce() {
     var band = document.querySelector('.screen.on .vid-band');
     if (!band) return;
     var cv = band.querySelector('[data-cardcanvas]');
-    var act = band.querySelector('[data-cardvid]');
+    var act = (App.__cardVideoEl && App.__cardVideoEl()) || band.querySelector('[data-cardvid]');
     if (!cv || !act || act.readyState < 2) return;
-    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    /* dpr=1: الكارت بيتعرض ~355px، والرسم بدقة أعلى كان بيكلّف الموبايل
+       وبيقطع الفيديو معاه */
+    var dpr = 1;
     var w = Math.round(cv.clientWidth * dpr) || 1;
     var h = Math.round(cv.clientHeight * dpr) || 1;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     var c2 = cv.getContext('2d');
     try { c2.drawImage(act, 0, 0, cv.width, cv.height); } catch (e) {}
   }
+  /* drawTimer = معرّف setTimeout، drawBusy = فيه لوب شغال. قبل كده كانوا
+     متغير واحد، فمعرّف التايمر كان بيتلخبط مع علامة «شغال» */
   function drawLoop() {
-    if (!drawOn) { drawStop = null; return; }
+    if (!drawOn) { drawTimer = null; drawBusy = false; return; }
     drawOnce();
-    var band = document.querySelector('.screen.on .vid-band');
-    var act = band && band.querySelector('[data-cardvid]');
-    if (document.hidden || !act) { drawStop = setTimeout(drawLoop, 250); return; }
+    var act = (App.__cardVideoEl && App.__cardVideoEl()) ||
+      (document.querySelector('.screen.on .vid-band') || {}).querySelector && document.querySelector('.screen.on .vid-band').querySelector('[data-cardvid]');
+    if (document.hidden || !act) { drawTimer = setTimeout(drawLoop, 250); return; }
     if (act.requestVideoFrameCallback) {
       act.__rvfc = act.requestVideoFrameCallback(drawLoop);
-      drawStop = null;
+      drawTimer = null;
     } else {
-      drawStop = setTimeout(drawLoop, 33);
+      drawTimer = setTimeout(drawLoop, 33);
     }
   }
-  function drawFrame() { if (!drawOn || drawStop) return; drawStop = 1; drawLoop(); }
+  function drawFrame() { if (!drawOn || drawBusy) return; drawBusy = true; drawLoop(); }
   function stopDrawing() {
     drawOn = false;
-    if (drawStop && typeof drawStop === 'number') clearTimeout(drawStop);
-    drawStop = null;
-    var band = document.querySelector('.screen.on .vid-band');
-    var act = band && band.querySelector('[data-cardvid]');
+    drawBusy = false;
+    if (drawTimer) { clearTimeout(drawTimer); drawTimer = null; }
+    var act = (App.__cardVideoEl && App.__cardVideoEl());
     if (act && act.cancelVideoFrameCallback && act.__rvfc) {
       try { act.cancelVideoFrameCallback(act.__rvfc); } catch (e) {}
       act.__rvfc = null;
@@ -976,7 +985,7 @@
   App.stopDrawing = stopDrawing;
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) return;
-    if (drawOn && !drawStop) drawFrame();
+    if (drawOn) drawFrame();
   });
   function startDrawing() {
     if (drawOn) return;
@@ -9624,7 +9633,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.190';
+  var VERSION = '1.13.191';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
