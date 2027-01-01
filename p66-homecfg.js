@@ -672,8 +672,10 @@
       if (!v) return;
       var c = cfg();
       try { v.loop = !!c.loop; } catch (e) {}
-      /* ١.١٣.١٩٥ — الفيديو مكتوم دايمًا: الصوت من عنصر <audio> المستقل */
-      try { v.muted = true; v.volume = 0; } catch (e) {}
+      /* ١.١٣.١٩٨ — المدمج مكتوم وصوته من m4a؛ فيديو المستخدم صوته هو */
+      if (!(v.getAttribute && v.getAttribute('data-useraudio') === '1')) {
+        try { v.muted = true; v.volume = 0; } catch (e) {}
+      }
       if (!c.auto) { try { v.pause(); } catch (e) {} }
     },
     tick: function () {

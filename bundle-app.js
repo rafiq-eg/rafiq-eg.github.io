@@ -575,7 +575,9 @@
        button has to speak for every clip in the document, never just the first */
     /* الصوت بقى لعنصر <audio> الواحد — الزرار بيتحكم فيه هو بس */
     vids: function () {
-      /* ١.١٣.١٩٥ — الفيديوهات مالهاش صوت خلاص: الزرار بيتكلم مع عنصر <audio> بس */
+      /* ١.١٣.١٩٨ — الزرار بيتحكم فى اللى شغال فعلاً: صوت فيديو المستخدم،
+         أو ملف m4a فى حالة الفيديو المدمج */
+      if (cardUserAudio) { var v = activeEl(); return v ? [v] : []; }
       return cardAudio ? [cardAudio] : [];
     },
     vid: function () { var vs = this.vids(); return vs.length ? vs[0] : null; },
@@ -599,11 +601,12 @@
     /* keeps a single clip alive and matches it to the button's state */
     one: function (v) {
       if (!v) return;
-      /* ١.١٣.١٩٥ — حزام أمان: لو وصل هنا فيديو بالغلط، ما يتفتحش صوته أبدًا */
       if (v.tagName === 'VIDEO') {
-        if (!v.muted) v.muted = true;
-        try { v.volume = 0; } catch (e) {}
-        if (v.paused) { try { var pv = v.play(); if (pv && pv.catch) pv.catch(function () {}); } catch (e) {} }
+        /* ١.١٣.١٩٨ — فيديو المستخدم بيسمع الزرار؛ أى فيديو تانى مكتوم دايمًا */
+        applyVideoSound(v);
+        if (v.paused && !window.__audioDuck && document.querySelector('.screen.on .vid-band [data-cardhost]')) {
+          try { var pv = v.play(); if (pv && pv.catch) pv.catch(function () {}); } catch (e) {}
+        }
         return;
       }
       if (!v.hasAttribute('data-ab') && !v.loop) v.loop = true;
@@ -625,6 +628,11 @@
         v.addEventListener('pause', function () { if (!document.hidden) setTimeout(resume, 120); });
         v.addEventListener('stalled', resume);
         v.addEventListener('suspend', resume);
+      }
+      /* ١.١٣.١٩٧ — والأذان شغال، صوت الكارت مايرجعش لوحده */
+      if (window.__audioDuck) {
+        if (!v.paused) { try { v.pause(); } catch (e) {} }
+        return;
       }
       /* ١.١٣.١٩٦ — صوت الكارت مبيشتغلش وهو مش على الشاشة: أى شاشة تانية
          مالهاش صوت غير صوتها هى */
@@ -648,7 +656,15 @@
     tap: function () { this.set(!this.on); },
     pause: function () {
       var vs = this.vids();
-      for (var i = 0; i < vs.length; i++) { try { vs[i].pause(); } catch (e) {} }
+      for (var i = 0; i < vs.length; i++) {
+        /* ١.١٣.١٩٨ — الفيديو ما بيتوقفش: بنكتمه بس */
+        if (vs[i].tagName === 'VIDEO') {
+          if (!vs[i].muted) { try { vs[i].muted = true; } catch (e) {} }
+          if (vs[i].volume !== 0) { try { vs[i].volume = 0; } catch (e) {} }
+          continue;
+        }
+        try { vs[i].pause(); } catch (e) {}
+      }
     }
   };
   App.cardSound = cardSound;
@@ -660,6 +676,39 @@
      النهاية بـ220ms مع crossfade قصير 45ms — فمفيش لحظة سكوت ولا نقرة. */
   var cardEl = null, cardElB = null;      /* A و B */
   var cardElSrc = '';
+  /* ---------- ١.١٣.١٩٨ — فيديو المستخدم ----------
+     الفيديوهات المدمجة (jumua/card-*) مالهاش صوت خالص، وصوتها من ملف m4a
+     مستقل. أما الفيديو اللى المستخدم بيحطه من جهازه، فصوته هو اللى يشتغل
+     ومفيش m4a فى الحالة دى. الاستثناء مربوط بالعنصر نفسه (data-useraudio)
+     مش بشرط عام، فحزام الأمان بيفضل بيكتم أى فيديو تانى. */
+  var cardUserAudio = false;
+  function userClipSrc(src) { return /^blob:/i.test(String(src || '')); }
+  function isUserVid(v) { return !!(v && v.getAttribute && v.getAttribute('data-useraudio') === '1'); }
+  function setCardUserAudio(on) {
+    on = !!on;
+    cardUserAudio = on;
+    var both = [cardEl, cardElB];
+    for (var i = 0; i < both.length; i++) {
+      if (!both[i]) continue;
+      if (on) both[i].setAttribute('data-useraudio', '1');
+      else both[i].removeAttribute('data-useraudio');
+    }
+  }
+  /* الحالة الصحيحة لصوت عنصر فيديو واحد */
+  function applyVideoSound(v) {
+    if (!v) return;
+    if (isUserVid(v)) {
+      /* والأذان شغال، صوت فيديو المستخدم بيقف برضه (الأذان له الأولوية).
+         ١.١٣.١٩٨ — والكتم العام (زرار الصوت أو أمر النظام) بيقف فوق كل حاجة */
+      var on = !!cardSound.on && !window.__appMuted && v.hasAttribute('data-active') && !window.__audioDuck;
+      if (v.muted !== !on) v.muted = !on;
+      var wv = on ? 1 : 0;
+      if (v.volume !== wv) { try { v.volume = wv; } catch (e) {} }
+      return;
+    }
+    if (!v.muted) v.muted = true;
+    if (v.volume !== 0) { try { v.volume = 0; } catch (e) {} }
+  }
   var activeKey = 'a';
   var swapping = false;
   var SWITCH_LEAD = 0.22;                  /* نبدأ قبل النهاية بـ220ms */
@@ -694,8 +743,9 @@
   function setCardSrc(src) {
     if (!src) return;
     ensurePair();
-    if (cardElSrc === src) return;
+    if (cardElSrc === src) { setCardUserAudio(userClipSrc(src)); return; }
     cardElSrc = src;
+    setCardUserAudio(userClipSrc(src));
     var both = [cardEl, cardElB];
     for (var i = 0; i < both.length; i++) {
       both[i].setAttribute('src', src);
@@ -729,11 +779,12 @@
     var act = activeEl(), idle = idleEl();
     act.setAttribute('data-active', '1');
     idle.removeAttribute('data-active');
-    /* الفيديوهين مكتومين دايمًا: الصوت بقى من عنصر <audio> لوحده */
-    try { act.muted = true; act.volume = 0; } catch (e) {}
-    try { idle.muted = true; idle.volume = 0; } catch (e) {}
+    /* الفيديو المدمج مكتوم دايمًا وصوته من m4a؛ فيديو المستخدم صوته هو */
+    applyVideoSound(act);
+    applyVideoSound(idle);
     try { syncCardAudio(host.getAttribute('data-asrc') || host.getAttribute('data-src') || ''); } catch (e) {}
     try { if (window.App && App.homeCfg && App.homeCfg.applyVideo) App.homeCfg.applyVideo(act); } catch (e) {}
+    applyVideoSound(act);
     if (act.paused && !(window.App && App.homeCfg && !App.homeCfg.autoplay())) playEl(act);
   }
   /* ---------- الصوت منفصل عن الفيديو ----------
@@ -756,6 +807,17 @@
   function syncCardAudio(src) {
     var a = ensureAudio();
     if (parkNode && a.parentNode !== parkNode) parkNode.appendChild(a);
+    /* ١.١٣.١٩٨ — فيديو المستخدم: m4a بيتقفل خالص (مفيش تحميل ولا تشغيل) */
+    if (cardUserAudio) {
+      if (!a.paused) { try { a.pause(); } catch (e) {} }
+      if (cardAudioSrc) {
+        cardAudioSrc = '';
+        try { a.removeAttribute('src'); a.load(); } catch (e) {}
+      }
+      if (!a.muted) { try { a.muted = true; } catch (e) {} }
+      if (a.volume !== 0) { try { a.volume = 0; } catch (e) {} }
+      return;
+    }
     var asrc = String(src || '').replace(/\.mp4(\?.*)?$/i, '-audio.m4a');
     if (!asrc) return;
     if (cardAudioSrc !== asrc) {
@@ -766,7 +828,8 @@
     }
     a.muted = !cardSound.on;
     try { a.volume = cardSound.on ? 1 : 0; } catch (e) {}
-    if (a.paused) { try { var p1 = a.play(); if (p1 && p1.catch) p1.catch(function () {}); } catch (e) {} }
+    /* ١.١٣.١٩٧ — الأذان له الأولوية: ما نرجّعش صوت الكارت وهو شغال */
+    if (a.paused && !window.__audioDuck) { try { var p1 = a.play(); if (p1 && p1.catch) p1.catch(function () {}); } catch (e) {} }
   }
   App.cardAudio = function () { return cardAudio; };
 
@@ -793,6 +856,7 @@
         activeKey = (activeKey === 'a') ? 'b' : 'a';
         setActive(b);
         swapping = false;
+        try { applySound(); } catch (e) {}
       }
     }, step);
   }
@@ -972,7 +1036,7 @@
           setCardSrc(vs);
           if (cardEl) {
             /* ١.١٣.١٩٥ — الفيديو مكتوم دايمًا */
-            try { cardEl.muted = true; cardEl.volume = 0; } catch (e) {}
+            try { applyVideoSound(cardEl); } catch (e) {}
             try { var pr2 = cardEl.play(); if (pr2 && pr2.catch) pr2.catch(function () {}); } catch (e) {}
           }
           if (hs[q] === document.querySelector('.screen.on .hero')) startClipLoop();
@@ -1028,12 +1092,15 @@
        ملفات الفيديو نفسها بـ-an، وهنا بنقفل أى طريق يفتح صوتها تانى. */
     registrySync();
     var vs = document.querySelectorAll('[data-cardvid]');
-    for (var i = 0; i < vs.length; i++) {
-      if (!vs[i].muted) vs[i].muted = true;
-      if (vs[i].volume !== 0) { try { vs[i].volume = 0; } catch (e) {} }
-    }
+    for (var i = 0; i < vs.length; i++) applyVideoSound(vs[i]);
     var a = cardAudio;
     if (!a) return;
+    /* فيديو المستخدم: عنصر الصوت مكتوم ومش بيشتغل خالص */
+    if (cardUserAudio) {
+      if (!a.muted) { try { a.muted = true; } catch (e) {} }
+      if (a.volume !== 0) { try { a.volume = 0; } catch (e) {} }
+      return;
+    }
     var wm = !cardSound.on;
     if (a.muted !== wm) a.muted = wm;
     var wv = cardSound.on ? 1 : 0;
@@ -1049,6 +1116,8 @@
      clip back. */
   function mediaMute(allowSound, fromNative) {
     var keep = !!allowSound;
+    /* ١.١٣.١٩٨ — الكتم العام بيتسجّل، فمافيش حاجة ترجّع الصوت لوحدها بعده */
+    window.__appMuted = !keep;
     applySound();
     var vs = document.querySelectorAll('video, audio');
     for (var i = 0; i < vs.length; i++) {
@@ -1056,6 +1125,14 @@
       /* ١.١٣.١٩٥ — الفيديو مكتوم دايمًا وبيفضل شغال: لما الصوت يتكتم الصورة
          ما بتتجمدش (ده اللى كان بيحصل قبل كده)، وعنصر الصوت هو اللى بيسمع الأمر */
       if (m.tagName === 'VIDEO') {
+        /* ١.١٣.١٩٨ — فيديو المستخدم بيسمع أمر الكتم (من غير pause)،
+           وأى فيديو تانى بيفضل مكتوم على طول */
+        if (isUserVid(m)) {
+          if (m.muted !== !keep) { try { m.muted = !keep; } catch (e) {} }
+          var mv = keep ? 1 : 0;
+          if (m.volume !== mv) { try { m.volume = mv; } catch (e) {} }
+          continue;
+        }
         if (!m.muted) m.muted = true;
         if (m.volume !== 0) { try { m.volume = 0; } catch (e) {} }
         continue;
@@ -1079,6 +1156,8 @@
      أصلاً فى ملفات الفيديو، وده بيمنع أى طريق تانى يفتح صوت. */
   function videoGuard(el) {
     if (!el || el.tagName !== 'VIDEO') return;
+    /* ١.١٣.١٩٨ — الاستثناء مربوط بالعنصر: فيديو المستخدم بس */
+    if (isUserVid(el)) return;
     if (!el.muted) { try { el.muted = true; } catch (e) {} }
     if (el.volume !== 0) { try { el.volume = 0; } catch (e) {} }
   }
@@ -1172,9 +1251,8 @@
     setActive(act);
     if (act) {
       act.loop = false;               /* اللف بالتبديل A/B */
-      /* ١.١٣.١٩٥ — مفيش صوت من الفيديو خالص */
-      act.muted = true;
-      try { act.volume = 0; } catch (e) {}
+      /* ١.١٣.١٩٨ — الحالة من المساعد: مكتوم للمدمج، وصوت المستخدم لفيديو */
+      applyVideoSound(act);
       if (act.paused) playEl(act);
     }
     startDrawing();
@@ -1191,8 +1269,7 @@
        بقت على إن عنصر واحد بس شغال، وإن مفيش صوت طالع من فيديو */
     for (i = 0; i < vs.length; i++) {
       v = vs[i];
-      if (!v.muted) v.muted = true;
-      if (v.volume !== 0) { try { v.volume = 0; } catch (e) {} }
+      applyVideoSound(v);
       if (!v.paused) playing++;
       if (!v.hasAttribute('data-active') && !v.paused) { try { v.pause(); } catch (e) {} }
     }
@@ -9795,7 +9872,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.196';
+  var VERSION = '1.13.198';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -13052,8 +13129,8 @@
       try { el.crossOrigin = null; } catch (e) {}
       /* لو الصوت اتوقف من بره التطبيق (زرار إيقاف الوسائط أو سحب الإشعار)
          بنعتبر الأذان خلص، فمافيش استئناف تلقائي */
-      el.addEventListener('pause', function () { if (manual) manual = false; });
-      el.addEventListener('ended', function () { manual = false; });
+      el.addEventListener('pause', function () { if (manual) manual = false; try { duckEnd(); } catch (e) {} });
+      el.addEventListener('ended', function () { manual = false; try { duckEnd(); } catch (e) {} });
     }
     return el;
   }
@@ -13087,7 +13164,7 @@
       var node = ctx.createBufferSource();
       node.buffer = bufs[src];
       node.connect(ctx.destination);
-      node.onended = function () { if (srcNode === node) { srcNode = null; manual = false; } };
+      node.onended = function () { if (srcNode === node) { srcNode = null; manual = false; try { duckEnd(); } catch (e) {} } };
       srcNode = node;
       node.start(0);
       return true;
@@ -13187,14 +13264,86 @@
     }
   } catch (e) {}
 
+  /* ---------- أولوية الأذان (١.١٣.١٩٧) ----------
+     قرار خالد: «اه خليه يوقف». الأذان لما يشتغل بيوقف أى صوت تانى شغال —
+     التلاوة، الأدعية، صوت الكارت — ويسجّل مين كان شغال. بعد ما يخلص بيرجّع
+     واحد بس، الأعلى أولوية: التلاوة قبل الأدعية قبل صوت الكارت.
+     الفيديوهات ما بتتلمسش: مفيش pause ولا كتم عليها، وهى أصلاً من غير صوت. */
+  var ducked = null;
+
+  function recPlaying() {
+    try { if (App._aq) { var q = App._aq(); if (q && q.playing) return true; } } catch (e) {}
+    try { var n = App.audioNow && App.audioNow(); return !!(n && n.playing); } catch (e) { return false; }
+  }
+  /* كل عنصر صوت شغال فى الصفحة غير الأذان نفسه */
+  function playingAudioEls() {
+    var out = [], all = document.querySelectorAll('audio');
+    for (var i = 0; i < all.length; i++) {
+      var a = all[i];
+      if (a === el || a.paused) continue;
+      if (a.muted || a.volume === 0) continue;
+      out.push(a);
+    }
+    return out;
+  }
+  function rankEl(a) {
+    try { if (App.cardAudio && a === App.cardAudio()) return 3; } catch (e) {}
+    if (window.__duaAudio && a === window.__duaAudio) return 2;
+    return 4;
+  }
+  /* ١.١٣.١٩٨ — فيديو المستخدم بيصوّت من عنصره هو، فبيتكتم وقت الأذان
+     (من غير pause) ويرجع بعد ما يخلص */
+  function userVid() {
+    try { return document.querySelector('[data-cardvid][data-useraudio="1"][data-active]'); } catch (e) { return null; }
+  }
+  function duckStart() {
+    if (ducked) return;
+    var els = playingAudioEls(), rec = recPlaying(), who = null;
+    var uv = userVid(), uvOn = !!(uv && !uv.muted && uv.volume > 0);
+    if (uvOn) { try { uv.muted = true; } catch (e) {} }
+    if (rec) { try { App.mushafToggle(); } catch (e) {} who = { k: 'rec' }; }
+    var best = null;
+    for (var i = 0; i < els.length; i++) { if (!best || rankEl(els[i]) < rankEl(best)) best = els[i]; }
+    for (var j = 0; j < els.length; j++) { try { els[j].pause(); } catch (e) {} }
+    if (!who && best) who = { k: 'el', el: best };
+    else if (!who && uvOn) who = { k: 'uv' };
+    ducked = { who: who };
+    try { window.__audioDuck = true; } catch (e) {}
+  }
+  function duckEnd() {
+    if (!ducked) return;
+    var w = ducked.who;
+    ducked = null;
+    try { window.__audioDuck = false; } catch (e) {}
+    if (!w) return;
+    if (w.k === 'uv') { try { if (App.applySound) App.applySound(); } catch (e) {} return; }
+    if (w.k === 'rec') {
+      try { if (!recPlaying() && App.mushafToggle) App.mushafToggle(); } catch (e) {}
+      return;
+    }
+    var a = w.el;
+    if (!a || !a.getAttribute('src')) return;
+    /* لو خالد قفل الصوت وهو شغال، ما نرجّعش صوت الكارت */
+    try { if (App.cardAudio && a === App.cardAudio() && App.cardSound && !App.cardSound.on) return; } catch (e) {}
+    try {
+      if (App.cardAudio && a === App.cardAudio()) { try { App.applySound(); } catch (e) {} }
+      var p = a.play(); if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+
   /* ---------- التشغيل ---------- */
   function playSrc(src, why) {
+    /* نغمة التذكير مش أذان: مابتوقفش حاجة */
+    if (why !== 'remind') { try { duckStart(); } catch (e) {} }
     manual = true;
     var started = playBuf(src);
     if (started !== false) {
       if (started === null) {
         /* أول مرة: الملف بيتحمّل ويتفكّ، وبعدها بيشتغل لو المستخدم ما وقفش */
-        loadBuf(src, function (ok) { if (ok && manual) playBuf(src); });
+        loadBuf(src, function (ok) {
+          if (ok && manual) playBuf(src);
+          else if (!ok) { try { duckEnd(); } catch (e) {} }   /* ١.١٣.١٩٧ — الملف فشل: نرجّع اللى كان شغال */
+        });
       }
       if (why === 'time' || why === 'remind') unlocked = true;
       return true;
@@ -13204,10 +13353,11 @@
     a.muted = false;
     try { a.currentTime = 0; } catch (e) {}
     var p;
-    try { p = a.play(); } catch (e) { return false; }
+    try { p = a.play(); } catch (e) { if (why !== 'remind') { try { duckEnd(); } catch (e2) {} } return false; }
     if (p && p.catch) {
       p.catch(function () {
         /* المتصفح رفض: إما لسه مفيش تفاعل، أو الملف مش موجود */
+        if (why !== 'remind') { try { duckEnd(); } catch (e2) {} }
         A.toast('المتصفح منع الصوت — دوس في الصفحة مرة وبعدها جرّب تاني');
       });
     }
@@ -13219,6 +13369,7 @@
   function stop() {
     manual = false;
     if (srcNode) { try { srcNode.stop(); } catch (e) {} srcNode = null; }
+    try { duckEnd(); } catch (e) {}
     if (!el) return;
     try { el.pause(); el.currentTime = 0; } catch (e) {}
   }
@@ -13392,7 +13543,10 @@
     tick: tick,
     stop: stop,
     unlock: unlock,
-    files: FILES
+    files: FILES,
+    duck: function () { return ducked; },
+    duckStart: duckStart,
+    duckEnd: duckEnd
   };
 
   start();
@@ -23785,8 +23939,10 @@
       if (!v) return;
       var c = cfg();
       try { v.loop = !!c.loop; } catch (e) {}
-      /* ١.١٣.١٩٥ — الفيديو مكتوم دايمًا: الصوت من عنصر <audio> المستقل */
-      try { v.muted = true; v.volume = 0; } catch (e) {}
+      /* ١.١٣.١٩٨ — المدمج مكتوم وصوته من m4a؛ فيديو المستخدم صوته هو */
+      if (!(v.getAttribute && v.getAttribute('data-useraudio') === '1')) {
+        try { v.muted = true; v.volume = 0; } catch (e) {}
+      }
       if (!c.auto) { try { v.pause(); } catch (e) {} }
     },
     tick: function () {

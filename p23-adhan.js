@@ -49,8 +49,8 @@
       try { el.crossOrigin = null; } catch (e) {}
       /* لو الصوت اتوقف من بره التطبيق (زرار إيقاف الوسائط أو سحب الإشعار)
          بنعتبر الأذان خلص، فمافيش استئناف تلقائي */
-      el.addEventListener('pause', function () { if (manual) manual = false; });
-      el.addEventListener('ended', function () { manual = false; });
+      el.addEventListener('pause', function () { if (manual) manual = false; try { duckEnd(); } catch (e) {} });
+      el.addEventListener('ended', function () { manual = false; try { duckEnd(); } catch (e) {} });
     }
     return el;
   }
@@ -84,7 +84,7 @@
       var node = ctx.createBufferSource();
       node.buffer = bufs[src];
       node.connect(ctx.destination);
-      node.onended = function () { if (srcNode === node) { srcNode = null; manual = false; } };
+      node.onended = function () { if (srcNode === node) { srcNode = null; manual = false; try { duckEnd(); } catch (e) {} } };
       srcNode = node;
       node.start(0);
       return true;
@@ -184,14 +184,86 @@
     }
   } catch (e) {}
 
+  /* ---------- أولوية الأذان (١.١٣.١٩٧) ----------
+     قرار خالد: «اه خليه يوقف». الأذان لما يشتغل بيوقف أى صوت تانى شغال —
+     التلاوة، الأدعية، صوت الكارت — ويسجّل مين كان شغال. بعد ما يخلص بيرجّع
+     واحد بس، الأعلى أولوية: التلاوة قبل الأدعية قبل صوت الكارت.
+     الفيديوهات ما بتتلمسش: مفيش pause ولا كتم عليها، وهى أصلاً من غير صوت. */
+  var ducked = null;
+
+  function recPlaying() {
+    try { if (App._aq) { var q = App._aq(); if (q && q.playing) return true; } } catch (e) {}
+    try { var n = App.audioNow && App.audioNow(); return !!(n && n.playing); } catch (e) { return false; }
+  }
+  /* كل عنصر صوت شغال فى الصفحة غير الأذان نفسه */
+  function playingAudioEls() {
+    var out = [], all = document.querySelectorAll('audio');
+    for (var i = 0; i < all.length; i++) {
+      var a = all[i];
+      if (a === el || a.paused) continue;
+      if (a.muted || a.volume === 0) continue;
+      out.push(a);
+    }
+    return out;
+  }
+  function rankEl(a) {
+    try { if (App.cardAudio && a === App.cardAudio()) return 3; } catch (e) {}
+    if (window.__duaAudio && a === window.__duaAudio) return 2;
+    return 4;
+  }
+  /* ١.١٣.١٩٨ — فيديو المستخدم بيصوّت من عنصره هو، فبيتكتم وقت الأذان
+     (من غير pause) ويرجع بعد ما يخلص */
+  function userVid() {
+    try { return document.querySelector('[data-cardvid][data-useraudio="1"][data-active]'); } catch (e) { return null; }
+  }
+  function duckStart() {
+    if (ducked) return;
+    var els = playingAudioEls(), rec = recPlaying(), who = null;
+    var uv = userVid(), uvOn = !!(uv && !uv.muted && uv.volume > 0);
+    if (uvOn) { try { uv.muted = true; } catch (e) {} }
+    if (rec) { try { App.mushafToggle(); } catch (e) {} who = { k: 'rec' }; }
+    var best = null;
+    for (var i = 0; i < els.length; i++) { if (!best || rankEl(els[i]) < rankEl(best)) best = els[i]; }
+    for (var j = 0; j < els.length; j++) { try { els[j].pause(); } catch (e) {} }
+    if (!who && best) who = { k: 'el', el: best };
+    else if (!who && uvOn) who = { k: 'uv' };
+    ducked = { who: who };
+    try { window.__audioDuck = true; } catch (e) {}
+  }
+  function duckEnd() {
+    if (!ducked) return;
+    var w = ducked.who;
+    ducked = null;
+    try { window.__audioDuck = false; } catch (e) {}
+    if (!w) return;
+    if (w.k === 'uv') { try { if (App.applySound) App.applySound(); } catch (e) {} return; }
+    if (w.k === 'rec') {
+      try { if (!recPlaying() && App.mushafToggle) App.mushafToggle(); } catch (e) {}
+      return;
+    }
+    var a = w.el;
+    if (!a || !a.getAttribute('src')) return;
+    /* لو خالد قفل الصوت وهو شغال، ما نرجّعش صوت الكارت */
+    try { if (App.cardAudio && a === App.cardAudio() && App.cardSound && !App.cardSound.on) return; } catch (e) {}
+    try {
+      if (App.cardAudio && a === App.cardAudio()) { try { App.applySound(); } catch (e) {} }
+      var p = a.play(); if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+
   /* ---------- التشغيل ---------- */
   function playSrc(src, why) {
+    /* نغمة التذكير مش أذان: مابتوقفش حاجة */
+    if (why !== 'remind') { try { duckStart(); } catch (e) {} }
     manual = true;
     var started = playBuf(src);
     if (started !== false) {
       if (started === null) {
         /* أول مرة: الملف بيتحمّل ويتفكّ، وبعدها بيشتغل لو المستخدم ما وقفش */
-        loadBuf(src, function (ok) { if (ok && manual) playBuf(src); });
+        loadBuf(src, function (ok) {
+          if (ok && manual) playBuf(src);
+          else if (!ok) { try { duckEnd(); } catch (e) {} }   /* ١.١٣.١٩٧ — الملف فشل: نرجّع اللى كان شغال */
+        });
       }
       if (why === 'time' || why === 'remind') unlocked = true;
       return true;
@@ -201,10 +273,11 @@
     a.muted = false;
     try { a.currentTime = 0; } catch (e) {}
     var p;
-    try { p = a.play(); } catch (e) { return false; }
+    try { p = a.play(); } catch (e) { if (why !== 'remind') { try { duckEnd(); } catch (e2) {} } return false; }
     if (p && p.catch) {
       p.catch(function () {
         /* المتصفح رفض: إما لسه مفيش تفاعل، أو الملف مش موجود */
+        if (why !== 'remind') { try { duckEnd(); } catch (e2) {} }
         A.toast('المتصفح منع الصوت — دوس في الصفحة مرة وبعدها جرّب تاني');
       });
     }
@@ -216,6 +289,7 @@
   function stop() {
     manual = false;
     if (srcNode) { try { srcNode.stop(); } catch (e) {} srcNode = null; }
+    try { duckEnd(); } catch (e) {}
     if (!el) return;
     try { el.pause(); el.currentTime = 0; } catch (e) {}
   }
@@ -389,7 +463,10 @@
     tick: tick,
     stop: stop,
     unlock: unlock,
-    files: FILES
+    files: FILES,
+    duck: function () { return ducked; },
+    duckStart: duckStart,
+    duckEnd: duckEnd
   };
 
   start();
