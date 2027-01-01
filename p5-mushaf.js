@@ -1984,7 +1984,13 @@
        قبل كده كان أي قارئ مصدره golden بيروح لمسار العنصرين، وده مصدر الوقفة
        اللي خالد سمعه بين الآيات. */
     var perAyahPath = !!(player && player.perAyah);
-    var noCors = !!EL_ONLY[rec] || (!perAyahPath &&
+    /* ١.١٣.٢٠٠ — الملف اللى على الجهاز (التطبيق) بنشغّله بعنصر <audio> مباشرة:
+       محرّك Web Audio بيجيب الآية بـfetch() من https://app.local/، وده بيحتاج
+       CORS من السيرفر المحلى بتاع التطبيق. من غيره كل آية تفشل ويطلع
+       «تعذّر تنزيل آية — تم تخطّيها» رغم إن الملف محمّل على الجهاز. */
+    var localOnDevice = false;
+    try { localOnDevice = !!(player && localFile(player.rec, player.s, player.a)); } catch (e) { localOnDevice = false; }
+    var noCors = !!EL_ONLY[rec] || localOnDevice || (!perAyahPath &&
       !!(RECITERS[rec] && (RECITERS[rec].src === 'golden' || RECITERS[rec].qbase)));
     if (ctx && typeof fetch === 'function' && !noCors) {
       SCH.on = true;
