@@ -572,7 +572,11 @@
     on: false,
     /* one clip per screen, but more than one screen can still be mounted: the
        button has to speak for every clip in the document, never just the first */
-    vids: function () { return document.querySelectorAll('[data-cardvid][data-active]'); },
+    /* الصوت بقى لعنصر <audio> الواحد — الزرار بيتحكم فيه هو بس */
+    vids: function () {
+      if (cardAudio) return [cardAudio];
+      return document.querySelectorAll('[data-cardvid][data-active]');
+    },
     vid: function () { var vs = this.vids(); return vs.length ? vs[0] : null; },
     paint: function () {
       var b = document.querySelectorAll('[data-snd]');
@@ -711,12 +715,47 @@
     var act = activeEl(), idle = idleEl();
     act.setAttribute('data-active', '1');
     idle.removeAttribute('data-active');
-    act.muted = !cardSound.on;
-    try { act.volume = cardSound.on ? 1 : 0; } catch (e) {}
+    /* الفيديوهين مكتومين دايمًا: الصوت بقى من عنصر <audio> لوحده */
+    try { act.muted = true; act.volume = 0; } catch (e) {}
     try { idle.muted = true; idle.volume = 0; } catch (e) {}
+    try { syncCardAudio(host.getAttribute('data-asrc') || host.getAttribute('data-src') || ''); } catch (e) {}
     try { if (window.App && App.homeCfg && App.homeCfg.applyVideo) App.homeCfg.applyVideo(act); } catch (e) {}
     if (act.paused && !(window.App && App.homeCfg && !App.homeCfg.autoplay())) playEl(act);
   }
+  /* ---------- الصوت منفصل عن الفيديو ----------
+     عنصر <audio> واحد ثابت، دورة حياته مستقلة عن تبديل الفيديو: مابيتوقفش
+     ولا بيتعمل من جديد مع التبديل، وloop عليه هو. الفيديوهين بقوا مكتومين
+     دايمًا ومسؤوليتهم الرسم بس. */
+  var cardAudio = null, cardAudioSrc = '';
+  function ensureAudio() {
+    if (cardAudio) return cardAudio;
+    cardAudio = document.createElement('audio');
+    cardAudio.className = 'sc-audio';
+    cardAudio.setAttribute('preload', 'auto');
+    cardAudio.setAttribute('playsinline', '');
+    cardAudio.loop = true;
+    cardAudio.muted = !cardSound.on;
+    cardAudio.__keep = 1;
+    if (parkNode) parkNode.appendChild(cardAudio);
+    return cardAudio;
+  }
+  function syncCardAudio(src) {
+    var a = ensureAudio();
+    if (parkNode && a.parentNode !== parkNode) parkNode.appendChild(a);
+    var asrc = String(src || '').replace(/\.mp4(\?.*)?$/i, '-audio.m4a');
+    if (!asrc) return;
+    if (cardAudioSrc !== asrc) {
+      cardAudioSrc = asrc;
+      a.setAttribute('src', asrc);
+      try { a.load(); } catch (e) {}
+      try { var p0 = a.play(); if (p0 && p0.catch) p0.catch(function () {}); } catch (e) {}
+    }
+    a.muted = !cardSound.on;
+    try { a.volume = cardSound.on ? 1 : 0; } catch (e) {}
+    if (a.paused) { try { var p1 = a.play(); if (p1 && p1.catch) p1.catch(function () {}); } catch (e) {} }
+  }
+  App.cardAudio = function () { return cardAudio; };
+
   /* التبديل: B يبدأ من صفر، والصوت بيتنقل من A لـB فى ٤٥ms، وبعدها A يتوقف
      ويتصفّر ويفضل مستعد لدوره الجاى */
   function swapClips() {
@@ -725,23 +764,18 @@
     if (!a || !b || !b.getAttribute('src')) return;
     swapping = true;
     try { b.currentTime = 0; } catch (e) {}
-    b.muted = !cardSound.on;
-    try { b.volume = 0; } catch (e) {}
+    try { b.muted = true; b.volume = 0; } catch (e) {}
     playEl(b);
     var i = 0;
     var step = Math.max(5, Math.round(FADE_MS / FADE_STEPS));
     var t = setInterval(function () {
       i++;
-      var k = i / FADE_STEPS;
-      if (cardSound.on) {
-        try { b.volume = Math.min(1, k); a.volume = Math.max(0, 1 - k); } catch (e) {}
-      }
       if (i >= FADE_STEPS) {
         clearInterval(t);
         try { a.pause(); a.currentTime = 0; } catch (e) {}
         a.muted = true;
         try { a.volume = 0; } catch (e) {}
-        try { b.volume = cardSound.on ? 1 : 0; } catch (e) {}
+        try { b.volume = 0; } catch (e) {}
         activeKey = (activeKey === 'a') ? 'b' : 'a';
         setActive(b);
         swapping = false;
@@ -774,7 +808,8 @@
     /* عنصر الفيديو نفسه مش بيتعمل من الماركب: عنصر واحد ثابت بيتنقل بين
        الرسمات، فالعدّاد لما يعيد الرسم كل ٣٠ ثانية الكليب ما يرجعش لأوله. */
     return '<canvas class="sc-canvas" data-cardcanvas></canvas>' +
-      '<span class="sc-src-host" data-cardhost data-src="' + esc(src) + '"></span>';
+      '<span class="sc-src-host" data-cardhost data-src="' + esc(src) + '" data-asrc="' +
+      esc(String(src).replace(/\.mp4(\?.*)?$/i, '-audio.m4a')) + '"></span>';
   }
 
   function soundBtn() {
