@@ -43,7 +43,9 @@
       d.setAttribute('role', 'status');
       d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#8A1F1F;color:#fff;' +
         'font:600 13px/1.7 Tajawal,system-ui,sans-serif;padding:10px 14px;text-align:center;direction:rtl';
-      d.textContent = 'الوضع ده مش بيحفظ: المتصفح رافض التخزين المحلي، فأي تعديل هيضيع لما تقفل الصفحة.';
+      d.textContent = inApp()
+        ? 'الوضع ده مش بيحفظ: التخزين الداخلى للتطبيق مش متاح، فأى تعديل هيضيع لما تقفل التطبيق.'
+        : 'الوضع ده مش بيحفظ: المتصفح رافض التخزين المحلي، فأي تعديل هيضيع لما تقفل الصفحة.';
       document.body.appendChild(d);
     } catch (e) {}
   }
@@ -1434,9 +1436,13 @@
   App.busyRun = busyRun;
 
   /* رسالة خطأ بتقول السبب: إذن، شبكة، تخزين، ملف غلط، أو إلغاء المستخدم */
+  /* ١.١٣.٢٠٣ — التطبيق مالوش «متصفح» ولا «موقع»: كل نص بيطلع بشكل مخصص
+     جوه التطبيق بنفس هوية الشاشة (قرار خالد) */
+  function inApp() { try { return !!(window.Android && (window.Android.dlScan || window.Android.dlLocal)); } catch (e) { return false; } }
   function errText(kind) {
     var m = {
-      perm: 'محتاج إذن من المتصفح الأول — افتح إعدادات الموقع واسمح بالوصول',
+      perm: inApp() ? 'محتاج إذن الوصول — اسمح بيه من إعدادات التطبيق وجرّب تاني'
+                    : 'محتاج إذن من المتصفح الأول — افتح إعدادات الموقع واسمح بالوصول',
       net: 'مفيش اتصال بالإنترنت — جرّب لما الشبكة ترجع',
       storage: 'مساحة التخزين على جهازك مليانة — امسح شوية بيانات وجرّب تاني',
       file: 'الملف مش صالح — تأكد إنه نسخة من رفيق',
@@ -5064,7 +5070,7 @@
       if (SCH.bad[SCH.next]) {
         SCH.bad[SCH.next] = 0;
         SCH.next++;
-        if (SCH.fails++ === 0) A.toast('تعذّر تنزيل آية — تم تخطّيها');
+        if (SCH.fails++ === 0) A.toast(window.Android ? 'فيه آية مش محمّلة — بنكمّل اللي بعدها' : 'تعذّر تنزيل آية — تم تخطّيها');
         continue;
       }
       var entry = dcGet(urlFor(player.rec, p2.s, p2.a));
@@ -5314,13 +5320,17 @@
     /* فشل مرتين: نكمّل للتالي بدل ما نعيد نفس الآية */
     var nx = nextStop(player.s, player.a, player.mode);
     if (nx) {
-      A.toast('تعذّر تشغيل آية — تم تخطّيها');
+      A.toast(window.Android ? 'حصلت مشكلة فى تشغيل التلاوة — جرّب تانى' : 'تعذّر تشغيل آية — تم تخطّيها');
       eng.tries = 0;
       var idle = eng.els[1 - eng.cur];
       if (idle) { loadInto(idle, nx.s, nx.a, player.rec); eng.cur = 1 - eng.cur; player.s = nx.s; player.a = nx.a; playing = true; try { eng.els[eng.cur].play(); } catch (e) {} engWatchStart(); preloadNext(player.s, player.a, player.rec, player.mode); renderPlayer(); return; }
     }
     playing = false; renderPlayer(); A.render();
-    A.toast('تعذّر تحميل التلاوة — تحقّق من اتصالك بالإنترنت');
+    A.toast(window.Android
+      ? (typeof navigator !== 'undefined' && navigator.onLine === false
+          ? 'التلاوة دى مش محمّلة على جهازك — نزّلها الأول وشغّلها من غير نت'
+          : 'مش قادر أشغّل التلاوة دلوقتى — جرّب تانى')
+      : 'تعذّر تحميل التلاوة — تحقّق من اتصالك بالإنترنت');
   }
   function elementPlay(s, a, rec, mode, seek) {
     /* one stream only: whatever the scheduler had is stopped first, and the
@@ -5377,6 +5387,8 @@
   }
   function ensureSurahAudio(cb) {
     if (window.SURAH_AUDIO || saDone) { if (cb) cb(!!window.SURAH_AUDIO); return; }
+    /* ١.١٣.٢٠٢ — من غير نت: ما نستناش تحميل ملف الروابط */
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) { if (cb) cb(false); return; }
     if (saReq) { if (cb) saReq.push(cb); return; }
     saReq = cb ? [cb] : [];
     loadScriptOnce('data/times/surah-audio.js', function (ok) {
@@ -5481,7 +5493,11 @@
       /* أول مرة مع القارئ ده: بنجيب جدول توقيتاته الأول وبعدين نعيد التشغيل،
          عشان التظليل والقفز يبقوا على الآية الصح من أول ضغطة */
       var rq = RECITERS[rec] || {};
-      if (rq.mq && !mqSeq[mqKey(rq, s)] && !mqFail[mqKey(rq, s)]) {
+      /* ١.١٣.٢٠٢ — من غير نت مفيش فايدة من انتظار توقيتات القارئ: بنشغّل
+         الملف المحمّل على طول (تلاوة كاملة من غير تحديد آية) بدل ما الشاشة
+         تقف على «بنجهّز توقيتات القارئ…» وما يحصلش تشغيل */
+      var offlineNow = (typeof navigator !== 'undefined' && navigator.onLine === false);
+      if (!offlineNow && rq.mq && !mqSeq[mqKey(rq, s)] && !mqFail[mqKey(rq, s)]) {
         try { A.toast('بنجهّز توقيتات القارئ…'); } catch (e) {}
         var mySeqMq = ++playSeq;
         mqEnsure(rec, s, function () {
@@ -5491,7 +5507,7 @@
         });
         return;
       }
-      if (!tmap && (rq.tkey || rq.gid) && !timesFail[String(rq.tkey || rq.gid)]) {
+      if (!offlineNow && !tmap && (rq.tkey || rq.gid) && !timesFail[String(rq.tkey || rq.gid)]) {
         try { A.toast('بنجهّز توقيتات القارئ…'); } catch (e) {}
         /* لو المستخدم غيّر القارئ أو الآية قبل ما الجدول يوصل، البلاغ القديم
            ما يشغّلش حاجة — بنقارن الرقم التسلسلي للطلب */
@@ -10040,7 +10056,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.200';
+  var VERSION = '1.13.203';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -13526,7 +13542,7 @@
       p.catch(function () {
         /* المتصفح رفض: إما لسه مفيش تفاعل، أو الملف مش موجود */
         if (why !== 'remind') { try { duckEnd(); } catch (e2) {} }
-        A.toast('المتصفح منع الصوت — دوس في الصفحة مرة وبعدها جرّب تاني');
+        A.toast(window.Android ? 'الصوت متوقف — دوس على الشاشة مرة وجرّب تانى' : 'المتصفح منع الصوت — دوس في الصفحة مرة وبعدها جرّب تاني');
       });
     }
     if (why === 'time' || why === 'remind') unlocked = true;
@@ -22510,7 +22526,7 @@
 /* Khaled Yousry — إضافات المصحف على الويب (بنفس أسماء وأسلوب التطبيق):
    ١) سرعة القراءة ٠٫٧٥× → ٢× بزر واحد في شريط المشغل، محفوظة في الإعدادات.
    ٢) MediaSession: تشغيل/إيقاف/التالي/السابق + mediaSync() و window.__mediaCmd.
-   ٣) مدير التنزيل: مساحة مستخدمة/متاحة، حذف الكل للقارئ، وتحميل جزء (٣٠ جزء).
+   ٣) مدير التنزيل: مساحة مستخدمة/متاحة وحذف الكل للقارئ.
    ٤) الترجمة الإنجليزية (Pickthall ١٩٣٠) تحت الآية في شيت الآية.
    ٥) كارت «آية اليوم» فوق فهرس المصحف.
    كلها إضافات فوق الموجود: مفيش منطق قديم اتغيّر. */
@@ -22714,9 +22730,10 @@
     navigator.storage.estimate().then(function (e) {
       var used = e.usage || 0, q = e.quota || 0;
       el.innerHTML = 'المستخدم <b>' + fmt(used) + '</b> · المتاح <b>' + fmt(Math.max(0, q - used)) + '</b>' +
-        '<br><span style="opacity:.7">من إجمالي ' + fmt(q) + ' مسموح للموقع</span>';
+        '<br><span style="opacity:.7">من إجمالي ' + fmt(q) + ' متاحة للتخزين</span>';
     }).catch(function () { el.textContent = 'تعذّر قراءة المساحة.'; });
   }
+  function isApp() { try { return !!(window.Android && (window.Android.dlScan || window.Android.dlLocal)); } catch (e) { return false; } }
   function paintDlPlus() {
     var box = document.getElementById('dlPlus');
     if (!box) return;
@@ -22724,34 +22741,18 @@
     var rec = dlCur();
     if (box.getAttribute('data-rec') === String(rec)) { storageText(); return; }
     box.setAttribute('data-rec', String(rec));
-    var jb = '';
-    for (var j = 1; j <= 30; j++) jb += '<button class="chip" data-act="dlJuz" data-arg="[' + j + ']" style="min-width:44px">' + ar(j) + '</button>';
+    /* ١.١٣.٢٠١ — «تحميل جزء» اتشال بقرار خالد: التنزيل سورة لوحدها أو الكل بس */
+    /* ١.١٣.٢٠٢ — قرار خالد: مفيش أى أرقام مساحة فى التطبيق («ولا يبان مساحة
+       الجهاز حتى، انت حمل وخلاص»). الكارت بيظهر على الموقع بس. */
+    if (isApp()) { box.innerHTML = ''; return; }
     box.innerHTML =
       '<div class="card" style="margin-top:10px">' +
-        '<div style="font-size:13px;font-weight:800;margin-bottom:6px">مساحة المتصفح</div>' +
+        '<div style="font-size:13px;font-weight:800;margin-bottom:6px">مساحة التخزين</div>' +
         '<div class="muted" id="dlPlusSpace" style="font-size:12px;line-height:1.9">بحساب المساحة…</div>' +
-        '<div style="font-size:13px;font-weight:800;margin:12px 0 6px">تحميل جزء</div>' +
-        '<div class="chips" style="flex-wrap:wrap">' + jb + '</div>' +
         '<button class="btn-line" style="width:100%;margin-top:10px" data-act="dlRecDelAll">حذف الكل — ' + A.esc(recName(rec)) + '</button>' +
       '</div>';
     storageText();
   }
-  App.action('dlJuz', function (arg) {
-    /* arg بيوصل كنص JSON زي "[30]" مش رقم، فـ+arg كانت بتطلع NaN والجزء
-       بيرجع ١ دايمًا — الجزء اللي المستخدم دوس عليه هو اللي يتنزّل */
-    var j = 1;
-    try { var p = JSON.parse(arg); j = +p[0] || 1; } catch (e) { j = +arg || 1; }
-    var rec = dlCur(), surahs = juzSurahs(j);
-    if (!surahs.length) { A.toast('تعذّر تحديد سور الجزء'); return; }
-    A.toast('بدأ تنزيل الجزء ' + ar(j) + ' — ' + ar(surahs.length) + ' سورة');
-    var i = 0;
-    (function next() {
-      if (i >= surahs.length) { A.toast('خلص تنزيل الجزء ' + ar(j)); storageText(); return; }
-      var s = surahs[i++];
-      try { App.dlStart(rec, s); } catch (e) {}
-      setTimeout(next, 1500);
-    })();
-  });
   App.action('dlRecDelAll', function () {
     var rec = dlCur();
     if (!confirm('تحذف كل تنزيلات ' + recName(rec) + ' من المتصفح؟')) return;

@@ -1,7 +1,7 @@
 /* Khaled Yousry — إضافات المصحف على الويب (بنفس أسماء وأسلوب التطبيق):
    ١) سرعة القراءة ٠٫٧٥× → ٢× بزر واحد في شريط المشغل، محفوظة في الإعدادات.
    ٢) MediaSession: تشغيل/إيقاف/التالي/السابق + mediaSync() و window.__mediaCmd.
-   ٣) مدير التنزيل: مساحة مستخدمة/متاحة، حذف الكل للقارئ، وتحميل جزء (٣٠ جزء).
+   ٣) مدير التنزيل: مساحة مستخدمة/متاحة وحذف الكل للقارئ.
    ٤) الترجمة الإنجليزية (Pickthall ١٩٣٠) تحت الآية في شيت الآية.
    ٥) كارت «آية اليوم» فوق فهرس المصحف.
    كلها إضافات فوق الموجود: مفيش منطق قديم اتغيّر. */
@@ -205,9 +205,10 @@
     navigator.storage.estimate().then(function (e) {
       var used = e.usage || 0, q = e.quota || 0;
       el.innerHTML = 'المستخدم <b>' + fmt(used) + '</b> · المتاح <b>' + fmt(Math.max(0, q - used)) + '</b>' +
-        '<br><span style="opacity:.7">من إجمالي ' + fmt(q) + ' مسموح للموقع</span>';
+        '<br><span style="opacity:.7">من إجمالي ' + fmt(q) + ' متاحة للتخزين</span>';
     }).catch(function () { el.textContent = 'تعذّر قراءة المساحة.'; });
   }
+  function isApp() { try { return !!(window.Android && (window.Android.dlScan || window.Android.dlLocal)); } catch (e) { return false; } }
   function paintDlPlus() {
     var box = document.getElementById('dlPlus');
     if (!box) return;
@@ -215,34 +216,18 @@
     var rec = dlCur();
     if (box.getAttribute('data-rec') === String(rec)) { storageText(); return; }
     box.setAttribute('data-rec', String(rec));
-    var jb = '';
-    for (var j = 1; j <= 30; j++) jb += '<button class="chip" data-act="dlJuz" data-arg="[' + j + ']" style="min-width:44px">' + ar(j) + '</button>';
+    /* ١.١٣.٢٠١ — «تحميل جزء» اتشال بقرار خالد: التنزيل سورة لوحدها أو الكل بس */
+    /* ١.١٣.٢٠٢ — قرار خالد: مفيش أى أرقام مساحة فى التطبيق («ولا يبان مساحة
+       الجهاز حتى، انت حمل وخلاص»). الكارت بيظهر على الموقع بس. */
+    if (isApp()) { box.innerHTML = ''; return; }
     box.innerHTML =
       '<div class="card" style="margin-top:10px">' +
-        '<div style="font-size:13px;font-weight:800;margin-bottom:6px">مساحة المتصفح</div>' +
+        '<div style="font-size:13px;font-weight:800;margin-bottom:6px">مساحة التخزين</div>' +
         '<div class="muted" id="dlPlusSpace" style="font-size:12px;line-height:1.9">بحساب المساحة…</div>' +
-        '<div style="font-size:13px;font-weight:800;margin:12px 0 6px">تحميل جزء</div>' +
-        '<div class="chips" style="flex-wrap:wrap">' + jb + '</div>' +
         '<button class="btn-line" style="width:100%;margin-top:10px" data-act="dlRecDelAll">حذف الكل — ' + A.esc(recName(rec)) + '</button>' +
       '</div>';
     storageText();
   }
-  App.action('dlJuz', function (arg) {
-    /* arg بيوصل كنص JSON زي "[30]" مش رقم، فـ+arg كانت بتطلع NaN والجزء
-       بيرجع ١ دايمًا — الجزء اللي المستخدم دوس عليه هو اللي يتنزّل */
-    var j = 1;
-    try { var p = JSON.parse(arg); j = +p[0] || 1; } catch (e) { j = +arg || 1; }
-    var rec = dlCur(), surahs = juzSurahs(j);
-    if (!surahs.length) { A.toast('تعذّر تحديد سور الجزء'); return; }
-    A.toast('بدأ تنزيل الجزء ' + ar(j) + ' — ' + ar(surahs.length) + ' سورة');
-    var i = 0;
-    (function next() {
-      if (i >= surahs.length) { A.toast('خلص تنزيل الجزء ' + ar(j)); storageText(); return; }
-      var s = surahs[i++];
-      try { App.dlStart(rec, s); } catch (e) {}
-      setTimeout(next, 1500);
-    })();
-  });
   App.action('dlRecDelAll', function () {
     var rec = dlCur();
     if (!confirm('تحذف كل تنزيلات ' + recName(rec) + ' من المتصفح؟')) return;

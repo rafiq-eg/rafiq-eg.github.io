@@ -1507,7 +1507,7 @@
       if (SCH.bad[SCH.next]) {
         SCH.bad[SCH.next] = 0;
         SCH.next++;
-        if (SCH.fails++ === 0) A.toast('تعذّر تنزيل آية — تم تخطّيها');
+        if (SCH.fails++ === 0) A.toast(window.Android ? 'فيه آية مش محمّلة — بنكمّل اللي بعدها' : 'تعذّر تنزيل آية — تم تخطّيها');
         continue;
       }
       var entry = dcGet(urlFor(player.rec, p2.s, p2.a));
@@ -1757,13 +1757,17 @@
     /* فشل مرتين: نكمّل للتالي بدل ما نعيد نفس الآية */
     var nx = nextStop(player.s, player.a, player.mode);
     if (nx) {
-      A.toast('تعذّر تشغيل آية — تم تخطّيها');
+      A.toast(window.Android ? 'حصلت مشكلة فى تشغيل التلاوة — جرّب تانى' : 'تعذّر تشغيل آية — تم تخطّيها');
       eng.tries = 0;
       var idle = eng.els[1 - eng.cur];
       if (idle) { loadInto(idle, nx.s, nx.a, player.rec); eng.cur = 1 - eng.cur; player.s = nx.s; player.a = nx.a; playing = true; try { eng.els[eng.cur].play(); } catch (e) {} engWatchStart(); preloadNext(player.s, player.a, player.rec, player.mode); renderPlayer(); return; }
     }
     playing = false; renderPlayer(); A.render();
-    A.toast('تعذّر تحميل التلاوة — تحقّق من اتصالك بالإنترنت');
+    A.toast(window.Android
+      ? (typeof navigator !== 'undefined' && navigator.onLine === false
+          ? 'التلاوة دى مش محمّلة على جهازك — نزّلها الأول وشغّلها من غير نت'
+          : 'مش قادر أشغّل التلاوة دلوقتى — جرّب تانى')
+      : 'تعذّر تحميل التلاوة — تحقّق من اتصالك بالإنترنت');
   }
   function elementPlay(s, a, rec, mode, seek) {
     /* one stream only: whatever the scheduler had is stopped first, and the
@@ -1820,6 +1824,8 @@
   }
   function ensureSurahAudio(cb) {
     if (window.SURAH_AUDIO || saDone) { if (cb) cb(!!window.SURAH_AUDIO); return; }
+    /* ١.١٣.٢٠٢ — من غير نت: ما نستناش تحميل ملف الروابط */
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) { if (cb) cb(false); return; }
     if (saReq) { if (cb) saReq.push(cb); return; }
     saReq = cb ? [cb] : [];
     loadScriptOnce('data/times/surah-audio.js', function (ok) {
@@ -1924,7 +1930,11 @@
       /* أول مرة مع القارئ ده: بنجيب جدول توقيتاته الأول وبعدين نعيد التشغيل،
          عشان التظليل والقفز يبقوا على الآية الصح من أول ضغطة */
       var rq = RECITERS[rec] || {};
-      if (rq.mq && !mqSeq[mqKey(rq, s)] && !mqFail[mqKey(rq, s)]) {
+      /* ١.١٣.٢٠٢ — من غير نت مفيش فايدة من انتظار توقيتات القارئ: بنشغّل
+         الملف المحمّل على طول (تلاوة كاملة من غير تحديد آية) بدل ما الشاشة
+         تقف على «بنجهّز توقيتات القارئ…» وما يحصلش تشغيل */
+      var offlineNow = (typeof navigator !== 'undefined' && navigator.onLine === false);
+      if (!offlineNow && rq.mq && !mqSeq[mqKey(rq, s)] && !mqFail[mqKey(rq, s)]) {
         try { A.toast('بنجهّز توقيتات القارئ…'); } catch (e) {}
         var mySeqMq = ++playSeq;
         mqEnsure(rec, s, function () {
@@ -1934,7 +1944,7 @@
         });
         return;
       }
-      if (!tmap && (rq.tkey || rq.gid) && !timesFail[String(rq.tkey || rq.gid)]) {
+      if (!offlineNow && !tmap && (rq.tkey || rq.gid) && !timesFail[String(rq.tkey || rq.gid)]) {
         try { A.toast('بنجهّز توقيتات القارئ…'); } catch (e) {}
         /* لو المستخدم غيّر القارئ أو الآية قبل ما الجدول يوصل، البلاغ القديم
            ما يشغّلش حاجة — بنقارن الرقم التسلسلي للطلب */

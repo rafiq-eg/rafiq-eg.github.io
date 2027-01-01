@@ -42,7 +42,9 @@
       d.setAttribute('role', 'status');
       d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#8A1F1F;color:#fff;' +
         'font:600 13px/1.7 Tajawal,system-ui,sans-serif;padding:10px 14px;text-align:center;direction:rtl';
-      d.textContent = 'الوضع ده مش بيحفظ: المتصفح رافض التخزين المحلي، فأي تعديل هيضيع لما تقفل الصفحة.';
+      d.textContent = inApp()
+        ? 'الوضع ده مش بيحفظ: التخزين الداخلى للتطبيق مش متاح، فأى تعديل هيضيع لما تقفل التطبيق.'
+        : 'الوضع ده مش بيحفظ: المتصفح رافض التخزين المحلي، فأي تعديل هيضيع لما تقفل الصفحة.';
       document.body.appendChild(d);
     } catch (e) {}
   }
@@ -1433,9 +1435,13 @@
   App.busyRun = busyRun;
 
   /* رسالة خطأ بتقول السبب: إذن، شبكة، تخزين، ملف غلط، أو إلغاء المستخدم */
+  /* ١.١٣.٢٠٣ — التطبيق مالوش «متصفح» ولا «موقع»: كل نص بيطلع بشكل مخصص
+     جوه التطبيق بنفس هوية الشاشة (قرار خالد) */
+  function inApp() { try { return !!(window.Android && (window.Android.dlScan || window.Android.dlLocal)); } catch (e) { return false; } }
   function errText(kind) {
     var m = {
-      perm: 'محتاج إذن من المتصفح الأول — افتح إعدادات الموقع واسمح بالوصول',
+      perm: inApp() ? 'محتاج إذن الوصول — اسمح بيه من إعدادات التطبيق وجرّب تاني'
+                    : 'محتاج إذن من المتصفح الأول — افتح إعدادات الموقع واسمح بالوصول',
       net: 'مفيش اتصال بالإنترنت — جرّب لما الشبكة ترجع',
       storage: 'مساحة التخزين على جهازك مليانة — امسح شوية بيانات وجرّب تاني',
       file: 'الملف مش صالح — تأكد إنه نسخة من رفيق',

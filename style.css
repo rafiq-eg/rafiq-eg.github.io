@@ -2635,7 +2635,8 @@ body.player-open #s-mushaf .mpage,body.player-open #s-mushaf .mbody{padding-bott
 .dt-sel:focus{border-color:var(--teal);outline:none}
 
 /* ---------- تبويبات الإعدادات ---------- */
-.mtabs{display:flex;gap:6px;padding:2px 18px 12px;position:sticky;top:0;z-index:8;background:var(--bg1,#F2F6F3)}
+.mtabs{display:flex;gap:6px;padding:2px 18px 12px;position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:var(--bg1,#F2F6F3)}
+/* ١.١٣.٢٠١ — شريط التابات الملزوق كان بيعدى تحت شريط حالة الموبايل فى التطبيق (كان شكله شريط متصفح فوق الشاشة). بقى يقف تحت الشريط. */
 .mtab{flex:1 1 0;min-width:0;font-family:inherit;font-size:12.5px;font-weight:700;line-height:1;
   padding:10px 4px;border-radius:13px;border:1px solid var(--line);background:var(--card);
   color:var(--muted);cursor:pointer;white-space:nowrap;text-align:center;
