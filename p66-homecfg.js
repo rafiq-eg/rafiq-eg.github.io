@@ -672,7 +672,8 @@
       if (!v) return;
       var c = cfg();
       try { v.loop = !!c.loop; } catch (e) {}
-      try { v.muted = !c.sound; v.volume = c.sound ? 1 : 0; } catch (e) {}
+      /* ١.١٣.١٩٥ — الفيديو مكتوم دايمًا: الصوت من عنصر <audio> المستقل */
+      try { v.muted = true; v.volume = 0; } catch (e) {}
       if (!c.auto) { try { v.pause(); } catch (e) {} }
     },
     tick: function () {

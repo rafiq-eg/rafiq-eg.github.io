@@ -574,8 +574,8 @@
        button has to speak for every clip in the document, never just the first */
     /* الصوت بقى لعنصر <audio> الواحد — الزرار بيتحكم فيه هو بس */
     vids: function () {
-      if (cardAudio) return [cardAudio];
-      return document.querySelectorAll('[data-cardvid][data-active]');
+      /* ١.١٣.١٩٥ — الفيديوهات مالهاش صوت خلاص: الزرار بيتكلم مع عنصر <audio> بس */
+      return cardAudio ? [cardAudio] : [];
     },
     vid: function () { var vs = this.vids(); return vs.length ? vs[0] : null; },
     paint: function () {
@@ -598,6 +598,13 @@
     /* keeps a single clip alive and matches it to the button's state */
     one: function (v) {
       if (!v) return;
+      /* ١.١٣.١٩٥ — حزام أمان: لو وصل هنا فيديو بالغلط، ما يتفتحش صوته أبدًا */
+      if (v.tagName === 'VIDEO') {
+        if (!v.muted) v.muted = true;
+        try { v.volume = 0; } catch (e) {}
+        if (v.paused) { try { var pv = v.play(); if (pv && pv.catch) pv.catch(function () {}); } catch (e) {} }
+        return;
+      }
       if (!v.hasAttribute('data-ab') && !v.loop) v.loop = true;
       var wm = !this.on;
       if (v.muted !== wm) v.muted = wm;
@@ -957,8 +964,8 @@
           if (host) host.setAttribute('data-src', vs);
           setCardSrc(vs);
           if (cardEl) {
-            cardEl.muted = !App.cardSound.on;
-            try { cardEl.volume = App.cardSound.on ? 1 : 0; } catch (e) {}
+            /* ١.١٣.١٩٥ — الفيديو مكتوم دايمًا */
+            try { cardEl.muted = true; cardEl.volume = 0; } catch (e) {}
             try { var pr2 = cardEl.play(); if (pr2 && pr2.catch) pr2.catch(function () {}); } catch (e) {}
           }
           if (hs[q] === document.querySelector('.screen.on .hero')) startClipLoop();
@@ -1010,15 +1017,20 @@
      unmuted, the spare is muted and at volume 0, and the switch only ever
      touches the element itself. */
   function applySound() {
-    var vs = registrySync();
+    /* ١.١٣.١٩٥ — الصوت من عنصر <audio> الواحد بس. مسارات الصوت اتشالت من
+       ملفات الفيديو نفسها بـ-an، وهنا بنقفل أى طريق يفتح صوتها تانى. */
+    registrySync();
+    var vs = document.querySelectorAll('[data-cardvid]');
     for (var i = 0; i < vs.length; i++) {
-      var v = vs[i];
-      var active = v.hasAttribute('data-active');
-      var want = (cardSound.on && active);
-      if (v.muted !== !want) v.muted = !want;
-      var wv = want ? 1 : 0;
-      if (v.volume !== wv) { try { v.volume = wv; } catch (e) {} }
+      if (!vs[i].muted) vs[i].muted = true;
+      if (vs[i].volume !== 0) { try { vs[i].volume = 0; } catch (e) {} }
     }
+    var a = cardAudio;
+    if (!a) return;
+    var wm = !cardSound.on;
+    if (a.muted !== wm) a.muted = wm;
+    var wv = cardSound.on ? 1 : 0;
+    if (a.volume !== wv) { try { a.volume = wv; } catch (e) {} }
   }
   App.applySound = applySound;
 
@@ -1034,10 +1046,15 @@
     var vs = document.querySelectorAll('video, audio');
     for (var i = 0; i < vs.length; i++) {
       var m = vs[i];
-      var isCard = m.hasAttribute && m.hasAttribute('data-cardvid');
-      var active = isCard && m.hasAttribute('data-active');
-      m.muted = !keep || (isCard && !active);
-      try { m.volume = (keep && (!isCard || active)) ? 1 : 0; } catch (e) {}
+      /* ١.١٣.١٩٥ — الفيديو مكتوم دايمًا وبيفضل شغال: لما الصوت يتكتم الصورة
+         ما بتتجمدش (ده اللى كان بيحصل قبل كده)، وعنصر الصوت هو اللى بيسمع الأمر */
+      if (m.tagName === 'VIDEO') {
+        if (!m.muted) m.muted = true;
+        if (m.volume !== 0) { try { m.volume = 0; } catch (e) {} }
+        continue;
+      }
+      m.muted = !keep;
+      try { m.volume = keep ? 1 : 0; } catch (e) {}
       if (!keep) { try { m.pause(); } catch (e) {} }
     }
     /* the native side repeats this command in every live WebView; when the
@@ -1136,8 +1153,9 @@
     setActive(act);
     if (act) {
       act.loop = false;               /* اللف بالتبديل A/B */
-      act.muted = !cardSound.on;
-      try { act.volume = cardSound.on ? 1 : 0; } catch (e) {}
+      /* ١.١٣.١٩٥ — مفيش صوت من الفيديو خالص */
+      act.muted = true;
+      try { act.volume = 0; } catch (e) {}
       if (act.paused) playEl(act);
     }
     startDrawing();
@@ -1150,22 +1168,17 @@
     if (swapping) return;          /* سايبين التبديل يخلّص (٤٥ms) قبل أى تطهير */
     var vs = registrySync();
     var playing = 0, audible = 0, i, v;
+    /* ١.١٣.١٩٥ — كل فيديو مكتوم دايمًا (مفيش مسار صوت فيه أصلاً)؛ الحراسة
+       بقت على إن عنصر واحد بس شغال، وإن مفيش صوت طالع من فيديو */
     for (i = 0; i < vs.length; i++) {
       v = vs[i];
-      if (!v.paused) playing++;
-      if (!v.paused && !v.muted && v.volume > 0) audible++;
-    }
-    for (i = 0; i < vs.length; i++) {
-      v = vs[i];
-      if (!v.hasAttribute('data-active')) {
-        if (!v.paused) { try { v.pause(); } catch (e) {} }
-        if (!cardSound.on) { if (!v.muted) v.muted = true; if (v.volume !== 0) { try { v.volume = 0; } catch (e) {} } }
-      else { if (v.muted) v.muted = false; if (v.volume !== 1) { try { v.volume = 1; } catch (e) {} } }
-        continue;
-      }
       if (!v.muted) v.muted = true;
       if (v.volume !== 0) { try { v.volume = 0; } catch (e) {} }
+      if (!v.paused) playing++;
+      if (!v.hasAttribute('data-active') && !v.paused) { try { v.pause(); } catch (e) {} }
     }
+    var ca = cardAudio;
+    if (ca && !ca.paused && !ca.muted && ca.volume > 0) audible++;
     window.__clipAudit = { playing: playing, audible: audible };
     applySound();
   }
