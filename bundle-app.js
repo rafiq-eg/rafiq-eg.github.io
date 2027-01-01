@@ -672,7 +672,12 @@
 
   /* One looping video per period; its own audio is the card's sound. Nothing
      renders until the videos are dropped in and CARD_VIDEO points at them. */
+  /* ١.١٣.١٩٠ — الفيديوهات متشالة من التشغيل (قرار خالد ١ يناير): الكارت
+     بيفضل بشكله بمشهد ثابت للصلاة الحالية، من غير فيديو ولا زرار صوت.
+     الملفات لسه فى الريبو زى ما هى. الرجوع بسطر واحد: خلى CARD_VIDEO_OFF=false. */
+  var CARD_VIDEO_OFF = true;
   function cardVideo() {
+    if (CARD_VIDEO_OFF) return '';
     /* إعدادات الشاشة الرئيسية: لو المستخدم ظبّط مقاطع، بتاخد الأولوية على
        خريطة CARD_VIDEO الافتراضية (وفيها نافذة الجمعة) */
     var src = '';
@@ -687,6 +692,7 @@
   }
 
   function soundBtn() {
+    if (CARD_VIDEO_OFF) return '';
     return '<button class="snd' + (cardSound.on ? ' on' : '') + '" data-snd type="button" aria-pressed="' +
       (cardSound.on ? 'true' : 'false') + '" aria-label="' + (cardSound.on ? 'إيقاف الصوت' : 'تشغيل الصوت') +
       '" data-act="cardSoundTap">' +
@@ -9618,7 +9624,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.189';
+  var VERSION = '1.13.190';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 

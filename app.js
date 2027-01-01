@@ -671,7 +671,12 @@
 
   /* One looping video per period; its own audio is the card's sound. Nothing
      renders until the videos are dropped in and CARD_VIDEO points at them. */
+  /* ١.١٣.١٩٠ — الفيديوهات متشالة من التشغيل (قرار خالد ١ يناير): الكارت
+     بيفضل بشكله بمشهد ثابت للصلاة الحالية، من غير فيديو ولا زرار صوت.
+     الملفات لسه فى الريبو زى ما هى. الرجوع بسطر واحد: خلى CARD_VIDEO_OFF=false. */
+  var CARD_VIDEO_OFF = true;
   function cardVideo() {
+    if (CARD_VIDEO_OFF) return '';
     /* إعدادات الشاشة الرئيسية: لو المستخدم ظبّط مقاطع، بتاخد الأولوية على
        خريطة CARD_VIDEO الافتراضية (وفيها نافذة الجمعة) */
     var src = '';
@@ -686,6 +691,7 @@
   }
 
   function soundBtn() {
+    if (CARD_VIDEO_OFF) return '';
     return '<button class="snd' + (cardSound.on ? ' on' : '') + '" data-snd type="button" aria-pressed="' +
       (cardSound.on ? 'true' : 'false') + '" aria-label="' + (cardSound.on ? 'إيقاف الصوت' : 'تشغيل الصوت') +
       '" data-act="cardSoundTap">' +
@@ -922,24 +928,55 @@
 
   /* ---------- the frames, drawn on a canvas ---------- */
   var drawOn = false;
-  function drawFrame() {
-    if (!drawOn) return;
+  /* الرسم على الكانفس بياخد وقته على الموبايل: كل فريم بيتعاد رسمه بالكامل.
+     قبل كده كان بيترسم ٦٠ مرة فى الثانية حتى لو الفيديو ٣٠ فريم — ده اللى
+     كان بيخلى الفيديو والصوت يقطعوا. دلوقتى بنرسم فريم واحد لكل فريم فيديو
+     جديد (requestVideoFrameCallback)، وبنوقف خالص لو الصفحة فى الخلفية أو
+     مش شاشة الرئيسية، وبنحدّ الـdpr عشان الرسم يبقى أرخص. */
+  var drawStop = null;
+  function drawOnce() {
     var band = document.querySelector('.screen.on .vid-band');
-    if (band) {
-      var cv = band.querySelector('[data-cardcanvas]');
-      var act = band.querySelector('[data-cardvid]');
-      if (cv && act && act.readyState >= 2) {
-        var dpr = Math.min(window.devicePixelRatio || 1, 2);
-        var w = Math.round(cv.clientWidth * dpr) || 1;
-        var h = Math.round(cv.clientHeight * dpr) || 1;
-        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-        var c2 = cv.getContext('2d');
-        try { c2.drawImage(act, 0, 0, cv.width, cv.height); } catch (e) {}
-      }
-    }
-    var req = window.requestAnimationFrame;
-    if (req) req(drawFrame); else setTimeout(drawFrame, 33);
+    if (!band) return;
+    var cv = band.querySelector('[data-cardcanvas]');
+    var act = band.querySelector('[data-cardvid]');
+    if (!cv || !act || act.readyState < 2) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    var w = Math.round(cv.clientWidth * dpr) || 1;
+    var h = Math.round(cv.clientHeight * dpr) || 1;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    var c2 = cv.getContext('2d');
+    try { c2.drawImage(act, 0, 0, cv.width, cv.height); } catch (e) {}
   }
+  function drawLoop() {
+    if (!drawOn) { drawStop = null; return; }
+    drawOnce();
+    var band = document.querySelector('.screen.on .vid-band');
+    var act = band && band.querySelector('[data-cardvid]');
+    if (document.hidden || !act) { drawStop = setTimeout(drawLoop, 250); return; }
+    if (act.requestVideoFrameCallback) {
+      act.__rvfc = act.requestVideoFrameCallback(drawLoop);
+      drawStop = null;
+    } else {
+      drawStop = setTimeout(drawLoop, 33);
+    }
+  }
+  function drawFrame() { if (!drawOn || drawStop) return; drawStop = 1; drawLoop(); }
+  function stopDrawing() {
+    drawOn = false;
+    if (drawStop && typeof drawStop === 'number') clearTimeout(drawStop);
+    drawStop = null;
+    var band = document.querySelector('.screen.on .vid-band');
+    var act = band && band.querySelector('[data-cardvid]');
+    if (act && act.cancelVideoFrameCallback && act.__rvfc) {
+      try { act.cancelVideoFrameCallback(act.__rvfc); } catch (e) {}
+      act.__rvfc = null;
+    }
+  }
+  App.stopDrawing = stopDrawing;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) return;
+    if (drawOn && !drawStop) drawFrame();
+  });
   function startDrawing() {
     if (drawOn) return;
     drawOn = true;
