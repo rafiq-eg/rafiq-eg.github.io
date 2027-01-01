@@ -625,6 +625,12 @@
         v.addEventListener('stalled', resume);
         v.addEventListener('suspend', resume);
       }
+      /* ١.١٣.١٩٦ — صوت الكارت مبيشتغلش وهو مش على الشاشة: أى شاشة تانية
+         مالهاش صوت غير صوتها هى */
+      if (!document.querySelector('.screen.on .vid-band [data-cardhost]')) {
+        if (!v.paused) { try { v.pause(); } catch (e) {} }
+        return;
+      }
       if (v.paused) { try { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
     },
     set: function (on) {
@@ -1066,6 +1072,18 @@
   }
   window.applyAppMute = function (on) { mediaMute(on, true); };
   App.mediaMute = mediaMute;
+
+  /* ١.١٣.١٩٦ — حزام أمان عام لكل فيديو فى أى شاشة: لو أى كود (حالى أو جى)
+     حاول يشغّل فيديو بصوت، بنقفله فى نفس اللحظة. مسارات الصوت مش موجودة
+     أصلاً فى ملفات الفيديو، وده بيمنع أى طريق تانى يفتح صوت. */
+  function videoGuard(el) {
+    if (!el || el.tagName !== 'VIDEO') return;
+    if (!el.muted) { try { el.muted = true; } catch (e) {} }
+    if (el.volume !== 0) { try { el.volume = 0; } catch (e) {} }
+  }
+  App.videoGuard = videoGuard;
+  document.addEventListener('play', function (e) { videoGuard(e.target); }, true);
+  document.addEventListener('volumechange', function (e) { videoGuard(e.target); }, true);
 
   /* ---------- the frames, drawn on a canvas ---------- */
   var drawOn = false;
@@ -1648,6 +1666,9 @@
     for (var i = 0; i < secs.length; i++) secs[i].classList.remove('on');
     var el = document.getElementById('s-' + name);
     if (el) el.classList.add('on');
+    /* ١.١٣.١٩٦ — أول ما نسيب الرئيسية صوت الكارت بيتوقف فى نفس اللحظة،
+       مش بعد ثانية لما العدّاد يلاحظ */
+    if (name !== 'home' && window.App && App.cardSound) { try { App.cardSound.pause(); } catch (e) {} }
     fullscreenFor(name);
     /* the reading view carries its own icon bar, so the app-wide nav steps out */
     document.body.classList.toggle('in-mushaf', name === 'mushaf');
