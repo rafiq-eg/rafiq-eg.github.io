@@ -4097,6 +4097,41 @@
      عشان التظليل يتبع الصوت حتى لو القارئ أعاد الآية. */
   var MQ_API = 'https://api.mp3quran.net/v4/recitations/';
   var mqReq = {}, mqAudio = {}, mqSeq = {}, mqFail = {};
+  /* ١.١٣.١٩٩ — توقيتات القارئ ورابط سورته بيتحفظوا على الجهاز: من غيرهم
+     التشغيل أوفلاين كان بيطلب الـAPI تانى ويفشل */
+  var MQ_STORE_KEY = 'rafiq.mq.v1';
+  function mqStoreSave() {
+    try {
+      var o = {};
+      for (var k in mqAudio) if (mqAudio.hasOwnProperty(k)) { o[k] = o[k] || {}; o[k].url = mqAudio[k]; }
+      for (var k2 in mqSeq) if (mqSeq.hasOwnProperty(k2)) {
+        var a = mqSeq[k2], st = [];
+        for (var i = 0; i < a.length; i++) st.push(a[i][0]);
+        o[k2] = o[k2] || {}; o[k2].starts = st;
+      }
+      localStorage.setItem(MQ_STORE_KEY, JSON.stringify(o));
+    } catch (e) {}
+  }
+  function mqStoreLoad() {
+    try {
+      var o = JSON.parse(localStorage.getItem(MQ_STORE_KEY) || '{}') || {};
+      for (var k in o) {
+        if (!o.hasOwnProperty(k)) continue;
+        var e = o[k] || {};
+        if (e.url && !mqAudio[k]) mqAudio[k] = e.url;
+        if (e.starts && e.starts.length && !mqSeq[k]) {
+          var st = e.starts, seq = [];
+          for (var i = 0; i < st.length; i++) seq.push([st[i], i, (i + 1 < st.length ? st[i + 1] : null)]);
+          mqSeq[k] = seq;
+          var p = String(k).split(':');
+          var tk = 'mq-' + p[0];
+          window.RAFIQ_TIMES = window.RAFIQ_TIMES || {};
+          window.RAFIQ_TIMES[tk] = window.RAFIQ_TIMES[tk] || {};
+          window.RAFIQ_TIMES[tk][String(+p[1])] = st;
+        }
+      }
+    } catch (e) {}
+  }
   function mqKey(r, s) { return r.mq + ':' + (s + 1); }
   function mqSeqOf(rec, s) {
     var r = RECITERS[rec] || {};
@@ -4137,13 +4172,80 @@
       window.RAFIQ_TIMES[tkey] = window.RAFIQ_TIMES[tkey] || {};
       window.RAFIQ_TIMES[tkey][String(s + 1)] = starts;
       mqSeq[key] = seq;
+      try { mqStoreSave(); } catch (e) {}   /* ١.١٣.١٩٩ — تتساب للأوفلاين */
       try { syncHave(); } catch (e) {}
       done(true);
     }).catch(function () { done(false); });
   }
   App.mqEnsure = mqEnsure;
+  /* ---------- ١.١٣.١٩٩ — أوفلاين حقيقى للسور ----------
+     المشكلة اللى خالد بيشوفها: التنزيل بيتم، وبعدين من غير نت بيقول «خطأ فى
+     الاتصال». السبب إن رابط ملف السورة عند قرّاء mp3quran كان بيتحل من الـAPI
+     فى الذاكرة بس، وكذلك توقيتات الآيات: أول ما الصفحة تتفتح من غير نت
+     (أو الـAPI يفشل) الرابط يبقى فاضى، فالمشغّل يطلب ملف من غير عنوان.
+     الحل: بنخزّن كل رابط سورة اتحمّل أو اتشغّل، وبنبنى الخريطة دى من الكاش
+     نفسه كمان — فالتنزيلات القديمة (قبل التحديث) بتشتغل برضه. */
+  var DL_MAP_KEY = 'rafiq.dl.map.v1';
+  var dlMap = null;
+  function dlMapRead() {
+    if (dlMap) return dlMap;
+    try { dlMap = JSON.parse(localStorage.getItem(DL_MAP_KEY) || '{}') || {}; } catch (e) { dlMap = {}; }
+    return dlMap;
+  }
+  function dlMapSet(dir, surah, url) {
+    if (!dir || !surah || !url) return;
+    var m = dlMapRead(), k = dir + '|' + surah;
+    if (m[k] === url) return;
+    m[k] = url;
+    try { localStorage.setItem(DL_MAP_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function dlMapGet(dir, surah) { return dlMapRead()[dir + '|' + surah] || ''; }
+  App.dlMap = { get: dlMapGet, set: dlMapSet, all: dlMapRead };
+  /* خريطة من الكاش: أى ملف محمّل قبل التحديث بنعرف رابطه من اسمه */
+  function dlMapScan() {
+    if (!(window.caches)) return;
+    caches.open('atr-offline-audio').then(function (c) { return c.keys(); }).then(function (keys) {
+      var SA = (window.SURAH_AUDIO && window.SURAH_AUDIO.reciters) || null, rev = null;
+      if (SA) {
+        rev = {};
+        for (var k in SA) {
+          if (!SA.hasOwnProperty(k)) continue;
+          var rc = RECITERS[+k]; if (!rc) continue;
+          var us = SA[k].urls || {};
+          for (var sq in us) if (us.hasOwnProperty(sq)) rev[us[sq]] = rc.dir + '|' + sq;
+        }
+      }
+      for (var i = 0; i < keys.length; i++) {
+        var u = keys[i].url, path = u.split('?')[0], m, j;
+        m = /\/recitations\/(\d+)-(\d+)\.mp3$/.exec(path);
+        if (m) {
+          for (j = 0; j < RECITERS.length; j++) if (RECITERS[j].src === 'golden' && +RECITERS[j].gid === +m[1]) { dlMapSet(RECITERS[j].dir, +m[2], u); webFull[RECITERS[j].dir] = webFull[RECITERS[j].dir] || {}; webFull[RECITERS[j].dir][String(+m[2])] = 1; }
+          continue;
+        }
+        m = /\/data\/([^/]+)\/(\d{3})(\d{3})\.mp3$/.exec(path);
+        if (m) {
+          for (j = 0; j < RECITERS.length; j++) if ((RECITERS[j].eaDir || RECITERS[j].dir) === m[1]) dlMapSet(RECITERS[j].dir, +m[2], u);
+          continue;
+        }
+        m = /\/audio\/([^/]+)\/r1\/(\d{3})\.mp3$/.exec(path);
+        if (m) {
+          for (j = 0; j < RECITERS.length; j++) {
+            var rr = RECITERS[j], mqd = rr.mq ? String(rr.mq).split('/')[0] : '';
+            if (mqd === m[1] || rr.dir === m[1]) { dlMapSet(rr.dir, +m[2], u); webFull[rr.dir] = webFull[rr.dir] || {}; webFull[rr.dir][String(+m[2])] = 1; }
+          }
+          continue;
+        }
+        if (rev && rev[u]) { var pr = rev[u].split('|'); dlMapSet(pr[0], +pr[1], u); webFull[pr[0]] = webFull[pr[0]] || {}; webFull[pr[0]][String(+pr[1])] = 1; }
+      }
+    }).catch(function () {});
+  }
+  App.dlMapScan = dlMapScan;
+
   function surahUrl(rec, s) {
     var r = RECITERS[rec] || {}, n = pad3(s + 1);
+    /* ١.١٣.١٩٩ — الملف اللى على الجهاز رابطه معروف دايمًا، حتى بدون نت */
+    var cu = dlMapGet(r.dir, s + 1);
+    if (cu) return cu;
     /* mp3quran: الرابط بييجى من الـAPI نفسه (سيرفرات مختلفة لكل تلاوة) */
     if (r.mq) { var mu = mqAudio[mqKey(r, s)]; if (mu) return mu; }
     /* القارئ اللى لزقناه بنفسنا: الملف على موقعنا مش على CDN */
@@ -4211,8 +4313,24 @@
         else if (rc.prim === 'cdn' && rc.cdn) pats.push({ dir: rc.dir, re: new RegExp('^' + escRe(GQ + rc.cdn) + '(\\d+)\\.mp3$'), gq: true });
         else pats.push({ dir: rc.dir, re: new RegExp('^' + escRe('https://everyayah.com/data/' + (rc.eaDir || rc.dir) + '/') + '(\\d{3})(\\d{3})\\.mp3$'), gq: false });
       }
+      /* ١.١٣.١٩٩ — روابط كتير كانت مش معروفة هنا (mp3quran و SURAH_AUDIO)،
+         فالسورة المحمّلة كانت بتظهر «مش محمّلة» والزرار يقول «تحميل» تانى.
+         دلوقتى بنعتمد على خريطة التنزيل (dlMap) الأول، وبنغطى الشكلين دول. */
+      var rev = null;
+      try {
+        var SA2 = window.SURAH_AUDIO && window.SURAH_AUDIO.reciters;
+        if (SA2) {
+          rev = {};
+          for (var kk in SA2) {
+            if (!SA2.hasOwnProperty(kk)) continue;
+            var rc2 = RECITERS[+kk]; if (!rc2) continue;
+            var us2 = SA2[kk].urls || {};
+            for (var sq2 in us2) if (us2.hasOwnProperty(sq2)) rev[us2[sq2]] = rc2.dir + '|' + sq2;
+          }
+        }
+      } catch (e) { rev = null; }
       for (var i = 0; i < keys.length; i++) {
-        var u = keys[i].url;
+        var u = keys[i].url, hit = false;
         for (var p = 0; p < pats.length; p++) {
           var m = pats[p].re.exec(u);
           if (!m) continue;
@@ -4220,13 +4338,31 @@
           if (!s) continue;
           out[pats[p].dir] = out[pats[p].dir] || {};
           out[pats[p].dir][s] = (out[pats[p].dir][s] || 0) + 1;
+          hit = true;
           break;
+        }
+        if (hit) continue;
+        var mm = /\/audio\/([^/]+)\/r1\/(\d{3})\.mp3$/.exec(u.split('?')[0]);
+        if (mm) {
+          for (var rr2 = 0; rr2 < RECITERS.length; rr2++) {
+            var r3 = RECITERS[rr2], md = r3.mq ? String(r3.mq).split('/')[0] : '';
+            if (md === mm[1] || r3.dir === mm[1]) { out[r3.dir] = out[r3.dir] || {}; out[r3.dir][+mm[2]] = (out[r3.dir][+mm[2]] || 0) + 1; webFull[r3.dir] = webFull[r3.dir] || {}; webFull[r3.dir][String(+mm[2])] = 1; hit = true; }
+          }
+        }
+        if (hit) continue;
+        if (rev && rev[u]) {
+          var pv = rev[u].split('|');
+          out[pv[0]] = out[pv[0]] || {};
+          out[pv[0]][+pv[1]] = (out[pv[0]][+pv[1]] || 0) + 1;
+          webFull[pv[0]] = webFull[pv[0]] || {};
+          webFull[pv[0]][String(+pv[1])] = 1;
         }
       }
       return out;
     }).catch(function () { return null; });
   }
   var webFiles = {}, webScanning = false, webRendered = null;
+  var webFull = {};   /* ١.١٣.١٩٩ — dir -> {surah:1} للسور اللى محفوظة كملف سورة واحد */
   function webRefresh(after) {
     if (webScanning) return;
     webScanning = true;
@@ -4299,7 +4435,13 @@
     var coverage = (window.AUDIO_PARTIAL || {})[RECITERS[rec].dir];
     return coverage ? (coverage[surah] || []) : null;
   }
-  function dlHave(rec, surah) { return (dlFiles[RECITERS[rec].dir] || {})[String(surah)] || 0; }
+  /* ١.١٣.١٩٩ — ملف سورة واحد = السورة كاملة، حتى لو القارئ عنده مصدر آية-بآية:
+     الصف كان بيفضل «متابعة» للأبد رغم إن الملف محمّل وشغال */
+  function dlHave(rec, surah) {
+    var dir = RECITERS[rec].dir, h = (dlFiles[dir] || {})[String(surah)] || 0;
+    if (h && webFull[dir] && webFull[dir][String(surah)]) return Math.max(h, dlNeed(rec, surah));
+    return h;
+  }
   function dlNeed(rec, surah) {
     var _r0 = RECITERS[rec] || {};
     if (isSurahMode(rec) && !(_r0.qbase || _r0.cdn || _r0.prim || _r0.eaDir)) return 1;
@@ -4408,7 +4550,20 @@
     var key = RECITERS[rec].dir + '|' + surah;
     if (dlJobs[key]) return;
     var urls = webUrls(rec, surah);
-    if (!urls.length) { A.toast('التنزيل غير متاح لهذا القارئ'); return; }
+    if (!urls.length) {
+      /* ١.١٣.١٩٩ — قرّاء mp3quran رابطهم بييجى من الـAPI: لازم نجيبه الأول،
+         قبل كده زرار التنزيل كان بيرد «التنزيل غير متاح لهذا القارئ» */
+      var r0 = RECITERS[rec] || {};
+      if (r0.mq && isSurahMode(rec) && !dlJobs[key]) {
+        A.toast('بنجهّز القارئ…');
+        mqEnsure(rec, surah - 1, function (ok) {
+          if (ok) { webStart(rec, surah); return; }
+          A.toast('تعذّر تجهيز القارئ — اتأكد من الاتصال وجرّب تاني');
+        });
+        return;
+      }
+      A.toast('التنزيل غير متاح لهذا القارئ'); return;
+    }
     var job = { bytes: 0, total: urls.length, done: 0, failed: 0, cancelled: false, tick: 0 };
     dlJobs[key] = job;
     A.toast('بدأ تحميل ' + surahName(surah - 1));
@@ -4438,6 +4593,8 @@
             if (Date.now() - job.tick > 250) { job.tick = Date.now(); dlPaint(); }
           }).then(function () { return true; });
         });
+        /* ١.١٣.١٩٩ — نسجّل رابط كل ملف اتحمّل، فالتشغيل أوفلاين ما يحتاجش الـAPI */
+        go.then(function (ok) { if (ok) { try { dlMapSet(RECITERS[rec].dir, surah, u); } catch (e) {} } });
         go.catch(function () { job.failed++; }).then(function () {
           job.done++;
           if (dlJobs[key] !== job) return;
@@ -8625,6 +8782,11 @@
   App.ovlAlerts = function () {
     A.openSheet('<h3>التنبيهات</h3><div class="cmt-b" style="padding:8px 0;line-height:1.9">لا توجد تنبيهات حاليًا. ستظهر هنا تنبيهات الورد والختمة والتذكيرات.</div>');
   };
+
+  /* ١.١٣.١٩٩ — نستعيد روابط السور وتوقيتاتها من الجهاز، ونبنى خريطة الكاش،
+     فالتلاوة المحمّلة بتشتغل من غير نت من أول فتحة. */
+  try { mqStoreLoad(); } catch (e) {}
+  try { dlMapScan(); } catch (e) {}
 })();
 
 ;
@@ -9872,7 +10034,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.198';
+  var VERSION = '1.13.199';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
