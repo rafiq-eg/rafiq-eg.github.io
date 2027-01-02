@@ -1440,12 +1440,15 @@
   function inApp() { try { return !!(window.Android && (window.Android.dlScan || window.Android.dlLocal)); } catch (e) { return false; } }
   /* ١.١٣.٢٠٤ — TX(نص الويب, نص التطبيق): التطبيق مالوش «متصفح» ولا «موقع» */
   function TX(web, app) { return inApp() ? app : web; }
-  try { App.inApp = inApp; App.TX = TX; } catch (e) {}
+  /* ١.١٣.٢٠٥ — قرار خالد: رسايل الويب (اتصال/كاش/موقع) مابتظهرش فى التطبيق
+     خالص — لا بنفس الصياغة ولا بغيرها. التطبيق بيشتغل أو يعمل fallback بصمت. */
+  function sayWeb(web) { if (inApp()) return; try { toast(web); } catch (e) {} }
+  try { App.inApp = inApp; App.TX = TX; App.sayWeb = sayWeb; } catch (e) {}
   function errText(kind) {
     var m = {
       perm: inApp() ? 'محتاج إذن الوصول — اسمح بيه من إعدادات التطبيق وجرّب تاني'
                     : 'محتاج إذن من المتصفح الأول — افتح إعدادات الموقع واسمح بالوصول',
-      net: 'مفيش اتصال بالإنترنت — جرّب لما الشبكة ترجع',
+      net: inApp() ? 'حصلت مشكلة — جرّب تانى' : 'مفيش اتصال بالإنترنت — جرّب لما الشبكة ترجع',
       storage: 'مساحة التخزين على جهازك مليانة — امسح شوية بيانات وجرّب تاني',
       file: 'الملف مش صالح — تأكد إنه نسخة من رفيق',
       cancel: 'اتلغت العملية',
@@ -1952,6 +1955,7 @@
   App.netMark = function (ok) { netDown = !ok; };
   App.netOffline = netIsOffline;
   function netNote() {
+    if (inApp()) return '';            /* ١.١٣.٢٠٥ — مفيش إشعار اتصال فى التطبيق */
     if (!netIsOffline()) return '';
     var msg = NET_NEEDS[current];
     if (!msg) return '';

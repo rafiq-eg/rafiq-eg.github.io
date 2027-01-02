@@ -1441,12 +1441,15 @@
   function inApp() { try { return !!(window.Android && (window.Android.dlScan || window.Android.dlLocal)); } catch (e) { return false; } }
   /* ١.١٣.٢٠٤ — TX(نص الويب, نص التطبيق): التطبيق مالوش «متصفح» ولا «موقع» */
   function TX(web, app) { return inApp() ? app : web; }
-  try { App.inApp = inApp; App.TX = TX; } catch (e) {}
+  /* ١.١٣.٢٠٥ — قرار خالد: رسايل الويب (اتصال/كاش/موقع) مابتظهرش فى التطبيق
+     خالص — لا بنفس الصياغة ولا بغيرها. التطبيق بيشتغل أو يعمل fallback بصمت. */
+  function sayWeb(web) { if (inApp()) return; try { toast(web); } catch (e) {} }
+  try { App.inApp = inApp; App.TX = TX; App.sayWeb = sayWeb; } catch (e) {}
   function errText(kind) {
     var m = {
       perm: inApp() ? 'محتاج إذن الوصول — اسمح بيه من إعدادات التطبيق وجرّب تاني'
                     : 'محتاج إذن من المتصفح الأول — افتح إعدادات الموقع واسمح بالوصول',
-      net: 'مفيش اتصال بالإنترنت — جرّب لما الشبكة ترجع',
+      net: inApp() ? 'حصلت مشكلة — جرّب تانى' : 'مفيش اتصال بالإنترنت — جرّب لما الشبكة ترجع',
       storage: 'مساحة التخزين على جهازك مليانة — امسح شوية بيانات وجرّب تاني',
       file: 'الملف مش صالح — تأكد إنه نسخة من رفيق',
       cancel: 'اتلغت العملية',
@@ -1953,6 +1956,7 @@
   App.netMark = function (ok) { netDown = !ok; };
   App.netOffline = netIsOffline;
   function netNote() {
+    if (inApp()) return '';            /* ١.١٣.٢٠٥ — مفيش إشعار اتصال فى التطبيق */
     if (!netIsOffline()) return '';
     var msg = NET_NEEDS[current];
     if (!msg) return '';
@@ -4567,7 +4571,7 @@
         A.toast('بنجهّز القارئ…');
         mqEnsure(rec, surah - 1, function (ok) {
           if (ok) { webStart(rec, surah); return; }
-          A.toast('تعذّر تجهيز القارئ — اتأكد من الاتصال وجرّب تاني');
+          if (!App.inApp()) A.toast('تعذّر تجهيز القارئ — اتأكد من الاتصال وجرّب تاني');
         });
         return;
       }
@@ -4612,7 +4616,7 @@
         });
       }
       step();
-    }).catch(function () { delete dlJobs[key]; A.toast(App.TX('تعذّر التنزيل — المتصفح رفض التخزين', 'تعذّر التنزيل — التخزين على الجهاز مش متاح')); });
+    }).catch(function () { delete dlJobs[key]; App.sayWeb('تعذّر التنزيل — المتصفح رفض التخزين'); });
   }
   function webDel(rec, surah) {
     var urls = webUrls(rec, surah);
@@ -4622,7 +4626,7 @@
       webRendered = null;
       webRefresh(function () { A.render(); });
       dlRefresh(); A.render();
-      A.toast(App.TX('حُذف من كاش المتصفح', 'اتمسح من جهازك'));
+      App.sayWeb('حُذف من كاش المتصفح');
     }).catch(function () { A.toast('تعذّر الحذف'); });
   }
   App.dlStart = dlStart; App.dlDel = dlDel;
@@ -6379,7 +6383,7 @@
       duaEl = new Audio();
       duaEl.preload = 'none';
       duaEl.onended = function () { duaIdx = -1; duaPaint(); };
-      duaEl.onerror = function () { A.toast('تعذّر تحميل الدعاء — تحقّق من اتصالك بالإنترنت'); duaIdx = -1; duaPaint(); };
+      duaEl.onerror = function () { if (!App.inApp()) A.toast('تعذّر تحميل الدعاء — تحقّق من اتصالك بالإنترنت'); duaIdx = -1; duaPaint(); };
     }
     if (duaIdx !== i) { duaEl.src = list[i].u; duaIdx = i; }
     try { duaEl.play(); } catch (e) { A.toast('تعذّر تشغيل الدعاء'); }
@@ -9457,7 +9461,7 @@
         }
         return;
       }
-      A.toast('تحديد الموقع مش مدعوم في المتصفح ده');
+      if (!App.inApp()) A.toast('تحديد الموقع مش مدعوم في المتصفح ده');
       return;
     }
     st.locating = true; st.locState = 'locating';
@@ -10059,7 +10063,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.204';
+  var VERSION = '1.13.205';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -27122,7 +27126,7 @@
       try { window.DuaDl.duaDl(x.u, x.t); } catch (e) {}
       A.toast('بدأ التنزيل'); return;
     }
-    if (!window.fetch || !window.caches) { A.toast('المتصفح ده مش بيدعم التنزيل'); return; }
+    if (!window.fetch || !window.caches) { App.sayWeb('المتصفح ده مش بيدعم التنزيل'); return; }
     dlRun[x.u] = 0; A.render();
     fetch(x.u, { mode: 'cors' }).then(function (res) {
       if (!res.ok) throw new Error('http ' + res.status);

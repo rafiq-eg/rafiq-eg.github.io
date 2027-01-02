@@ -1001,7 +1001,7 @@
         A.toast('بنجهّز القارئ…');
         mqEnsure(rec, surah - 1, function (ok) {
           if (ok) { webStart(rec, surah); return; }
-          A.toast('تعذّر تجهيز القارئ — اتأكد من الاتصال وجرّب تاني');
+          if (!App.inApp()) A.toast('تعذّر تجهيز القارئ — اتأكد من الاتصال وجرّب تاني');
         });
         return;
       }
@@ -1046,7 +1046,7 @@
         });
       }
       step();
-    }).catch(function () { delete dlJobs[key]; A.toast(App.TX('تعذّر التنزيل — المتصفح رفض التخزين', 'تعذّر التنزيل — التخزين على الجهاز مش متاح')); });
+    }).catch(function () { delete dlJobs[key]; App.sayWeb('تعذّر التنزيل — المتصفح رفض التخزين'); });
   }
   function webDel(rec, surah) {
     var urls = webUrls(rec, surah);
@@ -1056,7 +1056,7 @@
       webRendered = null;
       webRefresh(function () { A.render(); });
       dlRefresh(); A.render();
-      A.toast(App.TX('حُذف من كاش المتصفح', 'اتمسح من جهازك'));
+      App.sayWeb('حُذف من كاش المتصفح');
     }).catch(function () { A.toast('تعذّر الحذف'); });
   }
   App.dlStart = dlStart; App.dlDel = dlDel;
@@ -2813,7 +2813,7 @@
       duaEl = new Audio();
       duaEl.preload = 'none';
       duaEl.onended = function () { duaIdx = -1; duaPaint(); };
-      duaEl.onerror = function () { A.toast('تعذّر تحميل الدعاء — تحقّق من اتصالك بالإنترنت'); duaIdx = -1; duaPaint(); };
+      duaEl.onerror = function () { if (!App.inApp()) A.toast('تعذّر تحميل الدعاء — تحقّق من اتصالك بالإنترنت'); duaIdx = -1; duaPaint(); };
     }
     if (duaIdx !== i) { duaEl.src = list[i].u; duaIdx = i; }
     try { duaEl.play(); } catch (e) { A.toast('تعذّر تشغيل الدعاء'); }

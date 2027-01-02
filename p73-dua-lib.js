@@ -196,7 +196,7 @@
       try { window.DuaDl.duaDl(x.u, x.t); } catch (e) {}
       A.toast('بدأ التنزيل'); return;
     }
-    if (!window.fetch || !window.caches) { A.toast('المتصفح ده مش بيدعم التنزيل'); return; }
+    if (!window.fetch || !window.caches) { App.sayWeb('المتصفح ده مش بيدعم التنزيل'); return; }
     dlRun[x.u] = 0; A.render();
     fetch(x.u, { mode: 'cors' }).then(function (res) {
       if (!res.ok) throw new Error('http ' + res.status);

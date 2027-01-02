@@ -305,7 +305,7 @@
         }
         return;
       }
-      A.toast('تحديد الموقع مش مدعوم في المتصفح ده');
+      if (!App.inApp()) A.toast('تحديد الموقع مش مدعوم في المتصفح ده');
       return;
     }
     st.locating = true; st.locState = 'locating';
