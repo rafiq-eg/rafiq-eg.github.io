@@ -1046,7 +1046,7 @@
         });
       }
       step();
-    }).catch(function () { delete dlJobs[key]; A.toast('تعذّر التنزيل — المتصفح رفض التخزين'); });
+    }).catch(function () { delete dlJobs[key]; A.toast(App.TX('تعذّر التنزيل — المتصفح رفض التخزين', 'تعذّر التنزيل — التخزين على الجهاز مش متاح')); });
   }
   function webDel(rec, surah) {
     var urls = webUrls(rec, surah);
@@ -1056,7 +1056,7 @@
       webRendered = null;
       webRefresh(function () { A.render(); });
       dlRefresh(); A.render();
-      A.toast('حُذف من كاش المتصفح');
+      A.toast(App.TX('حُذف من كاش المتصفح', 'اتمسح من جهازك'));
     }).catch(function () { A.toast('تعذّر الحذف'); });
   }
   App.dlStart = dlStart; App.dlDel = dlDel;
@@ -1254,7 +1254,7 @@
     /* على الويب مفيش جسر أندرويد: التنزيل بيمشي بكاش المتصفح */
     var webDl = (typeof bridge === 'function' && !bridge() && App.dlWeb)
       ? '<div class="card" style="background:var(--teal-tint)"><div style="font-size:13.5px;font-weight:800;margin-bottom:4px">تنزيل للأوفلاين على الويب</div>' +
-        '<div class="muted" style="font-size:12px;line-height:1.8">بنحفظ التلاوة في المتصفح نفسه، وتشتغل بعدها من غير إنترنت — لكل قارئ عنده مصدر تلاوة.</div>' +
+        '<div class="muted" style="font-size:12px;line-height:1.8">' + App.TX('بنحفظ التلاوة في المتصفح نفسه، وتشتغل بعدها من غير إنترنت — لكل قارئ عنده مصدر تلاوة.', 'بنحفظ التلاوة على جهازك، وتشتغل بعدها من غير إنترنت — لكل قارئ عنده مصدر تلاوة.') + '</div>' +
         '<button class="btn-teal" style="width:100%;margin-top:8px" data-act="dlWebOpen">افتح مدير التنزيل</button></div>'
       : '';
     var head = webDl + '<div class="chips" style="margin-top:4px">' + RECITERS.map(function (r, i) {

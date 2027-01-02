@@ -580,6 +580,14 @@
   App.shareDownload = function () {
     blobNow(function (blob) {
       if (!blob) { A.toast('مش قادر أعمل الصورة — جرّب تاني'); return; }
+      /* على أندرويد التنزيل بالـblob مش بيعمل حاجة: بنسلم الصورة للجسر يحفظها */
+      if (window.Android && window.Android.saveImage) {
+        try {
+          var okImg = window.Android.saveImage(cur.canvas.toDataURL('image/png'));
+          A.toast(okImg === 'ok' ? 'اتحفظت الصورة في الاستوديو' : 'مش قادر أحفظ الصورة');
+          return;
+        } catch (e) {}
+      }
       try {
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
@@ -587,7 +595,7 @@
         document.body.appendChild(a); a.click();
         setTimeout(function () { try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (e) {} }, 600);
         A.toast('اتحفظت الصورة على جهازك');
-      } catch (e) { A.toast('المتصفح مش سامح بالتنزيل'); }
+      } catch (e) { A.toast(App.TX('المتصفح مش سامح بالتنزيل', 'مش قادر أنزّل الملف — جرّب تانى')); }
     });
   };
 

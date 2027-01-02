@@ -132,7 +132,7 @@
         '<button class="btn-line" style="flex:1" data-act="fastQada" data-arg="[-1]">− ' + T('يوم') + '</button>' +
         '<button class="btn-teal" style="flex:1.4" data-act="fastQada" data-arg="[1]">+ ' + T('يوم') + '</button>' +
       '</div>' +
-      '<div class="muted" style="font-size:11.5px;line-height:1.8;margin-top:10px">' + T('العدّاد بيتعدّل بإيدك؛ الموقع مش بيفترض عدد أيام عليك.') + '</div></div>';
+      '<div class="muted" style="font-size:11.5px;line-height:1.8;margin-top:10px">' + T(App.TX('العدّاد بيتعدّل بإيدك؛ الموقع مش بيفترض عدد أيام عليك.', 'العدّاد بيتعدّل بإيدك؛ رفيق مش بيفترض عدد أيام عليك.')) + '</div></div>';
 
     h += '<div class="card"><div class="card-h"><h3>' + T('أيام الصيام القادمة') + '</h3>' +
       '<span class="pill p-mid">' + A.arNum(up.length) + '</span></div>' + upHTML +

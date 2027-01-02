@@ -131,7 +131,7 @@
     if (relGot && !absGot) {
       pill.className = 'qib-pill warn';
       pill.textContent = 'قراءة تقديرية';
-      hint.textContent = 'المتصفح مش بيقرا الشمال الحقيقي على الجهاز ده. القبلة على ' +
+      hint.textContent = App.TX('المتصفح مش بيقرا الشمال الحقيقي على الجهاز ده. القبلة على ', 'الجهاز مش بيقرا الشمال الحقيقي. القبلة على ') +
         A.arNum(Math.round(q)) + '° من الشمال، وميلك الحالي ' + A.arNum(Math.round(Math.abs(off))) + '° تقديرياً.';
       return;
     }
@@ -188,7 +188,7 @@
       if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
         DeviceOrientationEvent.requestPermission().then(function (r) {
           if (r === 'granted') { listen(); A.toast('البوصلة شغالة — حرّك الهاتف'); paint(); }
-          else A.toast('المتصفح رفض إذن الحساسات — مش هقدر أقرأ اتجاهك');
+          else A.toast(App.TX('المتصفح رفض إذن الحساسات — مش هقدر أقرأ اتجاهك', 'إذن الحساسات مرفوض — اسمح بيه من إعدادات التطبيق عشان أقرأ اتجاهك'));
         }).catch(function () { A.toast('تعذّر طلب إذن الحساسات'); });
         return;
       }

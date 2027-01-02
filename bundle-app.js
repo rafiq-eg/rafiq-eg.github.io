@@ -1439,6 +1439,9 @@
   /* ١.١٣.٢٠٣ — التطبيق مالوش «متصفح» ولا «موقع»: كل نص بيطلع بشكل مخصص
      جوه التطبيق بنفس هوية الشاشة (قرار خالد) */
   function inApp() { try { return !!(window.Android && (window.Android.dlScan || window.Android.dlLocal)); } catch (e) { return false; } }
+  /* ١.١٣.٢٠٤ — TX(نص الويب, نص التطبيق): التطبيق مالوش «متصفح» ولا «موقع» */
+  function TX(web, app) { return inApp() ? app : web; }
+  try { App.inApp = inApp; App.TX = TX; } catch (e) {}
   function errText(kind) {
     var m = {
       perm: inApp() ? 'محتاج إذن الوصول — اسمح بيه من إعدادات التطبيق وجرّب تاني'
@@ -1962,7 +1965,7 @@
       } catch (e) {}
     }
     return '<div class="card" style="background:var(--gold-tint);border:1px solid #EADFC4">' +
-      '<div style="font-size:12.5px;font-weight:700;color:#6B5312">أوفلاين · ' + msg + '</div></div>';
+      '<div style="font-size:12.5px;font-weight:700;color:#6B5312">' + (inApp() ? 'مفيش نت · ' : 'أوفلاين · ') + msg + '</div></div>';
   }
   App.netNote = netNote;
   try {
@@ -4609,7 +4612,7 @@
         });
       }
       step();
-    }).catch(function () { delete dlJobs[key]; A.toast('تعذّر التنزيل — المتصفح رفض التخزين'); });
+    }).catch(function () { delete dlJobs[key]; A.toast(App.TX('تعذّر التنزيل — المتصفح رفض التخزين', 'تعذّر التنزيل — التخزين على الجهاز مش متاح')); });
   }
   function webDel(rec, surah) {
     var urls = webUrls(rec, surah);
@@ -4619,7 +4622,7 @@
       webRendered = null;
       webRefresh(function () { A.render(); });
       dlRefresh(); A.render();
-      A.toast('حُذف من كاش المتصفح');
+      A.toast(App.TX('حُذف من كاش المتصفح', 'اتمسح من جهازك'));
     }).catch(function () { A.toast('تعذّر الحذف'); });
   }
   App.dlStart = dlStart; App.dlDel = dlDel;
@@ -4817,7 +4820,7 @@
     /* على الويب مفيش جسر أندرويد: التنزيل بيمشي بكاش المتصفح */
     var webDl = (typeof bridge === 'function' && !bridge() && App.dlWeb)
       ? '<div class="card" style="background:var(--teal-tint)"><div style="font-size:13.5px;font-weight:800;margin-bottom:4px">تنزيل للأوفلاين على الويب</div>' +
-        '<div class="muted" style="font-size:12px;line-height:1.8">بنحفظ التلاوة في المتصفح نفسه، وتشتغل بعدها من غير إنترنت — لكل قارئ عنده مصدر تلاوة.</div>' +
+        '<div class="muted" style="font-size:12px;line-height:1.8">' + App.TX('بنحفظ التلاوة في المتصفح نفسه، وتشتغل بعدها من غير إنترنت — لكل قارئ عنده مصدر تلاوة.', 'بنحفظ التلاوة على جهازك، وتشتغل بعدها من غير إنترنت — لكل قارئ عنده مصدر تلاوة.') + '</div>' +
         '<button class="btn-teal" style="width:100%;margin-top:8px" data-act="dlWebOpen">افتح مدير التنزيل</button></div>'
       : '';
     var head = webDl + '<div class="chips" style="margin-top:4px">' + RECITERS.map(function (r, i) {
@@ -10056,7 +10059,7 @@
   var A = App._, S = function () { return A.state(); };
   var N = window.Android || null;
 
-  var VERSION = '1.13.203';
+  var VERSION = '1.13.204';
   /* رقم النسخة لازم يبقى متاح لباقي الملفات (صف التسجيل بيبعته للسيرفر) */
   try { window.App.VERSION = VERSION; } catch (e) {}
 
@@ -13864,7 +13867,7 @@
   App.backupRestore = function () {
     pending = '';
     A.openSheet('<h3>استعادة من نص</h3>' +
-      '<div class="hint" style="margin:0 0 10px">الصق نص النسخة هنا (نفس النص اللي نسخته من الموقع أو من التطبيق).</div>' +
+      '<div class="hint" style="margin:0 0 10px">الصق نص النسخة هنا (نفس النص اللي نسخته من ' + App.TX('الموقع أو من التطبيق', 'التطبيق') + ').</div>' +
       '<textarea id="pasteBox" dir="ltr" style="width:100%;height:140px;border:1px solid var(--line);border-radius:14px;' +
       'padding:12px;font-family:inherit;font-size:12px;background:var(--field);color:var(--ink)"></textarea>' +
       '<button class="go" style="margin-top:10px" data-act="backupAskConfirm" data-arg="[]">استرجع</button>' +
@@ -13986,7 +13989,7 @@
     }
     var v = obj && obj.version ? parseInt(obj.version, 10) : 1;
     if (v > BACKUP_VERSION) {
-      A.toast('النسخة دي من إصدار أحدث من الموقع — حدّث الصفحة الأول'); return;
+      A.toast(App.TX('النسخة دي من إصدار أحدث من الموقع — حدّث الصفحة الأول', 'النسخة دى من إصدار أحدث — حدّث التطبيق الأول')); return;
     }
     try { A.scrubState(n); } catch (e) {}
     var rows = counts(n).filter(function (x) { return x[1]; })
@@ -14176,7 +14179,7 @@
     if (relGot && !absGot) {
       pill.className = 'qib-pill warn';
       pill.textContent = 'قراءة تقديرية';
-      hint.textContent = 'المتصفح مش بيقرا الشمال الحقيقي على الجهاز ده. القبلة على ' +
+      hint.textContent = App.TX('المتصفح مش بيقرا الشمال الحقيقي على الجهاز ده. القبلة على ', 'الجهاز مش بيقرا الشمال الحقيقي. القبلة على ') +
         A.arNum(Math.round(q)) + '° من الشمال، وميلك الحالي ' + A.arNum(Math.round(Math.abs(off))) + '° تقديرياً.';
       return;
     }
@@ -14233,7 +14236,7 @@
       if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
         DeviceOrientationEvent.requestPermission().then(function (r) {
           if (r === 'granted') { listen(); A.toast('البوصلة شغالة — حرّك الهاتف'); paint(); }
-          else A.toast('المتصفح رفض إذن الحساسات — مش هقدر أقرأ اتجاهك');
+          else A.toast(App.TX('المتصفح رفض إذن الحساسات — مش هقدر أقرأ اتجاهك', 'إذن الحساسات مرفوض — اسمح بيه من إعدادات التطبيق عشان أقرأ اتجاهك'));
         }).catch(function () { A.toast('تعذّر طلب إذن الحساسات'); });
         return;
       }
@@ -15255,7 +15258,7 @@
         document.body.appendChild(a); a.click();
         setTimeout(function () { try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (e) {} }, 600);
         A.toast('اتحفظت الصورة على جهازك');
-      } catch (e) { A.toast('المتصفح مش سامح بالتنزيل'); }
+      } catch (e) { A.toast(App.TX('المتصفح مش سامح بالتنزيل', 'مش قادر أنزّل الملف — جرّب تانى')); }
     });
   };
 
@@ -17806,7 +17809,7 @@
         '<button class="btn-line" style="flex:1" data-act="fastQada" data-arg="[-1]">− ' + T('يوم') + '</button>' +
         '<button class="btn-teal" style="flex:1.4" data-act="fastQada" data-arg="[1]">+ ' + T('يوم') + '</button>' +
       '</div>' +
-      '<div class="muted" style="font-size:11.5px;line-height:1.8;margin-top:10px">' + T('العدّاد بيتعدّل بإيدك؛ الموقع مش بيفترض عدد أيام عليك.') + '</div></div>';
+      '<div class="muted" style="font-size:11.5px;line-height:1.8;margin-top:10px">' + T(App.TX('العدّاد بيتعدّل بإيدك؛ الموقع مش بيفترض عدد أيام عليك.', 'العدّاد بيتعدّل بإيدك؛ رفيق مش بيفترض عدد أيام عليك.')) + '</div></div>';
 
     h += '<div class="card"><div class="card-h"><h3>' + T('أيام الصيام القادمة') + '</h3>' +
       '<span class="pill p-mid">' + A.arNum(up.length) + '</span></div>' + upHTML +
@@ -20383,7 +20386,7 @@
   App.voiceInput = function (targetId) {
     var el = document.getElementById(targetId);
     if (!el) return;
-    if (!SR) { A.toast(T('المتصفح ده مش بيدعم الإدخال الصوتي — اكتب عادي')); el.focus(); return; }
+    if (!SR) { A.toast(App.TX(T('المتصفح ده مش بيدعم الإدخال الصوتي — اكتب عادي'), 'الإدخال الصوتى مش متاح — اكتب عادى')); el.focus(); return; }
     var r = new SR();
     r.lang = 'ar-EG';
     r.interimResults = false;
@@ -20725,7 +20728,7 @@
     return buf;
   }
   function noiseStart() {
-    if (!AC) { A.toast(T('المتصفح مش بيدعم الصوت')); return false; }
+    if (!AC) { A.toast(App.TX(T('المتصفح مش بيدعم الصوت'), 'الصوت مش متاح')); return false; }
     try {
       actx = actx || new AC();
       if (actx.state === 'suspended') actx.resume();
@@ -21307,7 +21310,7 @@
   function storageLine() {
     if (!storage.quota) return 'التخزين: بنحسبه…';
     return 'التخزين: ' + A.arNum(mb(storage.used)) + ' ميجا مستخدمة من ' + A.arNum(Math.round(storage.quota / 1073741824)) +
-      ' جيجا متاحة · ' + (storage.persist ? 'تخزين دائم مفعّل (مش بيتمسح لوحده)' : 'المتصفح مش مدّي تخزين دائم');
+      ' جيجا متاحة · ' + (storage.persist ? 'تخزين دائم مفعّل (مش بيتمسح لوحده)' : App.TX('المتصفح مش مدّي تخزين دائم', 'التخزين الدائم مش مفعّل'));
   }
 
   function start() {
@@ -22726,7 +22729,7 @@
   function storageText() {
     var el = document.getElementById('dlPlusSpace');
     if (!el) return;
-    if (!navigator.storage || !navigator.storage.estimate) { el.textContent = 'المتصفح ما بيديش بيانات المساحة.'; return; }
+    if (!navigator.storage || !navigator.storage.estimate) { el.textContent = App.TX('المتصفح ما بيديش بيانات المساحة.', 'بيانات المساحة مش متاحة.'); return; }
     navigator.storage.estimate().then(function (e) {
       var used = e.usage || 0, q = e.quota || 0;
       el.innerHTML = 'المستخدم <b>' + fmt(used) + '</b> · المتاح <b>' + fmt(Math.max(0, q - used)) + '</b>' +
@@ -22755,7 +22758,7 @@
   }
   App.action('dlRecDelAll', function () {
     var rec = dlCur();
-    if (!confirm('تحذف كل تنزيلات ' + recName(rec) + ' من المتصفح؟')) return;
+    if (!confirm(App.TX('تحذف كل تنزيلات ' + recName(rec) + ' من المتصفح؟', 'تحذف كل تنزيلات ' + recName(rec) + ' من جهازك؟'))) return;
     for (var s = 1; s <= 114; s++) { try { App.dlDel(rec, s); } catch (e) {} }
     setTimeout(function () { storageText(); A.toast('اتمسح'); }, 1200);
   });
@@ -23128,7 +23131,7 @@
         'box-shadow:0 6px 22px rgba(0,0,0,.35);display:flex;gap:10px;align-items:flex-start;';
       var t = document.createElement('div');
       t.style.cssText = 'flex:1';
-      t.textContent = 'الإشعارات متوقفة في المتصفح. لو عايز توصلها: اضغط على علامة القفل جنب العنوان ← الإشعارات ← سماح.';
+      t.textContent = App.TX('الإشعارات متوقفة في المتصفح. لو عايز توصلها: اضغط على علامة القفل جنب العنوان ← الإشعارات ← سماح.', 'الإشعارات متوقفة. لو عايز توصلها: فعّلها من إعدادات التطبيق ← الإشعارات ← سماح.');
       var x = document.createElement('button');
       x.type = 'button';
       x.setAttribute('aria-label', 'اقفل');

@@ -147,7 +147,7 @@
   function storageLine() {
     if (!storage.quota) return 'التخزين: بنحسبه…';
     return 'التخزين: ' + A.arNum(mb(storage.used)) + ' ميجا مستخدمة من ' + A.arNum(Math.round(storage.quota / 1073741824)) +
-      ' جيجا متاحة · ' + (storage.persist ? 'تخزين دائم مفعّل (مش بيتمسح لوحده)' : 'المتصفح مش مدّي تخزين دائم');
+      ' جيجا متاحة · ' + (storage.persist ? 'تخزين دائم مفعّل (مش بيتمسح لوحده)' : App.TX('المتصفح مش مدّي تخزين دائم', 'التخزين الدائم مش مفعّل'));
   }
 
   function start() {

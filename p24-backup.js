@@ -124,7 +124,7 @@
   App.backupRestore = function () {
     pending = '';
     A.openSheet('<h3>استعادة من نص</h3>' +
-      '<div class="hint" style="margin:0 0 10px">الصق نص النسخة هنا (نفس النص اللي نسخته من الموقع أو من التطبيق).</div>' +
+      '<div class="hint" style="margin:0 0 10px">الصق نص النسخة هنا (نفس النص اللي نسخته من ' + App.TX('الموقع أو من التطبيق', 'التطبيق') + ').</div>' +
       '<textarea id="pasteBox" dir="ltr" style="width:100%;height:140px;border:1px solid var(--line);border-radius:14px;' +
       'padding:12px;font-family:inherit;font-size:12px;background:var(--field);color:var(--ink)"></textarea>' +
       '<button class="go" style="margin-top:10px" data-act="backupAskConfirm" data-arg="[]">استرجع</button>' +
@@ -191,7 +191,7 @@
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = 'atr-athar-' + stamp() + '.json';
+      a.download = 'rafiq-' + stamp() + '.json';
       document.body.appendChild(a);
       a.click();
       setTimeout(function () { try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (e) {} }, 400);
@@ -235,6 +235,9 @@
 
   var BACKUP_VERSION = 1;
   function askImport(obj, rawText) {
+    /* قسم الإنجليزية اتشال: أي نسخة احتياطية قديمة فيها المفتاح ده بيتشال
+       قبل الاستيراد، فالبيانات المحذوفة ما ترجعش */
+    if (obj && typeof obj === 'object' && 'english' in obj) { try { delete obj.english; } catch (e) {} }
     var n = obj && obj.data ? obj.data : obj;
     if (!n || !A.validState(n)) { A.errToast('file'); return; }
     /* تحقق من هوية الملف وإصداره قبل أي استبدال */
@@ -243,7 +246,7 @@
     }
     var v = obj && obj.version ? parseInt(obj.version, 10) : 1;
     if (v > BACKUP_VERSION) {
-      A.toast('النسخة دي من إصدار أحدث من الموقع — حدّث الصفحة الأول'); return;
+      A.toast(App.TX('النسخة دي من إصدار أحدث من الموقع — حدّث الصفحة الأول', 'النسخة دى من إصدار أحدث — حدّث التطبيق الأول')); return;
     }
     try { A.scrubState(n); } catch (e) {}
     var rows = counts(n).filter(function (x) { return x[1]; })

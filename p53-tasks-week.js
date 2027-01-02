@@ -62,7 +62,7 @@
       body += '<div style="margin-bottom:10px">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;padding:0 20px 4px">' +
         '<span style="font-size:13.5px;font-weight:800;' + (isToday ? 'color:var(--teal)' : '') + '">' + label(d) + (isToday ? ' · ' + T('النهارده') : '') + '</span>' +
-        '<button class="btn-line" style="padding:4px 9px;font-size:11px" data-act="quickAddDay" data-arg="' + A.esc(JSON.stringify([key])) + '">+ ' + T('مهمة') + '</button></div>' +
+        '<button class="btn-line" style="padding:4px 9px;font-size:11px" data-act="quickAdd" data-arg="' + A.esc(JSON.stringify([key])) + '">+ ' + T('مهمة') + '</button></div>' +
         '<div class="card" style="padding:4px 14px">' +
         (list.length ? list.map(function (t) { return A.taskRow(t, false); }).join('') : '<div class="empty" style="padding:10px 0">' + T('مفيش مهام.') + '</div>') +
         '</div></div>';
@@ -87,7 +87,7 @@
     return buf;
   }
   function noiseStart() {
-    if (!AC) { A.toast(T('المتصفح مش بيدعم الصوت')); return false; }
+    if (!AC) { A.toast(App.TX(T('المتصفح مش بيدعم الصوت'), 'الصوت مش متاح')); return false; }
     try {
       actx = actx || new AC();
       if (actx.state === 'suspended') actx.resume();

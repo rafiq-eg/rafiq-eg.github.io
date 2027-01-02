@@ -201,7 +201,7 @@
   function storageText() {
     var el = document.getElementById('dlPlusSpace');
     if (!el) return;
-    if (!navigator.storage || !navigator.storage.estimate) { el.textContent = 'المتصفح ما بيديش بيانات المساحة.'; return; }
+    if (!navigator.storage || !navigator.storage.estimate) { el.textContent = App.TX('المتصفح ما بيديش بيانات المساحة.', 'بيانات المساحة مش متاحة.'); return; }
     navigator.storage.estimate().then(function (e) {
       var used = e.usage || 0, q = e.quota || 0;
       el.innerHTML = 'المستخدم <b>' + fmt(used) + '</b> · المتاح <b>' + fmt(Math.max(0, q - used)) + '</b>' +
@@ -230,7 +230,7 @@
   }
   App.action('dlRecDelAll', function () {
     var rec = dlCur();
-    if (!confirm('تحذف كل تنزيلات ' + recName(rec) + ' من المتصفح؟')) return;
+    if (!confirm(App.TX('تحذف كل تنزيلات ' + recName(rec) + ' من المتصفح؟', 'تحذف كل تنزيلات ' + recName(rec) + ' من جهازك؟'))) return;
     for (var s = 1; s <= 114; s++) { try { App.dlDel(rec, s); } catch (e) {} }
     setTimeout(function () { storageText(); A.toast('اتمسح'); }, 1200);
   });

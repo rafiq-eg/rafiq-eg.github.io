@@ -262,7 +262,6 @@
       clearInterval(fT);
       saveFocus(fMin);
       try { A.toast(T('خلصت جلسة التركيز — ') + an(fMin) + ' ' + T('دقيقة')); } catch (e) {}
-      try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
       A.closeSheet(); A.render();
     }
   }
@@ -314,7 +313,7 @@
   App.voiceInput = function (targetId) {
     var el = document.getElementById(targetId);
     if (!el) return;
-    if (!SR) { A.toast(T('المتصفح ده مش بيدعم الإدخال الصوتي — اكتب عادي')); el.focus(); return; }
+    if (!SR) { A.toast(App.TX(T('المتصفح ده مش بيدعم الإدخال الصوتي — اكتب عادي'), 'الإدخال الصوتى مش متاح — اكتب عادى')); el.focus(); return; }
     var r = new SR();
     r.lang = 'ar-EG';
     r.interimResults = false;

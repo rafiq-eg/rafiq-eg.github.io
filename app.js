@@ -1438,6 +1438,9 @@
   /* ١.١٣.٢٠٣ — التطبيق مالوش «متصفح» ولا «موقع»: كل نص بيطلع بشكل مخصص
      جوه التطبيق بنفس هوية الشاشة (قرار خالد) */
   function inApp() { try { return !!(window.Android && (window.Android.dlScan || window.Android.dlLocal)); } catch (e) { return false; } }
+  /* ١.١٣.٢٠٤ — TX(نص الويب, نص التطبيق): التطبيق مالوش «متصفح» ولا «موقع» */
+  function TX(web, app) { return inApp() ? app : web; }
+  try { App.inApp = inApp; App.TX = TX; } catch (e) {}
   function errText(kind) {
     var m = {
       perm: inApp() ? 'محتاج إذن الوصول — اسمح بيه من إعدادات التطبيق وجرّب تاني'
@@ -1961,7 +1964,7 @@
       } catch (e) {}
     }
     return '<div class="card" style="background:var(--gold-tint);border:1px solid #EADFC4">' +
-      '<div style="font-size:12.5px;font-weight:700;color:#6B5312">أوفلاين · ' + msg + '</div></div>';
+      '<div style="font-size:12.5px;font-weight:700;color:#6B5312">' + (inApp() ? 'مفيش نت · ' : 'أوفلاين · ') + msg + '</div></div>';
   }
   App.netNote = netNote;
   try {
